@@ -1,0 +1,108 @@
+# BetterCoding
+
+**IDE macOS natif, avec exécution en direct et une IA 100 % locale.**
+Swift 6 · SwiftUI + AppKit · Liquid Glass (macOS 26+) · Apple Silicon
+
+Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en temps réel ce qu'il produit : page web, dessin turtle, graphiques ou variables.
+
+| Aperçu HTML/CSS/JS en direct | Aperçu Python (turtle, sortie, variables) |
+|---|---|
+| ![Aperçu HTML](docs/screenshots/apercu-html.png) | ![Aperçu Python](docs/screenshots/apercu-python.png) |
+
+> ⚠️ **Projet en cours de développement** (version 0.0.1). Le tableau ci-dessous indique précisément ce qui fonctionne déjà et ce qui reste à faire.
+
+---
+
+## Ce qui fonctionne aujourd'hui
+
+### Disposition
+- Fichiers │ **Code (~37 %)** │ **Aperçu en direct (~46 %)** │ IA (repliable), avec le panneau du bas **Terminal · Sortie · Problèmes · Console de l'aperçu**.
+- Tous les panneaux sont redimensionnables et repliables. La disposition est **mémorisée par projet**.
+- **Préréglages** : Code + Aperçu, Code seul, Aperçu plein écran, Mode leçon (⌃⌘1 à ⌃⌘4).
+- **Fenêtre étroite** (MacBook 13") : le panneau IA s'ouvre en superposition, puis le code et l'aperçu passent en onglets.
+- **Liquid Glass** sur la barre d'outils, la barre latérale, le panneau IA et le contour de l'aperçu, au-dessus d'un fond animé. La zone de code et le rendu de l'aperçu restent **opaques et immobiles**. Le verre peut être désactivé et respecte « Réduire la transparence » et « Réduire les animations ».
+
+### Aperçu en direct
+- **HTML/CSS/JS** : rendu WebKit dans un **processus séparé**. Le hot reload passe par du *DOM morphing*, ce qui conserve l'état des champs et le défilement. Un rechargement complet n'a lieu que si les scripts changent, avec un fondu sans clignotement.
+- **Python** : dessins **turtle** (module compatible, rendu en SVG, sans fenêtre Tk), **figures matplotlib**, sortie console, erreurs et **variables**.
+- **Lien code ↔ aperçu** :
+  - ⌥-clic, ou mode lien, sur un élément de l'aperçu : le curseur va à sa ligne de code ;
+  - déplacer le curseur dans le code surligne l'élément correspondant ;
+  - fonctionne pour le HTML et pour les traits turtle.
+- **Tailles d'écran** : adaptatif, bureau, tablette, iPhone et taille personnalisée, avec rotation et zoom de 50 à 200 %.
+- **Fenêtre séparée** : l'aperçu peut être détaché, ce qui est pratique avec deux écrans.
+- **Console de l'aperçu** : `console.log` et erreurs JS, avec un badge sur l'aperçu.
+- **Inspecteur web** de Safari : clic droit, puis « Inspecter l'élément ».
+- **Code en erreur** : le **dernier rendu valide** reste affiché sous un voile, avec un badge d'erreur cliquable qui mène à la ligne.
+- **Désactivable** : réglage « Aperçu en direct », bouton de la barre d'outils (⌥⌘P) et mode **aperçu manuel** (mise à jour avec ⌘R).
+
+### Exécution
+- **Mode Live** : debounce réglable. Chaque frappe annule l'exécution précédente et **tue son processus**.
+- **Processus séparé** (`posix_spawn`, groupe de processus dédié) : une boucle infinie ou un plantage n'atteint jamais l'app.
+- **Sécurités** :
+  - délai maximal réglable ;
+  - limite de temps CPU ;
+  - arrêt automatique si la sortie devient trop volumineuse ;
+  - **mode sûr** qui bloque l'écriture de fichiers, le réseau et les sous-processus en Live (hooks d'audit PEP 578). Avec ⌘R, l'app propose de relancer sans le mode sûr, **après confirmation**.
+- **Mode classique** : bouton ▶ Exécuter (⌘R) et ■ Arrêter (⌘.).
+
+### Reste de l'interface
+- Éditeur provisoire : numéros de ligne, coloration légère (Python, HTML), indentation automatique, retour à la ligne optionnel.
+- Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
+- Réglages en 10 sections, interface en **français et en anglais**.
+- État d'**Apple Intelligence** détecté sur le Mac (la conversation IA arrive plus tard).
+
+## Feuille de route
+
+| Étape | Contenu | État |
+|---|---|---|
+| 0 | Socle, réglages, Liquid Glass, fenêtre | ✅ |
+| — | Nouvelle disposition et aperçu en direct (HTML, Python, lien code ↔ aperçu, préréglages) | ✅ |
+| 1 | Fonds d'écran (image, vidéo, galerie), voile réglable, mode économie, onboarding | ⏳ |
+| 2 | Éditeur complet (tree-sitter, minimap, multi-curseurs, repli), explorateur de projets | ⏳ |
+| 3–4 | Python embarqué (Python.framework), bac à sable système, réserve de processus chauds, valeurs inline | ⏳ |
+| 5 | Aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI | ⏳ |
+| 6–9 | IA locale : Apple Intelligence, MLX, llama.cpp, diff, débogage, autocomplétion | ⏳ |
+| 10–19 | LSP, Git, débogueur, moniteur de ressources, musique, leçons, autres langages, notebooks | ⏳ |
+
+**Limites actuelles, en toute transparence :**
+- Python est celui du Mac (Homebrew ou `/usr/bin/python3`) en attendant le Python embarqué.
+- Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).
+- Le premier rendu matplotlib prend environ 2 s (import de la bibliothèque).
+- Le mode sûr protège des accidents, pas d'un code malveillant : le bac à sable du système viendra s'y ajouter.
+
+## Architecture
+
+```
+App/                      point d'entrée (@main)
+Modules/
+  Core/                   limites, journalisation
+  SettingsStore/          réglages + disposition par projet (UserDefaults, décodage tolérant)
+  DesignSystem/           Liquid Glass adaptatif, palettes, fond dynamique
+  Execution/              PythonRunner (processus séparé), runtime Python (runner, turtle, matplotlib)
+  LivePreview/            WKWebView, DOM morphing, instrumentation HTML, rapport Python
+  TerminalKit/            onglets de terminal (SwiftTerm)
+  AIEngine/               moteurs IA (Apple Intelligence…)
+  Workbench/              fenêtre, panneaux, éditeur, coordinateur Live, menus, réglages
+Tests/                    tests unitaires (Swift Testing)
+```
+
+Chaque module est un target Swift Package indépendant, compilable et testable sans interface.
+
+## Compiler et lancer
+
+Prérequis : macOS 26 ou plus récent, Apple Silicon, Xcode 26+ **ou** les Command Line Tools.
+
+```bash
+git clone https://github.com/overclocker972/BetterCoding.git
+cd BetterCoding
+./scripts/test.sh                 # 40 tests unitaires
+./scripts/build-app.sh debug run  # construit build/BetterCoding.app et le lance
+./scripts/build-app.sh release    # version optimisée
+```
+
+> Les vues utilisent `@ViewState`, un alias du property wrapper `State`. Il permet de compiler avec les seuls Command Line Tools, où la macro `@State` de macOS 27 n'est pas fournie.
+
+## Confidentialité
+
+Tout fonctionne sur le Mac : aucune API cloud, aucun serveur tiers. Les seuls accès réseau prévus sont le téléchargement de modèles et de paquets pip, et seulement à la demande explicite de l'utilisateur.

@@ -1,0 +1,132 @@
+/* Sidebar */
+"sidebar.title" = "Explorer";
+"sidebar.empty.title" = "No project open";
+"sidebar.empty.message" = "Opening folders and files is coming soon.";
+
+/* Editor */
+"editor.untitled" = "untitled.py";
+
+/* Output */
+"output.tab.console" = "Console";
+"output.tab.variables" = "Variables";
+"output.tab.plots" = "Plots";
+"output.tab.problems" = "Problems";
+"output.empty.live" = "Your code's output will appear here, live.";
+"output.empty.classic" = "Press ⌘R to run your code.";
+"output.empty.other" = "Nothing to show yet.";
+
+/* AI */
+"ai.title" = "AI Assistant";
+"ai.empty.title" = "Chat coming soon";
+"ai.empty.message" = "Everything will run on your Mac: no data is sent online.";
+"ai.input.placeholder" = "Ask anything…";
+"ai.status.available" = "Apple Intelligence is available on this Mac.";
+"ai.status.notEligible" = "This Mac doesn't support Apple Intelligence.";
+"ai.status.notEnabled" = "Turn on Apple Intelligence in System Settings.";
+"ai.status.notReady" = "The Apple Intelligence model is getting ready…";
+"ai.status.unavailable" = "Apple Intelligence is unavailable.";
+
+/* Toolbar and menus */
+"toolbar.sidebar" = "Sidebar";
+"toolbar.output" = "Output Panel";
+"toolbar.ai" = "AI Panel";
+"run.mode.live" = "Live";
+"run.mode.classic" = "Classic";
+"run.run" = "Run";
+"run.stop" = "Stop";
+"menu.run" = "Run";
+"menu.run.live" = "Live Mode";
+"monitor.placeholder" = "Resource monitor (coming soon)";
+
+/* Settings */
+"settings.general" = "General";
+"settings.editor" = "Editor";
+"settings.execution" = "Execution";
+"settings.ai" = "AI";
+"settings.appearance" = "Appearance";
+"settings.monitor" = "Monitor";
+"settings.music" = "Music";
+"settings.shortcuts" = "Shortcuts";
+"settings.privacy" = "Privacy";
+"settings.advanced" = "Advanced";
+"settings.language" = "Interface language";
+"settings.language.system" = "System language";
+"settings.language.restart" = "Restart BetterCoding to apply the new language.";
+"settings.live" = "Live mode (run while typing)";
+"settings.debounce" = "Delay after last keystroke";
+"settings.debounce.value %lld" = "%lld ms";
+"settings.glass.help" = "When off, the interface switches to an opaque design.";
+"settings.glass.reduceTransparency" = "“Reduce transparency” is on in macOS: glass is turned off automatically.";
+"settings.privacy.local" = "Everything runs on your Mac. No data is sent to any external service.";
+"settings.reset" = "Reset All Settings";
+"settings.comingSoon" = "This section will be filled in a later step.";
+
+/* Layout */
+"center.code" = "Code";
+"center.preview" = "Preview";
+"toolbar.preview" = "Live Preview";
+"toolbar.bottom" = "Bottom Panel";
+"layout.presets" = "Layout";
+"layout.codeAndPreview" = "Code + Preview";
+"layout.codeOnly" = "Code Only";
+"layout.previewFullscreen" = "Full-Screen Preview";
+"layout.lesson" = "Lesson Mode";
+
+/* Preview */
+"preview.title" = "Preview";
+"preview.device" = "Screen size";
+"preview.device.responsive" = "Responsive (fills the panel)";
+"preview.device.desktop" = "Desktop (1440 × 900)";
+"preview.device.tablet" = "Tablet (820 × 1180)";
+"preview.device.mobile" = "iPhone (393 × 852)";
+"preview.device.custom" = "Custom size";
+"preview.rotate" = "Rotate";
+"preview.zoom" = "Zoom";
+"preview.linkMode" = "Link mode: click an element to show its line of code (⌥-click always works)";
+"preview.refresh" = "Refresh (⌘R)";
+"preview.detach" = "Open in a separate window";
+"preview.attach" = "Reattach Preview";
+"preview.detached" = "The preview is open in a separate window.";
+"preview.disabled" = "Live preview is turned off in Settings.";
+"preview.empty" = "Start typing: the result will appear here.";
+"preview.unsupported" = "No preview for this file type.";
+"preview.lastValid" = "· last valid render";
+"preview.issue.help" = "Show the line in the editor";
+"preview.jsErrors %lld" = "%lld JS error(s)";
+
+/* Bottom panel */
+"bottom.terminal" = "Terminal";
+"bottom.output" = "Output";
+"bottom.problems" = "Problems";
+"bottom.console" = "Preview Console";
+"bottom.terminal.new" = "New terminal tab";
+"bottom.console.clear" = "Clear console";
+"output.empty" = "Program output will appear here.";
+"output.pythonOnly" = "Output is shown for Python files. For HTML, see the preview console.";
+"output.noPython" = "No Python interpreter found on this Mac.";
+"output.stale" = "Invalid code: showing the last valid result.";
+"output.done %lld" = "Finished in %lld ms";
+"problems.none" = "No problems detected.";
+"problems.line %lld" = "line %lld";
+"problems.syntax %@" = "Syntax error: %@";
+"problems.blocked %@" = "Safe mode: %@ blocked. Press ⌘R to run with confirmation.";
+"console.empty" = "console.log output and JavaScript errors from the preview will appear here.";
+
+/* Run */
+"menu.run.manualPreview" = "Manual Preview (⌘R to refresh)";
+"unsafe.title" = "Run without safe mode?";
+"unsafe.message %@" = "This program needs: %@. These actions are blocked during automatic runs. Allow them for this run?";
+"unsafe.confirm" = "Run Anyway";
+"unsafe.cancel" = "Cancel";
+
+/* Settings */
+"settings.timeout %lld" = "Maximum run time: %lld s";
+"settings.safeMode" = "Safe mode in Live";
+"settings.safeMode.help" = "Blocks file writes, network access and subprocesses during automatic runs.";
+"settings.preview" = "Live preview";
+"settings.preview.help" = "When off, the code area takes the freed space.";
+"settings.preview.mode" = "Preview updates";
+"settings.preview.live" = "While typing";
+"settings.preview.manual" = "Manual (⌘R)";
+"settings.softWrap" = "Soft wrap";
+"settings.fontSize" = "Font size";

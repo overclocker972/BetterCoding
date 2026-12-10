@@ -1,0 +1,131 @@
+import Foundation
+import Testing
+@testable import Execution
+
+/// Tests de bout en bout : vrai processus Python, vrai runtime.
+@Suite("PythonRunner", .enabled(if: PythonLocator.defaultInterpreter() != nil, "Python introuvable"))
+struct PythonRunnerTests {
+    let runner = PythonRunner(interpreter: PythonLocator.defaultInterpreter()!)
+    let workDir = FileManager.default.temporaryDirectory
+
+    func run(_ code: String, safeMode: Bool = true, timeout: Duration = .seconds(5)) async -> PythonRunOutput {
+        var output = PythonRunOutput()
+        let request = PythonRunRequest(code: code, safeMode: safeMode, timeout: timeout, workingDirectory: workDir)
+        for await event in runner.run(request) { output.apply(event) }
+        return output
+    }
+
+    @Test func printsToStdoutAndReportsVariables() async {
+        let output = await run("x = 21 * 2\nprint('bonjour', x)")
+        #expect(output.stdout == "bonjour 42\n")
+        #expect(output.exit == .exited(0))
+        #expect(output.variables.contains { $0.name == "x" && $0.repr == "42" })
+        #expect(output.durationMilliseconds != nil)
+    }
+
+    @Test func reportsSyntaxErrorWithLine() async {
+        let output = await run("a = 1\ndef f(:\n  pass")
+        #expect(output.isSyntaxInvalid)
+        #expect(output.syntaxError?.line == 2)
+    }
+
+    @Test func reportsExceptionWithUserLine() async {
+        let output = await run("a = 1\nb = 0\nprint(a / b)")
+        #expect(output.exception?.name == "ZeroDivisionError")
+        #expect(output.exception?.line == 3)
+        #expect(output.exception?.traceback.contains("runner.py") == false, "Les cadres du runner sont masqués")
+    }
+
+    @Test func infiniteLoopIsKilledByTimeout() async {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let output = await run("while True:\n    pass", timeout: .milliseconds(600))
+        #expect(output.exit == .timedOut)
+        #expect(clock.now - start < .seconds(4))
+    }
+
+    @Test func safeModeBlocksFileWritesNetworkAndSubprocesses() async {
+        let target = FileManager.default.temporaryDirectory.appending(path: "bc-test-\(UUID()).txt")
+        let write = await run("open(\(String(reflecting: target.path)), 'w').write('x')")
+        #expect(write.blockedActions == ["écriture de fichier"])
+        #expect(!FileManager.default.fileExists(atPath: target.path))
+
+        let network = await run("import socket\nsocket.create_connection(('127.0.0.1', 9))")
+        #expect(network.blockedActions == ["accès réseau"])
+
+        let subprocess = await run("import subprocess\nsubprocess.run(['echo', 'x'])")
+        #expect(subprocess.blockedActions == ["lancement d'un programme"])
+
+        let remove = await run("import os\nos.remove('/tmp/nexiste-pas')")
+        #expect(remove.blockedActions == ["suppression de fichier"])
+    }
+
+    @Test func safeModeStillAllowsReadingAndTempFiles() async {
+        let output = await run("""
+        import tempfile, os
+        with tempfile.NamedTemporaryFile('w', delete=False) as f:
+            f.write('ok')
+        print(open(f.name).read())
+        os.remove(f.name)
+        """)
+        #expect(output.blockedActions.isEmpty)
+        #expect(output.stdout == "ok\n")
+    }
+
+    @Test func manualRunWithoutSafeModeCanWrite() async {
+        let target = FileManager.default.temporaryDirectory.appending(path: "bc-test-\(UUID()).txt")
+        defer { try? FileManager.default.removeItem(at: target) }
+        let output = await run("open(\(String(reflecting: target.path)), 'w').write('x')", safeMode: false)
+        #expect(output.blockedActions.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: target.path))
+    }
+
+    @Test func turtleDrawingProducesSVGWithLineNumbers() async {
+        let output = await run("""
+        import turtle
+        t = turtle.Turtle()
+        t.forward(100)
+        t.left(90)
+        t.forward(50)
+        turtle.done()
+        """)
+        let svg = try? #require(output.turtleSVG)
+        #expect(svg?.hasPrefix("<svg") == true)
+        #expect(svg?.contains("data-bc-line=\"3\"") == true)
+        #expect(output.exception == nil)
+    }
+
+    @Test func excessiveOutputIsStopped() async {
+        var limited = runner
+        limited.maxOutputBytes = 50_000
+        var output = PythonRunOutput()
+        for await event in limited.run(PythonRunRequest(code: "while True: print('x' * 1000)", workingDirectory: workDir)) {
+            output.apply(event)
+        }
+        #expect(output.exit == .outputLimitExceeded)
+    }
+
+    @Test func cancellingTheConsumerKillsTheProcess() async throws {
+        let marker = FileManager.default.temporaryDirectory.appending(path: "bc-cancel-\(UUID()).txt")
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let code = "import time\ntime.sleep(1.5)\nopen(\(String(reflecting: marker.path)), 'w').write('x')"
+        let task = Task {
+            for await _ in runner.run(PythonRunRequest(code: code, safeMode: false, workingDirectory: workDir)) {}
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        task.cancel()
+        try await Task.sleep(for: .seconds(2))
+        #expect(!FileManager.default.fileExists(atPath: marker.path), "Le processus a été tué avant d'écrire")
+    }
+}
+
+@Suite("UTF8ChunkDecoder")
+struct UTF8ChunkDecoderTests {
+    @Test func reassemblesSplitCharacters() {
+        var decoder = UTF8ChunkDecoder()
+        let bytes = Array("é🙂".utf8)
+        var text = ""
+        for byte in bytes { text += decoder.decode([byte]) }
+        #expect(text == "é🙂")
+    }
+}

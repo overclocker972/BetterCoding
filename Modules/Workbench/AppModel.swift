@@ -1,0 +1,42 @@
+public import SwiftUI
+public import SettingsStore
+public import LivePreview
+public import TerminalKit
+import DesignSystem
+
+/// Racine de l'état de l'app : créée une fois, partagée par toutes les fenêtres.
+@MainActor
+public final class AppModel {
+    public let settings: AppSettings
+    public let layout: LayoutStore
+    public let workspace: WorkspaceSession
+    public let preview: PreviewSession
+    public let terminals: TerminalSessions
+    let live: LiveCoordinator
+
+    public init() {
+        settings = AppSettings()
+        layout = LayoutStore()
+        workspace = WorkspaceSession()
+        preview = PreviewSession()
+        terminals = TerminalSessions()
+        live = LiveCoordinator(settings: settings, workspace: workspace, preview: preview)
+
+        // Aperçu → code : un clic sur un élément place le curseur sur sa ligne.
+        preview.onSelectLine = { [workspace] line in workspace.reveal(line: line) }
+    }
+}
+
+public extension View {
+    /// Injecte tout l'état de l'app dans l'environnement SwiftUI.
+    func environment(_ model: AppModel) -> some View {
+        self
+            .environment(model.settings)
+            .environment(model.layout)
+            .environment(model.workspace)
+            .environment(model.preview)
+            .environment(model.terminals)
+            .environment(model.live)
+            .environment(\.glassEnabled, model.settings.values.glassEnabled)
+    }
+}

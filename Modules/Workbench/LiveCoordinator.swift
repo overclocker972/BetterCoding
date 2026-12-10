@@ -1,0 +1,210 @@
+import Foundation
+import Observation
+import Execution
+import LivePreview
+import SettingsStore
+
+/// Problème affiché dans l'onglet « Problèmes ».
+struct Problem: Identifiable, Equatable {
+    enum Severity { case error, warning }
+    let id = UUID()
+    var severity: Severity
+    var message: String
+    var line: Int?
+}
+
+/// Demande de confirmation avant une exécution hors mode sûr.
+struct UnsafeRunRequest: Identifiable {
+    let id = UUID()
+    let actions: [String]
+}
+
+/// Orchestration du mode Live et de l'exécution manuelle.
+///
+/// - debounce partagé par l'exécution et l'aperçu (réglage « Délai après la dernière frappe ») ;
+/// - chaque frappe annule la tâche en cours, ce qui tue le processus Python précédent ;
+/// - erreur de syntaxe : le dernier résultat valide reste affiché (grisé / voilé) ;
+/// - en Live, le mode sûr bloque fichiers, réseau et sous-processus ; ⌘R propose
+///   de relancer sans le mode sûr, après confirmation.
+@MainActor
+@Observable
+final class LiveCoordinator {
+    enum Trigger { case live, manual }
+
+    private(set) var isRunning = false
+    /// Dernier résultat Python dont le code était syntaxiquement valide.
+    private(set) var output: PythonRunOutput?
+    /// `true` si le code actuel est invalide : `output` est l'ancien résultat (grisé).
+    private(set) var outputIsStale = false
+    private(set) var problems: [Problem] = []
+    var unsafeRunRequest: UnsafeRunRequest?
+    /// Message affiché quand aucun interpréteur Python n'est trouvé.
+    private(set) var pythonUnavailable = false
+
+    @ObservationIgnored private let settings: AppSettings
+    @ObservationIgnored private let workspace: WorkspaceSession
+    @ObservationIgnored private let preview: PreviewSession
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private let runner: PythonRunner?
+
+    init(settings: AppSettings, workspace: WorkspaceSession, preview: PreviewSession) {
+        self.settings = settings
+        self.workspace = workspace
+        self.preview = preview
+        runner = PythonLocator.defaultInterpreter().map { PythonRunner(interpreter: $0) }
+        pythonUnavailable = runner == nil
+    }
+
+    // MARK: Déclencheurs
+
+    /// Le texte du document actif a changé.
+    func textDidChange() {
+        guard settings.values.liveModeEnabled else { return }
+        schedule(after: .milliseconds(settings.values.liveDebounceMilliseconds))
+    }
+
+    /// Changement de document, de mode ou réglage : rendu immédiat en Live.
+    func refresh() {
+        guard settings.values.liveModeEnabled else { return }
+        schedule(after: .zero)
+    }
+
+    /// ⌘R / bouton Exécuter.
+    func runManually(safeMode: Bool = true) {
+        task?.cancel()
+        task = Task { await render(.manual, safeMode: safeMode) }
+    }
+
+    /// Bouton Arrêter : annule la tâche, ce qui tue le processus.
+    func stop() {
+        task?.cancel()
+        task = nil
+        isRunning = false
+        preview.markReady()
+    }
+
+    /// Confirmation donnée : relance sans le mode sûr.
+    func confirmUnsafeRun() {
+        unsafeRunRequest = nil
+        runManually(safeMode: false)
+    }
+
+    private func schedule(after delay: Duration) {
+        task?.cancel()
+        task = Task {
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+            }
+            await render(.live, safeMode: settings.values.safeModeEnabled)
+        }
+    }
+
+    // MARK: Rendu
+
+    private func render(_ trigger: Trigger, safeMode: Bool) async {
+        let document = workspace.selected
+        let values = settings.values
+        let updatesPreview = values.livePreviewEnabled && (trigger == .manual || values.previewUpdatesLive)
+
+        switch document.language {
+        case .html:
+            problems = []
+            guard updatesPreview else { return }
+            let instrumented = HTMLInstrumenter.instrument(document.text)
+            preview.show(PreviewDocument(
+                kind: .web,
+                html: instrumented.html,
+                scriptSignature: instrumented.scriptSignature,
+                baseURL: workspace.directory
+            ))
+
+        case .python:
+            await runPython(document, trigger: trigger, safeMode: safeMode, updatesPreview: updatesPreview)
+
+        case .other:
+            problems = []
+        }
+    }
+
+    private func runPython(_ document: EditorDocument, trigger: Trigger, safeMode: Bool, updatesPreview: Bool) async {
+        guard let runner else {
+            pythonUnavailable = true
+            return
+        }
+        let timeout: Duration = trigger == .live
+            ? .seconds(settings.values.liveTimeoutSeconds)
+            : .seconds(max(settings.values.liveTimeoutSeconds, 60))
+        let request = PythonRunRequest(
+            code: document.text,
+            fileName: document.name,
+            safeMode: safeMode,
+            timeout: timeout,
+            workingDirectory: workspace.directory
+        )
+
+        isRunning = true
+        if updatesPreview { preview.markRendering() }
+        var result = PythonRunOutput()
+        for await event in runner.run(request) {
+            result.apply(event)
+            // La console se remplit au fil de l'eau, sauf si le code est invalide.
+            if !result.isSyntaxInvalid, case .stdout = event { output = result; outputIsStale = false }
+        }
+        guard !Task.isCancelled else { return }   // une frappe plus récente a pris le relais
+        isRunning = false
+
+        problems = Self.problems(from: result)
+
+        if result.isSyntaxInvalid {
+            outputIsStale = output != nil
+            if updatesPreview {
+                preview.markStale(message: Self.describe(result), line: result.failureLine)
+            }
+            return
+        }
+
+        output = result
+        outputIsStale = false
+
+        if updatesPreview {
+            let producedVisual = result.turtleSVG != nil || !result.images.isEmpty
+            if result.exit == .timedOut || (result.exception != nil && !producedVisual && preview.document != nil
+                                            && preview.document?.kind == .report && result.stdout.isEmpty) {
+                preview.markStale(message: Self.describe(result), line: result.failureLine)
+            } else {
+                preview.show(PythonReportRenderer.render(result, baseURL: workspace.directory))
+                if result.failureSummary != nil {
+                    preview.flag(message: Self.describe(result), line: result.failureLine)
+                }
+            }
+        }
+
+        if trigger == .manual, safeMode, !result.blockedActions.isEmpty {
+            unsafeRunRequest = UnsafeRunRequest(actions: result.blockedActions)
+        }
+    }
+
+    private static func describe(_ result: PythonRunOutput) -> String {
+        let summary = result.failureSummary ?? ""
+        guard let line = result.failureLine else { return summary }
+        return L("problems.line \(line)") + " — " + summary
+    }
+
+    private static func problems(from result: PythonRunOutput) -> [Problem] {
+        var problems: [Problem] = []
+        if let error = result.syntaxError {
+            problems.append(Problem(severity: .error, message: L("problems.syntax \(error.message)"), line: error.line))
+        }
+        if let exception = result.exception {
+            problems.append(Problem(severity: .error, message: "\(exception.name) : \(exception.message)", line: exception.line))
+        }
+        if result.exit == .timedOut || result.exit == .outputLimitExceeded, let summary = result.failureSummary {
+            problems.append(Problem(severity: .error, message: summary, line: nil))
+        }
+        for action in result.blockedActions {
+            problems.append(Problem(severity: .warning, message: L("problems.blocked \(action)"), line: nil))
+        }
+        return problems
+    }
+}

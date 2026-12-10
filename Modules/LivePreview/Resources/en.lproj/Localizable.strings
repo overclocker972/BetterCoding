@@ -1,0 +1,6 @@
+"Le moteur de l'aperçu s'est arrêté ; il a été relancé." = "The preview engine stopped; it has been restarted.";
+"ligne %lld" = "line %lld";
+"Trace complète" = "Full traceback";
+"Sortie" = "Output";
+"Variables" = "Variables";
+"Le script n'a rien affiché." = "The script didn't display anything.";

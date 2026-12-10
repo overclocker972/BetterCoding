@@ -1,0 +1,132 @@
+/* Barre latérale */
+"sidebar.title" = "Explorateur";
+"sidebar.empty.title" = "Aucun projet ouvert";
+"sidebar.empty.message" = "L'ouverture de dossiers et de fichiers arrive bientôt.";
+
+/* Éditeur */
+"editor.untitled" = "sans titre.py";
+
+/* Sortie */
+"output.tab.console" = "Console";
+"output.tab.variables" = "Variables";
+"output.tab.plots" = "Graphiques";
+"output.tab.problems" = "Problèmes";
+"output.empty.live" = "Le résultat de ton code s'affichera ici, en direct.";
+"output.empty.classic" = "Appuie sur ⌘R pour exécuter ton code.";
+"output.empty.other" = "Rien à afficher pour l'instant.";
+
+/* IA */
+"ai.title" = "Assistant IA";
+"ai.empty.title" = "Conversation bientôt disponible";
+"ai.empty.message" = "Tout fonctionnera sur ton Mac : aucune donnée n'est envoyée en ligne.";
+"ai.input.placeholder" = "Demande quelque chose…";
+"ai.status.available" = "Apple Intelligence est disponible sur ce Mac.";
+"ai.status.notEligible" = "Ce Mac n'est pas compatible avec Apple Intelligence.";
+"ai.status.notEnabled" = "Active Apple Intelligence dans Réglages Système.";
+"ai.status.notReady" = "Le modèle Apple Intelligence est en cours de préparation…";
+"ai.status.unavailable" = "Apple Intelligence est indisponible.";
+
+/* Barre d'outils et menus */
+"toolbar.sidebar" = "Barre latérale";
+"toolbar.output" = "Panneau de sortie";
+"toolbar.ai" = "Panneau IA";
+"run.mode.live" = "Live";
+"run.mode.classic" = "Classique";
+"run.run" = "Exécuter";
+"run.stop" = "Arrêter";
+"menu.run" = "Exécution";
+"menu.run.live" = "Mode Live";
+"monitor.placeholder" = "Moniteur de ressources (bientôt)";
+
+/* Réglages */
+"settings.general" = "Général";
+"settings.editor" = "Éditeur";
+"settings.execution" = "Exécution";
+"settings.ai" = "IA";
+"settings.appearance" = "Apparence";
+"settings.monitor" = "Moniteur";
+"settings.music" = "Musique";
+"settings.shortcuts" = "Raccourcis";
+"settings.privacy" = "Confidentialité";
+"settings.advanced" = "Avancé";
+"settings.language" = "Langue de l'interface";
+"settings.language.system" = "Langue du système";
+"settings.language.restart" = "Redémarre BetterCoding pour appliquer la nouvelle langue.";
+"settings.live" = "Mode Live (exécution pendant la frappe)";
+"settings.debounce" = "Délai après la dernière frappe";
+"settings.debounce.value %lld" = "%lld ms";
+"settings.glass.help" = "Désactivé, l'interface passe à un design opaque.";
+"settings.glass.reduceTransparency" = "« Réduire la transparence » est activé dans macOS : le verre est désactivé automatiquement.";
+"settings.privacy.local" = "Tout fonctionne sur ton Mac. Aucune donnée n'est envoyée à un service externe.";
+"settings.reset" = "Réinitialiser tous les réglages";
+"settings.comingSoon" = "Cette section sera remplie dans une prochaine étape.";
+
+/* Disposition */
+"center.code" = "Code";
+"center.preview" = "Aperçu";
+"toolbar.preview" = "Aperçu en direct";
+"toolbar.bottom" = "Panneau du bas";
+"layout.presets" = "Disposition";
+"layout.codeAndPreview" = "Code + Aperçu";
+"layout.codeOnly" = "Code seul";
+"layout.previewFullscreen" = "Aperçu plein écran";
+"layout.lesson" = "Mode leçon";
+
+/* Aperçu */
+"preview.title" = "Aperçu";
+"preview.device" = "Taille d'écran";
+"preview.device.responsive" = "Adaptatif (remplit le panneau)";
+"preview.device.desktop" = "Bureau (1440 × 900)";
+"preview.device.tablet" = "Tablette (820 × 1180)";
+"preview.device.mobile" = "iPhone (393 × 852)";
+"preview.device.custom" = "Taille personnalisée";
+"preview.rotate" = "Rotation";
+"preview.zoom" = "Zoom";
+"preview.linkMode" = "Mode lien : cliquer un élément affiche sa ligne de code (⌥-clic marche toujours)";
+"preview.refresh" = "Actualiser (⌘R)";
+"preview.detach" = "Ouvrir dans une fenêtre séparée";
+"preview.attach" = "Rattacher l'aperçu";
+"preview.detached" = "L'aperçu est ouvert dans une fenêtre séparée.";
+"preview.disabled" = "L'aperçu en direct est désactivé dans les réglages.";
+"preview.empty" = "Commence à taper : le rendu apparaîtra ici.";
+"preview.unsupported" = "Pas d'aperçu pour ce type de fichier.";
+"preview.lastValid" = "· dernier rendu valide";
+"preview.issue.help" = "Afficher la ligne dans l'éditeur";
+"preview.jsErrors %lld" = "%lld erreur(s) JS";
+
+/* Panneau du bas */
+"bottom.terminal" = "Terminal";
+"bottom.output" = "Sortie";
+"bottom.problems" = "Problèmes";
+"bottom.console" = "Console de l'aperçu";
+"bottom.terminal.new" = "Nouvel onglet de terminal";
+"bottom.console.clear" = "Effacer la console";
+"output.empty" = "La sortie du programme s'affichera ici.";
+"output.pythonOnly" = "La sortie s'affiche pour les fichiers Python. Pour le HTML, regarde la console de l'aperçu.";
+"output.noPython" = "Aucun interpréteur Python trouvé sur ce Mac.";
+"output.stale" = "Code invalide : dernier résultat valide affiché.";
+"output.done %lld" = "Terminé en %lld ms";
+"problems.none" = "Aucun problème détecté.";
+"problems.line %lld" = "ligne %lld";
+"problems.syntax %@" = "Erreur de syntaxe : %@";
+"problems.blocked %@" = "Mode sûr : %@ bloqué(e). ⌘R pour exécuter avec confirmation.";
+"console.empty" = "Les console.log et erreurs JavaScript de l'aperçu s'afficheront ici.";
+
+/* Exécution */
+"menu.run.manualPreview" = "Aperçu manuel (⌘R pour actualiser)";
+"unsafe.title" = "Exécuter sans le mode sûr ?";
+"unsafe.message %@" = "Ce programme a besoin de : %@. Ces actions sont bloquées pendant l'exécution automatique. Les autoriser pour cette exécution ?";
+"unsafe.confirm" = "Exécuter quand même";
+"unsafe.cancel" = "Annuler";
+
+/* Réglages */
+"settings.timeout %lld" = "Temps maximal d'une exécution : %lld s";
+"settings.safeMode" = "Mode sûr en Live";
+"settings.safeMode.help" = "Bloque l'écriture de fichiers, le réseau et les sous-processus pendant l'exécution automatique.";
+"settings.preview" = "Aperçu en direct";
+"settings.preview.help" = "Désactivé, la zone de code reprend la place libérée.";
+"settings.preview.mode" = "Mise à jour de l'aperçu";
+"settings.preview.live" = "Pendant la frappe";
+"settings.preview.manual" = "Manuelle (⌘R)";
+"settings.softWrap" = "Retour à la ligne automatique";
+"settings.fontSize" = "Taille de la police";

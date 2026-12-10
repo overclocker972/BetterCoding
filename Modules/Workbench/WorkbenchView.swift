@@ -1,0 +1,248 @@
+public import SwiftUI
+import Core
+import DesignSystem
+import SettingsStore
+import LivePreview
+
+/// Fenêtre principale.
+///
+/// ┌ barre d'outils (verre) ──────────────────────────────────────────────┐
+/// │ fichiers │ code (~37 %)   │ APERÇU EN DIRECT (~46 %)  │ IA (repliable) │
+/// ├──────────┴────────────────┴───────────────────────────┴────────────────┤
+/// │ Terminal · Sortie · Problèmes · Console de l'aperçu                     │
+/// └─────────────────────────────────────────────────────────────────────────┘
+/// Fenêtre étroite : l'IA passe en superposition, puis code et aperçu en onglets.
+public struct WorkbenchView: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(LayoutStore.self) private var layoutStore
+    @Environment(LiveCoordinator.self) private var live
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewState private var windowWidth: Double = 1440
+    @ViewState private var aiOverlayOpen = false
+    @ViewState private var compactTab: CompactCenterTab = .code
+
+    public init() {}
+
+    public var body: some View {
+        @Bindable var layoutStore = layoutStore
+        let layout = layoutStore.layout
+        let showPreview = layout.showPreview && settings.values.livePreviewEnabled
+        let aiInline = layout.showAIPanel && windowWidth >= LayoutLimits.aiInlineMinimumWindowWidth
+        let compact = windowWidth < LayoutLimits.splitMinimumWindowWidth && layout.showCode && showPreview
+
+        ZStack {
+            DynamicBackground()
+            Veil()
+
+            GlassEffectContainer(spacing: 20) {
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        if layout.showSidebar {
+                            SidebarPanel()
+                                .frame(width: layout.sidebarWidth)
+                                .transition(.move(edge: .leading).combined(with: .opacity))
+                            ResizeHandle(orientation: .vertical, value: $layoutStore.layout.sidebarWidth,
+                                         range: LayoutLimits.sidebarWidth, direction: 1)
+                        }
+
+                        CenterArea(showCode: layout.showCode, showPreview: showPreview, compact: compact, compactTab: $compactTab)
+
+                        if aiInline {
+                            ResizeHandle(orientation: .vertical, value: $layoutStore.layout.aiPanelWidth,
+                                         range: LayoutLimits.aiPanelWidth, direction: -1)
+                            AIPanel()
+                                .frame(width: layout.aiPanelWidth)
+                                .transition(.move(edge: .trailing).combined(with: .opacity))
+                        }
+                    }
+
+                    if layout.showBottomPanel {
+                        ResizeHandle(orientation: .horizontal, value: $layoutStore.layout.bottomPanelHeight,
+                                     range: LayoutLimits.bottomPanelHeight, direction: -1)
+                        BottomPanel()
+                            .frame(height: layout.bottomPanelHeight)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .padding([.horizontal, .bottom], 10)
+                .padding(.top, 4)
+            }
+
+            // Fenêtre étroite : le panneau IA s'ouvre par-dessus l'aperçu.
+            if !aiInline && aiOverlayOpen {
+                HStack {
+                    Spacer()
+                    AIPanel()
+                        .frame(width: min(layout.aiPanelWidth, windowWidth * 0.45))
+                        .shadow(color: .black.opacity(0.35), radius: 24, x: -6)
+                }
+                .padding(.trailing, 10)
+                .padding(.bottom, layout.showBottomPanel ? layout.bottomPanelHeight + 20 : 10)
+                .padding(.top, 4)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { windowWidth = $0 }
+        // Anime l'ouverture/fermeture des panneaux, pas les redimensionnements à la souris.
+        .animation(panelAnimation, value: [layout.showSidebar, layout.showCode, layout.showPreview,
+                                           layout.showAIPanel, layout.showBottomPanel])
+        .animation(panelAnimation, value: aiOverlayOpen)
+        .frame(minWidth: 820, minHeight: 560)
+        .toolbar { toolbarContent(showPreview: showPreview) }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .onAppear { live.refresh() }
+        .onChange(of: settings.values.liveModeEnabled) { live.refresh() }
+        .onChange(of: settings.values.livePreviewEnabled) { live.refresh() }
+        .onChange(of: settings.values.previewUpdatesLive) { live.refresh() }
+        .alert(
+            Text(l: "unsafe.title"),
+            isPresented: Binding(get: { live.unsafeRunRequest != nil }, set: { if !$0 { live.unsafeRunRequest = nil } }),
+            presenting: live.unsafeRunRequest
+        ) { _ in
+            Button(role: .destructive) { live.confirmUnsafeRun() } label: { Text(l: "unsafe.confirm") }
+            Button(role: .cancel) { live.unsafeRunRequest = nil } label: { Text(l: "unsafe.cancel") }
+        } message: { request in
+            Text(l: "unsafe.message \(request.actions.joined(separator: ", "))")
+        }
+    }
+
+    private var panelAnimation: Animation? {
+        reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.12)
+    }
+
+    /// Bouton IA : bascule le panneau, ou la superposition si la fenêtre est étroite.
+    private func toggleAI() {
+        if windowWidth >= LayoutLimits.aiInlineMinimumWindowWidth {
+            layoutStore.layout.showAIPanel.toggle()
+        } else {
+            aiOverlayOpen.toggle()
+        }
+    }
+
+    @ToolbarContentBuilder
+    private func toolbarContent(showPreview: Bool) -> some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button { layoutStore.layout.showSidebar.toggle() } label: {
+                Label { Text(l: "toolbar.sidebar") } icon: { Image(systemName: "sidebar.leading") }
+            }
+            .help(L("toolbar.sidebar"))
+        }
+        ToolbarItem(placement: .navigation) {
+            LayoutPresetMenu()
+        }
+        ToolbarItem(placement: .principal) {
+            RunControls()
+        }
+        ToolbarItem(placement: .primaryAction) {
+            MonitorWidgetPlaceholder()
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { layoutStore.layout.showPreview.toggle() } label: {
+                Label { Text(l: "toolbar.preview") } icon: { Image(systemName: showPreview ? "eye.fill" : "eye.slash") }
+            }
+            .disabled(!settings.values.livePreviewEnabled)
+            .help(L("toolbar.preview") + " (⌥⌘P)")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { layoutStore.layout.showBottomPanel.toggle() } label: {
+                Label { Text(l: "toolbar.bottom") } icon: { Image(systemName: "rectangle.bottomthird.inset.filled") }
+            }
+            .help(L("toolbar.bottom") + " (⌃`)")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button(action: toggleAI) {
+                Label { Text(l: "toolbar.ai") } icon: { Image(systemName: "sparkles") }
+            }
+            .help(L("toolbar.ai"))
+        }
+    }
+}
+
+/// Zone centrale : code et aperçu côte à côte (ou en onglets si la place manque).
+private struct CenterArea: View {
+    let showCode: Bool
+    let showPreview: Bool
+    let compact: Bool
+    @Binding var compactTab: CompactCenterTab
+    @Environment(LayoutStore.self) private var layoutStore
+
+    var body: some View {
+        @Bindable var layoutStore = layoutStore
+        GeometryReader { geometry in
+            let handleWidth: Double = 10
+            let total = max(geometry.size.width - handleWidth, 1)
+            HStack(spacing: 0) {
+                if compact {
+                    if compactTab == .code {
+                        CodePane(compactTab: compactTabBinding)
+                    } else {
+                        VStack(spacing: 6) {
+                            Picker(selection: $compactTab) {
+                                Text(l: "center.code").tag(CompactCenterTab.code)
+                                Text(l: "center.preview").tag(CompactCenterTab.preview)
+                            } label: { EmptyView() }
+                            .pickerStyle(.segmented)
+                            .fixedSize()
+                            PreviewPane()
+                        }
+                    }
+                } else {
+                    if showCode {
+                        CodePane(compactTab: .constant(nil))
+                            .frame(width: showPreview ? total * layoutStore.layout.codeFraction : nil)
+                    }
+                    if showCode && showPreview {
+                        FractionResizeHandle(fraction: $layoutStore.layout.codeFraction,
+                                             totalWidth: total, range: LayoutLimits.codeFraction)
+                    }
+                    if showPreview {
+                        PreviewPane()
+                    }
+                }
+            }
+        }
+        .frame(minWidth: 360)
+    }
+
+    private var compactTabBinding: Binding<CompactCenterTab?> {
+        Binding(get: { compactTab }, set: { if let value = $0 { compactTab = value } })
+    }
+}
+
+/// Préréglages de disposition en un clic.
+private struct LayoutPresetMenu: View {
+    @Environment(LayoutStore.self) private var layoutStore
+
+    var body: some View {
+        Menu {
+            ForEach(LayoutPreset.allCases, id: \.self) { preset in
+                Button { layoutStore.apply(preset) } label: {
+                    Label { presetName(preset) } icon: { Image(systemName: presetIcon(preset)) }
+                }
+            }
+        } label: {
+            Label { Text(l: "layout.presets") } icon: { Image(systemName: "rectangle.3.group") }
+        }
+        .menuIndicator(.hidden)
+        .help(L("layout.presets"))
+    }
+}
+
+func presetName(_ preset: LayoutPreset) -> Text {
+    switch preset {
+    case .codeAndPreview: Text(l: "layout.codeAndPreview")
+    case .codeOnly: Text(l: "layout.codeOnly")
+    case .previewFullscreen: Text(l: "layout.previewFullscreen")
+    case .lesson: Text(l: "layout.lesson")
+    }
+}
+
+func presetIcon(_ preset: LayoutPreset) -> String {
+    switch preset {
+    case .codeAndPreview: "rectangle.split.2x1"
+    case .codeOnly: "chevron.left.forwardslash.chevron.right"
+    case .previewFullscreen: "eye"
+    case .lesson: "graduationcap"
+    }
+}

@@ -1,0 +1,61 @@
+public import SwiftUI
+import SettingsStore
+
+/// Menus de l'application et raccourcis clavier.
+/// Ils deviendront personnalisables avec la palette de commandes (⌘⇧P, étape 18).
+public struct WorkbenchCommands: Commands {
+    let model: AppModel
+
+    public init(model: AppModel) {
+        self.model = model
+    }
+
+    public var body: some Commands {
+        CommandGroup(before: .sidebar) {
+            Toggle(isOn: layoutBinding(\.showSidebar)) { Text(l: "toolbar.sidebar") }
+                .keyboardShortcut("s", modifiers: [.command, .control])
+            Toggle(isOn: layoutBinding(\.showCode)) { Text(l: "center.code") }
+            Toggle(isOn: layoutBinding(\.showPreview)) { Text(l: "toolbar.preview") }
+                .keyboardShortcut("p", modifiers: [.command, .option])
+            Toggle(isOn: layoutBinding(\.showBottomPanel)) { Text(l: "toolbar.bottom") }
+                .keyboardShortcut("`", modifiers: .control)
+            Toggle(isOn: layoutBinding(\.showAIPanel)) { Text(l: "toolbar.ai") }
+                .keyboardShortcut("i", modifiers: [.command, .control])
+            Menu {
+                ForEach(Array(LayoutPreset.allCases.enumerated()), id: \.element) { index, preset in
+                    Button { model.layout.apply(preset) } label: { presetName(preset) }
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .control])
+                }
+            } label: { Text(l: "layout.presets") }
+            Divider()
+        }
+
+        CommandMenu(Text(l: "menu.run")) {
+            Toggle(isOn: settingsBinding(\.liveModeEnabled)) { Text(l: "menu.run.live") }
+                .keyboardShortcut("l", modifiers: [.command, .control])
+            Toggle(isOn: Binding(
+                get: { !model.settings.values.previewUpdatesLive },
+                set: { model.settings.values.previewUpdatesLive = !$0 }
+            )) { Text(l: "menu.run.manualPreview") }
+            Divider()
+            Button { model.live.runManually() } label: { Text(l: "run.run") }
+                .keyboardShortcut("r", modifiers: .command)
+            Button { model.live.stop() } label: { Text(l: "run.stop") }
+                .keyboardShortcut(".", modifiers: .command)
+        }
+    }
+
+    private func layoutBinding(_ keyPath: WritableKeyPath<WorkspaceLayout, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { model.layout.layout[keyPath: keyPath] },
+            set: { model.layout.layout[keyPath: keyPath] = $0 }
+        )
+    }
+
+    private func settingsBinding(_ keyPath: WritableKeyPath<SettingsValues, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { model.settings.values[keyPath: keyPath] },
+            set: { model.settings.values[keyPath: keyPath] = $0 }
+        )
+    }
+}
