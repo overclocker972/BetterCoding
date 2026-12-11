@@ -1,4 +1,5 @@
 import SwiftUI
+import Execution
 import AppKit
 import Core
 import DesignSystem
@@ -71,6 +72,8 @@ struct CodePane: View {
                     softWrap: settings.values.editorSoftWrap,
                     showsMinimap: settings.values.editorShowMinimap,
                     revealRequest: workspace.revealRequest,
+                    inlineValues: inlineValues(for: document),
+                    inlineValuesDimmed: live.inlineValues?.source != document.text,
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)
                         live.textDidChange()
@@ -92,6 +95,13 @@ struct CodePane: View {
             }
         }
         .solidPanel()
+    }
+
+    /// Valeurs du dernier rendu Python de ce document (rien si désactivé ou autre fichier).
+    private func inlineValues(for document: EditorDocument) -> [InlineValue] {
+        guard settings.values.editorShowInlineValues, document.language == .python,
+              let set = live.inlineValues, set.documentID == document.id else { return [] }
+        return set.values
     }
 }
 

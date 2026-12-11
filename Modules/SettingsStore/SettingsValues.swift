@@ -74,6 +74,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     // Éditeur
     public var editorSoftWrap = true
     public var editorShowMinimap = true
+    /// Valeurs Python affichées en gris au bout des lignes (`x = 42`, `×5`).
+    public var editorShowInlineValues = true
     public var editorFontSize: Double = 13
 
     public init() {}
@@ -122,7 +124,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case veilTint, veilOpacity, wallpaperBlur, energySaver
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
-        case editorSoftWrap, editorShowMinimap, editorFontSize
+        case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorFontSize
     }
 
     public init(from decoder: any Decoder) throws {
@@ -157,6 +159,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         previewUpdatesLive = value(.previewUpdatesLive, defaults.previewUpdatesLive)
         editorSoftWrap = value(.editorSoftWrap, defaults.editorSoftWrap)
         editorShowMinimap = value(.editorShowMinimap, defaults.editorShowMinimap)
+        editorShowInlineValues = value(.editorShowInlineValues, defaults.editorShowInlineValues)
         editorFontSize = value(.editorFontSize, defaults.editorFontSize)
     }
 }

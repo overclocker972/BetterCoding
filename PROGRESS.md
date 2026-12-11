@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 3 — exécution Live de Python (Python embarqué, valeurs inline, bac à sable)
-**Sous-tâche en cours :** 3b. Valeurs inline
-**Dernier fichier modifié :** Tests/ExecutionTests/PythonRunnerTests.swift
+**Sous-tâche en cours :** 3c. Bac à sable en mode Live
+**Dernier fichier modifié :** Modules/Workbench/CodePane.swift
 
 ## Tableau des étapes
 
@@ -46,7 +46,7 @@
 ## Étape 3 — sous-tâches
 
 - [x] 3a. Python embarqué : `scripts/fetch-python.sh` (CPython 3.13 autonome + numpy + matplotlib dans `Vendor/python`, non versionné), copié dans l'app par `build-app.sh` — 188 Mo, signé, testé (graphique matplotlib en 1,4 s)
-- [ ] 3b. Valeurs inline : la valeur des variables affichée en gris au bout de chaque ligne exécutée
+- [x] 3b. Valeurs inline : la valeur des variables affichée en gris au bout de chaque ligne exécutée (`bc_inline.py` + `InlineValuesDrawing.swift`, ×N si la ligne a tourné plusieurs fois, atténuées quand le code a changé, réglage Éditeur)
 - [ ] 3c. Bac à sable du système (`sandbox-exec`) en mode Live : pas de réseau, écriture seulement dans le dossier temporaire
 - [ ] 3d. Réserve de processus chauds : un Python déjà prêt (matplotlib préchargé) attend le prochain lancement
 - [ ] Livraison : app sur le disque SATA + push GitHub

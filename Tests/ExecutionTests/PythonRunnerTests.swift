@@ -113,6 +113,56 @@ struct PythonRunnerTests {
         #expect(output.images.first?.data.isEmpty == false)
     }
 
+    @Test func inlineValuesShowLastValueAndHitCount() async {
+        let code = """
+        x = 42
+        total = 0
+        for i in range(5):
+            total += i
+        x * 2
+        nums = [
+            1, 2,
+        ]
+        def f(a):
+            b = a + 1
+            return b
+        f(1)
+        print("ok")
+        """
+        let output = await run(code)
+        let byLine = Dictionary(uniqueKeysWithValues: output.inlineValues.map { ($0.line, $0) })
+        #expect(byLine[1]?.text == "x = 42")
+        #expect(byLine[3]?.text == "i = 4")
+        #expect(byLine[3]?.hits == 5)
+        #expect(byLine[4]?.text == "total = 10")
+        #expect(byLine[4]?.hits == 5)
+        #expect(byLine[5]?.text == "84")
+        #expect(byLine[8]?.text == "nums = [1, 2]", "Affectation sur plusieurs lignes : valeur sur la dernière")
+        #expect(byLine[10]?.text == "b = 2")
+        #expect(byLine[12]?.text == "2")
+        #expect(byLine[13] == nil, "print renvoie None : rien à afficher")
+        #expect(output.inlineValuesTruncated == false)
+        #expect(output.stdout == "ok\n")
+    }
+
+    @Test func inlineValuesCanBeDisabledAndSurviveExceptions() async {
+        var output = PythonRunOutput()
+        let request = PythonRunRequest(code: "x = 1", workingDirectory: workDir, inlineValues: false)
+        for await event in runner.run(request) { output.apply(event) }
+        #expect(output.inlineValues.isEmpty)
+
+        let failing = await run("y = 5\nraise ValueError('non')")
+        #expect(failing.exception?.name == "ValueError")
+        #expect(failing.inlineValues == [InlineValue(line: 1, text: "y = 5", hits: 1)])
+    }
+
+    @Test func inlineValuesStopOnHugeLoops() async {
+        let output = await run("n = 0\nfor i in range(1_000_000):\n    n += 1")
+        #expect(output.exit == .exited(0))
+        #expect(output.inlineValuesTruncated)
+        #expect(output.variables.contains { $0.name == "n" && $0.repr == "1000000" }, "Le code continue sans traçage")
+    }
+
     @Test func excessiveOutputIsStopped() async {
         var limited = runner
         limited.maxOutputBytes = 50_000

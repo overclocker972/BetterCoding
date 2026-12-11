@@ -37,6 +37,8 @@ final class LiveCoordinator {
     /// `true` si le code actuel est invalide : `output` est l'ancien résultat (grisé).
     private(set) var outputIsStale = false
     private(set) var problems: [Problem] = []
+    /// Valeurs en bout de ligne du dernier rendu Python valide, avec le code qui les a produites.
+    private(set) var inlineValues: InlineValueSet?
     var unsafeRunRequest: UnsafeRunRequest?
     /// Message affiché quand aucun interpréteur Python n'est trouvé.
     private(set) var pythonUnavailable = false
@@ -169,6 +171,15 @@ final class LiveCoordinator {
 
         output = result
         outputIsStale = false
+        // Délai dépassé : le runtime n'a rien envoyé, on garde les anciennes valeurs (grisées).
+        if result.exit != .timedOut {
+            inlineValues = InlineValueSet(
+                documentID: document.id,
+                source: document.text,
+                values: result.inlineValues,
+                truncated: result.inlineValuesTruncated
+            )
+        }
 
         if updatesPreview {
             let producedVisual = result.turtleSVG != nil || !result.images.isEmpty
@@ -210,4 +221,13 @@ final class LiveCoordinator {
         }
         return problems
     }
+}
+
+/// Valeurs inline d'un document, liées au texte exact exécuté.
+struct InlineValueSet: Equatable {
+    var documentID: UUID
+    /// Code exécuté : si le texte a changé depuis, les valeurs sont affichées atténuées.
+    var source: String
+    var values: [InlineValue]
+    var truncated: Bool
 }

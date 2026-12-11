@@ -14,19 +14,23 @@ public struct PythonRunRequest: Sendable {
     public var timeout: Duration
     /// Dossier de travail du script (dossier du projet).
     public var workingDirectory: URL
+    /// Enregistre les valeurs à afficher en bout de ligne (léger surcoût).
+    public var inlineValues: Bool
 
     public init(
         code: String,
         fileName: String = "main.py",
         safeMode: Bool = true,
         timeout: Duration = .seconds(5),
-        workingDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
+        workingDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
+        inlineValues: Bool = true
     ) {
         self.code = code
         self.fileName = fileName
         self.safeMode = safeMode
         self.timeout = timeout
         self.workingDirectory = workingDirectory
+        self.inlineValues = inlineValues
     }
 }
 
@@ -100,6 +104,7 @@ public struct PythonRunner: Sendable {
         let options: [String: Any] = [
             "safe_mode": request.safeMode,
             "file_name": request.fileName,
+            "inline_values": request.inlineValues,
             "cpu_seconds": max(1, Int(request.timeout.components.seconds) + 1),
         ]
         let optionsJSON = String(decoding: try JSONSerialization.data(withJSONObject: options), as: UTF8.self)

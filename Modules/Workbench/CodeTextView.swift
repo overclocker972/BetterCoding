@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Execution
 import Core
 import LivePreview
 
@@ -15,6 +16,10 @@ struct CodeTextView: NSViewRepresentable {
     let softWrap: Bool
     let showsMinimap: Bool
     let revealRequest: LineHighlightRequest?
+    /// Valeurs Python en bout de ligne (vide = rien à afficher).
+    var inlineValues: [InlineValue] = []
+    /// `true` si le code a changé depuis l'exécution : valeurs atténuées.
+    var inlineValuesDimmed = false
     let onTextChange: (String) -> Void
     /// (ligne, causé par une frappe)
     let onCursorLine: (Int, Bool) -> Void
@@ -122,6 +127,7 @@ struct CodeTextView: NSViewRepresentable {
             }
             // Langage changé sans modification du texte (fichier renommé…).
             if highlighter.needsFullPass { highlighter.highlightAll(textView.textStorage) }
+            textView.setInlineValues(view.inlineValues, dimmed: view.inlineValuesDimmed)
             if let request = view.revealRequest, request.id != lastRevealID {
                 lastRevealID = request.id
                 reveal(line: request.line, in: textView)
@@ -195,6 +201,8 @@ final class CodeNSTextView: NSTextView {
     var primaryCaret = 0
     /// Vrai pendant que nous posons nous-mêmes la sélection (les curseurs restent).
     var isManagingCarets = false
+    var inlineValuesByLine: [Int: InlineValue] = [:]
+    var inlineValuesDimmed = false
     var isMultiEditing = false
 
     override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
@@ -223,6 +231,7 @@ final class CodeNSTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         drawExtraSelections(in: dirtyRect)
         super.draw(dirtyRect)
+        drawInlineValues(in: dirtyRect)
         drawFoldPills(in: dirtyRect)
         drawExtraCarets(in: dirtyRect)
     }

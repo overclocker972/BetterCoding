@@ -4,7 +4,7 @@ Usage : python3 -u -E -B runner.py <fichier_de_code>
 
 Le résultat structuré (erreurs, images, variables…) est envoyé en JSON, une ligne
 par message, sur le descripteur 3. stdout et stderr restent ceux du programme.
-Options (variable BC_OPTIONS, JSON) : safe_mode, file_name, cpu_seconds.
+Options (variable BC_OPTIONS, JSON) : safe_mode, file_name, cpu_seconds, inline_values.
 """
 import json
 import linecache
@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(HERE, "shims"))
 sys.dont_write_bytecode = True
 
 import bc_protocol as proto  # noqa: E402
+import bc_inline  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Limites et mode sûr
@@ -193,6 +194,15 @@ def main():
         proto.send(type="syntax_error", line=error.lineno, column=error.offset, message=error.msg)
         return 2
 
+    recorder = None
+    if options.get("inline_values", True):
+        recorder = bc_inline.InlineRecorder(file_name)
+        instrumented = recorder.prepare(source)
+        if instrumented is None:
+            recorder = None
+        else:
+            code = instrumented
+
     install_cpu_limit(options.get("cpu_seconds"))
     if options.get("safe_mode"):
         install_safe_mode(os.environ.get("BC_SCRATCH"), [os.environ.get("BC_CACHE")])
@@ -207,6 +217,8 @@ def main():
     started = time.perf_counter()
     status = 0
     try:
+        if recorder is not None:
+            recorder.start()
         exec(code, module.__dict__)
     except SystemExit as error:
         status = error.code if isinstance(error.code, int) else 0
@@ -214,12 +226,16 @@ def main():
         report_exception(error, file_name)
         status = 1
     finally:
+        if recorder is not None:
+            recorder.stop()
         try:
             sys.stdout.flush()
             sys.stderr.flush()
         except Exception:
             pass
         proto.flush_all()
+        if recorder is not None:
+            proto.send(**recorder.message())
         proto.send(type="variables", items=snapshot_variables(module.__dict__))
         proto.send(type="done", duration_ms=round((time.perf_counter() - started) * 1000, 2))
     return status

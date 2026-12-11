@@ -7,6 +7,10 @@ public struct PythonRunOutput: Sendable, Equatable {
     public var images: [RenderedImage] = []
     public var turtleSVG: String?
     public var variables: [VariableSnapshot] = []
+    /// Valeurs à afficher en bout de ligne dans l'éditeur.
+    public var inlineValues: [InlineValue] = []
+    /// `true` si l'enregistrement s'est arrêté avant la fin (trop de lignes exécutées).
+    public var inlineValuesTruncated = false
     /// Actions bloquées par le mode sûr (sans doublons, dans l'ordre).
     public var blockedActions: [String] = []
     public var durationMilliseconds: Double?
@@ -26,6 +30,9 @@ public struct PythonRunOutput: Sendable, Equatable {
             case .image(let image): images.append(image)
             case .turtle(let svg): turtleSVG = svg
             case .variables(let items): variables = items
+            case .inlineValues(let items, let truncated):
+                inlineValues = items
+                inlineValuesTruncated = truncated
             case .blocked(let action, _):
                 if !blockedActions.contains(action) { blockedActions.append(action) }
             case .done(let duration): durationMilliseconds = duration

@@ -84,6 +84,10 @@ public struct SettingsRootView: View {
         case .editor:
             Toggle(isOn: $settings.values.editorSoftWrap) { Text(l: "settings.softWrap") }
             Toggle(isOn: $settings.values.editorShowMinimap) { Text(l: "settings.minimap") }
+            Toggle(isOn: $settings.values.editorShowInlineValues) {
+                Text(l: "settings.inlineValues")
+                Text(l: "settings.inlineValues.help")
+            }
             LabeledContent {
                 HStack {
                     Slider(value: $settings.values.editorFontSize, in: 10...24, step: 1)

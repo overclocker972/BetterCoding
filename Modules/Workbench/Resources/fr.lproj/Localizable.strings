@@ -130,6 +130,8 @@
 "settings.preview.manual" = "Manuelle (⌘R)";
 "settings.softWrap" = "Retour à la ligne automatique";
 "settings.minimap" = "Afficher la minimap";
+"settings.inlineValues" = "Afficher les valeurs en bout de ligne";
+"settings.inlineValues.help" = "Python : dernière valeur de chaque variable, et nombre de passages sur la ligne (×5).";
 "settings.fontSize" = "Taille de la police";
 
 /* Apparence : fonds d'écran */

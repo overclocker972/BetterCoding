@@ -5,12 +5,14 @@ public enum RuntimeMessage: Sendable, Equatable, Decodable {
     case image(RenderedImage)
     case turtle(svg: String)
     case variables([VariableSnapshot])
+    /// Valeurs affichées en bout de ligne dans l'éditeur (dernière valeur + nombre de passages).
+    case inlineValues([InlineValue], truncated: Bool)
     case blocked(action: String, detail: String)
     case done(durationMilliseconds: Double)
     case unknown(type: String)
 
     private enum CodingKeys: String, CodingKey {
-        case type, line, column, message, name, traceback, format, data, source, svg, items, action, detail
+        case type, line, column, message, name, traceback, format, data, source, svg, items, action, detail, truncated
         case durationMs = "duration_ms"
     }
 
@@ -41,6 +43,11 @@ public enum RuntimeMessage: Sendable, Equatable, Decodable {
             self = .turtle(svg: try c.decode(String.self, forKey: .svg))
         case "variables":
             self = .variables(try c.decode([VariableSnapshot].self, forKey: .items))
+        case "inline_values":
+            self = .inlineValues(
+                try c.decode([InlineValue].self, forKey: .items),
+                truncated: try c.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
+            )
         case "blocked":
             self = .blocked(
                 action: try c.decode(String.self, forKey: .action),
@@ -87,4 +94,17 @@ public struct VariableSnapshot: Sendable, Equatable, Decodable, Identifiable {
     public var type: String
     public var repr: String
     public var id: String { name }
+}
+
+/// Valeur affichée à la fin d'une ligne de code (ex. `x = 42`, exécutée `hits` fois).
+public struct InlineValue: Sendable, Equatable, Decodable, Hashable {
+    /// Ligne (1 = première ligne du fichier).
+    public var line: Int
+    public var text: String
+    public var hits: Int
+    public init(line: Int, text: String, hits: Int) {
+        self.line = line
+        self.text = text
+        self.hits = hits
+    }
 }
