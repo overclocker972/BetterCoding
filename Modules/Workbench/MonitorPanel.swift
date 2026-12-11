@@ -19,6 +19,16 @@ struct MonitorWidget: View {
             HStack(spacing: 12) {
                 reading(icon: "cpu", value: percent(monitor.latest?.cpu), tint: Palette.live)
                 reading(icon: "memorychip", value: percent(monitor.latest?.memoryFraction), tint: .blue)
+                if let gpu = monitor.latest?.gpu {
+                    reading(icon: "display", value: percent(gpu), tint: .purple)
+                }
+                // L'icône thermique n'apparaît que quand le Mac chauffe.
+                if let thermal = monitor.latest?.thermal, thermal >= .fair {
+                    Image(systemName: "thermometer.high")
+                        .foregroundStyle(thermal >= .serious ? Color.red : Color.orange)
+                        .imageScale(.small)
+                        .help(L("monitor.thermal"))
+                }
             }
             .font(.caption.monospacedDigit())
             .padding(.horizontal, 8)
@@ -92,18 +102,16 @@ struct MonitorDetailView: View {
                 processRow(L("monitor.code"), usage: snapshot?.code)
             }
 
-            // Jetons IA.
-            if let rate = snapshot?.tokensPerSecond {
-                HStack {
-                    Label(L("monitor.tokens"), systemImage: "text.word.spacing")
-                    Spacer()
-                    Text(verbatim: String(format: "%.1f", rate))
-                        .monospacedDigit()
-                    Text(L("monitor.tokens.unit"))
-                        .foregroundStyle(.secondary)
-                }
-                .font(.caption)
+            // Jetons IA : « – » quand aucune génération n'est en cours.
+            HStack {
+                Label(L("monitor.tokens"), systemImage: "text.word.spacing")
+                Spacer()
+                Text(verbatim: snapshot?.tokensPerSecond.map { String(format: "%.1f", $0) } ?? "–")
+                    .monospacedDigit()
+                Text(L("monitor.tokens.unit"))
+                    .foregroundStyle(.secondary)
             }
+            .font(.caption)
         }
         .padding(16)
         .frame(width: 340)

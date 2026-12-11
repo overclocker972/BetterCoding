@@ -159,7 +159,10 @@ final class LiveCoordinator {
         let range = NSRange(text.startIndex..., in: text)
         guard let match = regex.firstMatch(in: text, range: range),
               let urlRange = Range(match.range, in: text) else { return }
-        let urlString = String(text[urlRange]).trimmingCharacters(in: CharacterSet(charactersIn: ")]>,.;"))
+        // 0.0.0.0 signifie « toutes les interfaces » : on charge en local.
+        let urlString = String(text[urlRange])
+            .trimmingCharacters(in: CharacterSet(charactersIn: ")]>,.;"))
+            .replacingOccurrences(of: "://0.0.0.0", with: "://127.0.0.1")
         guard !webAppURLFound, let url = URL(string: urlString) else { return }
         webAppURLFound = true
         preview.show(PreviewDocument(kind: .url, url: url))
@@ -179,7 +182,7 @@ final class LiveCoordinator {
         }
         let process = Process()
         process.executableURL = interpreter
-        process.arguments = [document.url.path]
+        process.arguments = Self.webAppArguments(path: document.url.path, source: document.text)
         process.currentDirectoryURL = workspace.directory
         let outPipe = Pipe()
         let errPipe = Pipe()
@@ -188,16 +191,17 @@ final class LiveCoordinator {
         webAppURLFound = false
         isWebAppRunning = true
 
-        outPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            Task { @MainActor in
-                self?.handleWebAppOutput(data)
-            }
-        }
-        errPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            Task { @MainActor in
-                self?.handleWebAppOutput(data)
+        for pipe in [outPipe, errPipe] {
+            pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+                let data = handle.availableData
+                // Fin de flux : sans cela le gestionnaire serait rappelé en boucle.
+                guard !data.isEmpty else {
+                    handle.readabilityHandler = nil
+                    return
+                }
+                Task { @MainActor in
+                    self?.handleWebAppOutput(data)
+                }
             }
         }
 
@@ -213,6 +217,18 @@ final class LiveCoordinator {
                 self.isWebAppRunning = false
             }
         }
+    }
+
+    /// Streamlit ne se lance pas avec `python fichier.py` mais avec `streamlit run`.
+    nonisolated static func webAppArguments(path: String, source: String) -> [String] {
+        let usesStreamlit = source.range(
+            of: #"^\s*(import streamlit|from streamlit\b)"#,
+            options: [.regularExpression, .anchored]
+        ) != nil || source.contains("\nimport streamlit") || source.contains("\nfrom streamlit")
+        if usesStreamlit {
+            return ["-m", "streamlit", "run", path, "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+        }
+        return [path]
     }
 
     func stopWebApp() {

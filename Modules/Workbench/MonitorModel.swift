@@ -18,7 +18,7 @@ final class MonitorModel {
     /// `true` quand aucune mesure n'est prise pour l'instant.
     private(set) var isPaused = true
 
-    @ObservationIgnored private var sampler = ResourceSampler()
+    @ObservationIgnored private let engine = SamplingEngine()
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -31,20 +31,24 @@ final class MonitorModel {
         task = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                self.tick()
-                let interval = self.settings.values.monitorIntervalSeconds
+                await self.tick()
+                let interval = SamplingEngine.effectiveInterval(
+                    base: self.settings.values.monitorIntervalSeconds,
+                    lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
+                )
                 try? await Task.sleep(for: .seconds(interval))
             }
         }
     }
 
     /// Prend une mesure si les conditions le permettent.
-    private func tick() {
+    private func tick() async {
         let enabled = settings.values.monitorEnabled
         // En arrière-plan, inutile de consommer : on reprend au retour.
         isPaused = !enabled || !NSApplication.shared.isActive
         guard !isPaused else { return }
-        let snapshot = sampler.sample()
+        // La mesure elle-même tourne dans l'acteur, hors du fil principal.
+        let snapshot = await engine.sample()
         latest = snapshot
         history.append(snapshot)
     }

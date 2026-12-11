@@ -207,3 +207,17 @@ struct ResourceSamplerLiveTests {
         #expect(rate.map { abs($0 - 5) < 0.0001 } == true)
     }
 }
+
+@Suite struct SamplingEngineTests {
+    @Test func lowPowerDoublesTheInterval() {
+        #expect(SamplingEngine.effectiveInterval(base: 2, lowPower: false) == 2)
+        #expect(SamplingEngine.effectiveInterval(base: 2, lowPower: true) == 4)
+        #expect(SamplingEngine.effectiveInterval(base: 0, lowPower: false) == 1)
+    }
+
+    @Test func samplesOffTheMainThread() async {
+        let engine = SamplingEngine()
+        let snapshot = await engine.sample()
+        #expect(snapshot.memoryTotal > 0)
+    }
+}

@@ -2,10 +2,12 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 5 — aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI
-**Sous-tâche en cours :** 5a terminée (serveur de dev) ; suite à faire
-**Sous-tâche en cours :** aucune — étape 4 (moniteur de ressources) terminée et livrée
+**Étape actuelle :** 5 — Apple Intelligence (chat, écriture de code en diff, débogage, leçons, clic droit)
+**Sous-tâche en cours :** 5a — couche `AIProvider` + fournisseur Apple Intelligence
 **Dernier fichier modifié :** PROGRESS.md
+
+> Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
+> Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
 
 ## Tableau des étapes
 
@@ -14,15 +16,15 @@
 | 1. Squelette, layout, Liquid Glass, fonds | ✅ | Fenêtre, Liquid Glass, fonds image/vidéo, voile, économie, accueil, icône |
 | 2. Éditeur + Python embarqué | ✅ | Explorateur, coloration complète, repli, multi-curseurs, minimap · Python 3.13 embarqué (numpy, matplotlib) livré à l’étape 3a |
 | 3. Exécution Live | ✅ | Live, processus séparé, délai, mode sûr, ▶ ⌘R, valeurs inline, bac à sable système, processus chauds |
-| 4. Moniteur | ✅ | Moteur Mach/IOKit + UI + réglages + 17 tests |
-| 5. Apple Intelligence | 🟡 | Détection + conversation de base via FoundationModels |
+| 4. Moniteur | ✅ | Moteur Mach/IOKit + UI + réglages + 19 tests ; mesures hors du fil principal |
+| 5. Apple Intelligence | 🟡 | En cours : conversation de base (autre IA) à reprendre sur `AIProvider` |
 | 6. Modèles locaux | ⬜ | |
 | 7. Musique | ⬜ | |
 | 8. Fonctions IDE | 🟡 | Terminal ✅ · LSP, Git, débogueur, palette ⬜ |
 | 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ |
 | 10a. Disposition | ✅ | |
-| 10b. Aperçu HTML | ✅ | Un seul fichier HTML |
-| 10c. Aperçu Python graphique | ✅ | turtle, matplotlib |
+| 10b. Aperçu HTML | ✅ | Un seul fichier HTML · bonus : serveur de dev local (dossier du projet) |
+| 10c. Aperçu Python graphique | ✅ | turtle, matplotlib · bonus : apps web Python (Flask, Streamlit…) |
 | 10d. Lien code ↔ aperçu | ✅ | |
 | 10e. Préréglages | ✅ | |
 
@@ -61,6 +63,30 @@
 - [x] 4d. Interface : widget CPU/RAM dans la barre d'outils + détail avec courbes (Canvas), tuiles GPU/ANE/thermique/pression, app vs code, jetons IA
 - [x] 4e. Réglages > Moniteur : activation, intervalle 1–10 s, affichage dans la barre ; localisation FR/EN
 - [x] Livraison : app sur le disque SATA + push GitHub
+
+## Étape 5 — sous-tâches
+
+- [ ] 5a. Couche IA : protocole `AIProvider`, fournisseur Apple Intelligence (FoundationModels, réponse en flux), construction du contexte avec budget (fenêtre de 4 096 jetons), outils limités au dossier du projet ; tests
+- [ ] 5b. Chat à droite : réponse en flux, blocs de code, arrêt, effacer ; jetons/s envoyés au moniteur
+- [ ] 5c. Écriture de code en direct : proposition affichée en diff, Appliquer / Refuser
+- [ ] 5d. Débogage (« Corriger avec l'IA » sur une erreur) + leçons adaptées au niveau choisi à l'accueil
+- [ ] 5e. Actions au clic droit dans l'éditeur : expliquer, corriger, améliorer, commenter, écrire des tests
+- [ ] 5f. Réglages > IA : chaque fonction désactivable
+- [ ] 5g. Autocomplétion inline (texte fantôme, Tab pour accepter)
+- [ ] Livraison : app sur le disque SATA + push GitHub
+
+## Revue du travail de l'autre IA (11/12/2026)
+
+Gardé tel quel : moniteur (étape 4), serveur de dev, lancement d'apps web, `scripts/test.sh` (BC_PYTHON).
+Corrigé :
+- Numérotation : le serveur de dev et les apps web étaient appelés « étape 5 » ; ce sont des bonus de l'aperçu (10b/10c). L'étape 5 reste Apple Intelligence.
+- `PythonLocator` : la recherche de Python dans le dossier courant est annulée (dossier arbitraire dans l'app livrée ; les tests passent par BC_PYTHON).
+- Moniteur : mesures déplacées dans l'acteur `SamplingEngine` (hors du fil principal), intervalle doublé en mode Économie d'énergie, GPU et icône thermique dans la barre, ligne « Jetons IA » toujours visible (« – »).
+- Apps web : fin de flux gérée (le gestionnaire de lecture tournait en boucle), Streamlit lancé avec `streamlit run`, adresse 0.0.0.0 chargée en 127.0.0.1.
+À reprendre à l'étape 5 (code IA de l'autre IA) :
+- les actions `read_file`/`list_files` lisaient le dossier courant du processus (« / » dans l'app), sans limite au projet ;
+- tout le fichier était mis dans les instructions : dépasse vite la fenêtre de 4 096 jetons, et la conversation repartait de zéro à chaque frappe ;
+- pas d'abstraction `AIProvider`, pas de flux, pas de réglages, texte « Code » non traduit, pas de tests.
 
 ## Notes
 
