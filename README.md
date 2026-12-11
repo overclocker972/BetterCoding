@@ -58,6 +58,10 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
   - limite de temps CPU ;
   - arrêt automatique si la sortie devient trop volumineuse ;
   - **mode sûr** qui bloque l'écriture de fichiers, le réseau et les sous-processus en Live (hooks d'audit PEP 578). Avec ⌘R, l'app propose de relancer sans le mode sûr, **après confirmation**.
+- **Bac à sable du système** (`sandbox-exec`) en mode Live : pas de réseau, écriture seulement dans un dossier temporaire, pas de sous-processus — même pour du code qui contourne Python (ctypes).
+- **Python embarqué** : CPython 3.13 avec numpy et matplotlib, livré dans l'app (rien à installer).
+- **Valeurs inline** : la valeur des variables s'affiche en gris au bout de chaque ligne exécutée (×N si la ligne a tourné plusieurs fois).
+- **Processus chauds** : un Python déjà prêt, numpy et matplotlib préchargés, attend la prochaine exécution — les graphiques s'affichent presque tout de suite.
 - **Mode classique** : bouton ▶ Exécuter (⌘R) et ■ Arrêter (⌘.).
 
 ### Reste de l'interface
@@ -74,16 +78,16 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 | — | Nouvelle disposition et aperçu en direct (HTML, Python, lien code ↔ aperçu, préréglages) | ✅ |
 | 1 | Fonds d'écran (image, vidéo, galerie), voile réglable, mode économie, onboarding | ✅ |
 | 2 | Éditeur complet (coloration maison incrémentale, minimap, multi-curseurs, repli), explorateur de projets | ✅ |
-| 3–4 | Python embarqué (Python.framework), bac à sable système, réserve de processus chauds, valeurs inline | ⏳ |
+| 3 | Python embarqué, bac à sable système, réserve de processus chauds, valeurs inline | ✅ |
+| 4 | Moniteur de ressources | ⏳ |
 | 5 | Aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI | ⏳ |
 | 6–9 | IA locale : Apple Intelligence, MLX, llama.cpp, diff, débogage, autocomplétion | ⏳ |
-| 10–19 | LSP, Git, débogueur, moniteur de ressources, musique, leçons, autres langages, notebooks | ⏳ |
+| 10–19 | LSP, Git, débogueur, musique, leçons, autres langages, notebooks | ⏳ |
 
 **Limites actuelles, en toute transparence :**
-- Python est celui du Mac (Homebrew ou `/usr/bin/python3`) en attendant le Python embarqué.
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).
-- Le premier rendu matplotlib prend environ 2 s (import de la bibliothèque).
-- Le mode sûr protège des accidents, pas d'un code malveillant : le bac à sable du système viendra s'y ajouter.
+- Le tout premier rendu matplotlib après l'ouverture prend environ 1,5 s, le temps de préparer le processus chaud.
+- Le bac à sable du système s'applique en mode Live ; avec ⌘R sans mode sûr, le code a les mêmes droits que vous.
 
 ## Architecture
 

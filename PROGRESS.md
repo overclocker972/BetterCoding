@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 3 — exécution Live de Python (Python embarqué, valeurs inline, bac à sable)
-**Sous-tâche en cours :** livraison de l'étape 3 (ensuite : étape 4 — moniteur)
-**Dernier fichier modifié :** Modules/Execution/WarmPool.swift, Modules/Execution/PythonRunner.swift
+**Sous-tâche en cours :** aucune — étape 3 livrée ; prochaine : étape 4 (moniteur), en attente du feu vert
+**Dernier fichier modifié :** README.md
 
 ## Tableau des étapes
 
@@ -49,7 +49,7 @@
 - [x] 3b. Valeurs inline : la valeur des variables affichée en gris au bout de chaque ligne exécutée (`bc_inline.py` + `InlineValuesDrawing.swift`, ×N si la ligne a tourné plusieurs fois, atténuées quand le code a changé, réglage Éditeur)
 - [x] 3c. Bac à sable du système (`sandbox-exec`) en mode Live : pas de réseau, écriture seulement dans le dossier temporaire (`SystemSandbox.swift`, aussi pas de sous-processus ; testé avec une écriture via ctypes qui contourne Python)
 - [x] 3d. Réserve de processus chauds : un Python déjà prêt (numpy + matplotlib préchargés) attend le prochain lancement, un par mode (sûr / normal) ; reçoit le code par stdin, puis stdin est fermé ; relancé en arrière-plan après chaque exécution (`WarmPool.swift`, 4 tests)
-- [ ] Livraison : app sur le disque SATA + push GitHub
+- [x] Livraison : app sur le disque SATA + push GitHub
 
 ## Notes
 
