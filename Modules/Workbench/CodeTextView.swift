@@ -26,6 +26,9 @@ struct CodeTextView: NSViewRepresentable {
     let onCursorLine: (Int, Bool) -> Void
     /// Menu clic droit « IA » : tâche demandée et lignes sélectionnées (nil = tout le fichier).
     var onAIAction: ((AITask, ClosedRange<Int>?) -> Void)?
+    /// Autocomplétion inline : (texte avant le curseur, texte après) → suite de la ligne.
+    /// nil = désactivée.
+    var onRequestCompletion: (@MainActor (String, String) async -> String?)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -87,6 +90,9 @@ struct CodeTextView: NSViewRepresentable {
         private var lastRevealID: UUID?
         private var isEditing = false
         private var isApplying = false
+        private var completionTask: Task<Void, Never>?
+        /// Augmente à chaque modification : une suggestion arrivée trop tard est ignorée.
+        private var editCount = 0
 
         init(_ parent: CodeTextView) { self.parent = parent }
 
@@ -130,6 +136,10 @@ struct CodeTextView: NSViewRepresentable {
             // Langage changé sans modification du texte (fichier renommé…).
             if highlighter.needsFullPass { highlighter.highlightAll(textView.textStorage) }
             textView.setInlineValues(view.inlineValues, dimmed: view.inlineValuesDimmed)
+            if view.onRequestCompletion == nil {
+                completionTask?.cancel()
+                textView.clearGhost()
+            }
             if let request = view.revealRequest, request.id != lastRevealID {
                 lastRevealID = request.id
                 reveal(line: request.line, in: textView)
@@ -205,6 +215,45 @@ struct CodeTextView: NSViewRepresentable {
             ruler?.invalidateLineStarts()
             parent.onTextChange(textView.string)
             DispatchQueue.main.async { [weak self] in self?.isEditing = false }
+            editCount += 1
+            scheduleCompletion()
+        }
+
+        // MARK: Autocomplétion inline
+
+        /// Demande une suggestion après une courte pause de frappe, si le curseur
+        /// est seul, en fin de ligne, après du texte.
+        private func scheduleCompletion() {
+            completionTask?.cancel()
+            guard let request = parent.onRequestCompletion, let textView,
+                  !textView.hasMultipleCarets, !textView.hasMarkedText() else { return }
+            let selection = textView.selectedRange()
+            guard selection.length == 0 else { return }
+            let text = textView.string as NSString
+            var lineStart = 0
+            var contentsEnd = 0
+            text.getLineStart(&lineStart, end: nil, contentsEnd: &contentsEnd, for: selection)
+            let rest = text.substring(with: NSRange(location: selection.location, length: contentsEnd - selection.location))
+            let line = text.substring(with: NSRange(location: lineStart, length: selection.location - lineStart))
+            guard rest.allSatisfy(\.isWhitespace),
+                  !line.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+
+            let edit = editCount
+            completionTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled, let self, let textView = self.textView,
+                      textView.ghostText == nil, self.editCount == edit else { return }
+                // Contexte limité autour du curseur (gros fichiers).
+                let full = textView.string as NSString
+                let beforeStart = max(0, selection.location - 6000)
+                let before = full.substring(with: NSRange(location: beforeStart, length: selection.location - beforeStart))
+                let after = full.substring(with: NSRange(location: selection.location,
+                                                         length: min(1500, full.length - selection.location)))
+                guard let suggestion = await request(before, after), !Task.isCancelled,
+                      self.editCount == edit, textView.selectedRange() == selection,
+                      textView.window?.firstResponder === textView else { return }
+                textView.showGhost(suggestion, at: selection.location)
+            }
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
@@ -275,6 +324,9 @@ final class CodeNSTextView: NSTextView {
     var inlineValuesByLine: [Int: InlineValue] = [:]
     var inlineValuesDimmed = false
     var isMultiEditing = false
+    /// Suggestion d'autocomplétion affichée en gris (voir GhostText.swift).
+    var ghostText: String?
+    var ghostLocation = 0
 
     override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
         guard super.shouldChangeText(in: affectedCharRange, replacementString: replacementString) else { return false }
@@ -290,6 +342,9 @@ final class CodeNSTextView: NSTextView {
     }
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        if ghostText != nil, ranges.count != 1 || ranges.first?.rangeValue != NSRange(location: ghostLocation, length: 0) {
+            clearGhost()
+        }
         if !isManagingCarets, !carets.isEmpty {
             carets = []
             setNeedsDisplay(visibleRect)
@@ -303,11 +358,13 @@ final class CodeNSTextView: NSTextView {
         drawExtraSelections(in: dirtyRect)
         super.draw(dirtyRect)
         drawInlineValues(in: dirtyRect)
+        drawGhostText(in: dirtyRect)
         drawFoldPills(in: dirtyRect)
         drawExtraCarets(in: dirtyRect)
     }
 
     override func mouseDown(with event: NSEvent) {
+        clearGhost()
         let point = convert(event.locationInWindow, from: nil)
         if let pill = foldPills(in: visibleRect).first(where: { $0.rect.contains(point) }) {
             unfold(run: pill.run)
@@ -329,7 +386,12 @@ final class CodeNSTextView: NSTextView {
 
     override func insertText(_ string: Any, replacementRange: NSRange) {
         guard hasMultipleCarets, !isManagingCarets else {
+            let typed = (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
+            let remainder = ghostRemainder(afterTyping: typed)
+            clearGhost()
             super.insertText(string, replacementRange: replacementRange)
+            // Le caractère tapé suit la suggestion : le reste reste affiché.
+            if let remainder { showGhost(remainder, at: selectedRange().location) }
             return
         }
         let text = (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
@@ -365,7 +427,22 @@ final class CodeNSTextView: NSTextView {
     }
 
     override func insertTab(_ sender: Any?) {
+        if acceptGhost() { return }
         insertText("    ", replacementRange: selectedRange())
+    }
+
+    /// Échap efface d'abord la suggestion de l'IA.
+    override func cancelOperation(_ sender: Any?) {
+        if ghostText != nil {
+            clearGhost()
+            return
+        }
+        super.cancelOperation(sender)
+    }
+
+    override func resignFirstResponder() -> Bool {
+        clearGhost()
+        return super.resignFirstResponder()
     }
 
     override func insertNewline(_ sender: Any?) {

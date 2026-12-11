@@ -192,6 +192,15 @@ public final class AIChatModel {
         finish(replyID)
     }
 
+    /// Suggestion d'autocomplétion inline (suite de la ligne courante), nil si rien.
+    /// N'utilise pas la conversation et ne gêne pas une réponse en cours.
+    public func inlineSuggestion(before: String, after: String, fileName: String) async -> String? {
+        guard isAvailable, !isGenerating else { return nil }
+        let request = InlineCompletion.request(before: before, after: after, fileName: fileName)
+        guard let response = try? await provider.respond(request), !Task.isCancelled else { return nil }
+        return InlineCompletion.clean(response, before: before, after: after)
+    }
+
     /// Arrête la réponse en cours (le texte déjà écrit est gardé).
     public func stop() {
         generation?.cancel()

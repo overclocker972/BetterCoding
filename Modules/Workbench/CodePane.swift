@@ -87,7 +87,8 @@ struct CodePane: View {
                     },
                     onAIAction: settings.values.aiEditorMenuActive && chat.isAvailable ? { task, lines in
                         chat.requestEditorAction(task, lines: lines, workspace: workspace, settings: settings)
-                    } : nil
+                    } : nil,
+                    onRequestCompletion: completionHandler(fileName: document.name)
                 )
             } else {
                 ContentUnavailableView {
@@ -103,6 +104,15 @@ struct CodePane: View {
     }
 
     /// Valeurs du dernier rendu Python de ce document (rien si désactivé ou autre fichier).
+    /// Suggestions grises de l'IA (texte fantôme) — nil si désactivé ou IA absente.
+    private func completionHandler(fileName: String) -> (@MainActor (String, String) async -> String?)? {
+        guard settings.values.aiInlineCompletionActive, chat.isAvailable else { return nil }
+        let chat = chat
+        return { before, after in
+            await chat.inlineSuggestion(before: before, after: after, fileName: fileName)
+        }
+    }
+
     private func inlineValues(for document: EditorDocument) -> [InlineValue] {
         guard settings.values.editorShowInlineValues, document.language == .python,
               let set = live.inlineValues, set.documentID == document.id else { return [] }
