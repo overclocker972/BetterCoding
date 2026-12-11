@@ -117,14 +117,7 @@ public struct SettingsRootView: View {
             }
 
         case .appearance:
-            Toggle(isOn: $settings.values.glassEnabled) {
-                Text(verbatim: "Liquid Glass")
-                Text(l: "settings.glass.help")
-            }
-            if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
-                Label { Text(l: "settings.glass.reduceTransparency") } icon: { Image(systemName: "info.circle") }
-                    .foregroundStyle(.secondary)
-            }
+            AppearanceSettingsView()
 
         case .privacy:
             Label { Text(l: "settings.privacy.local") } icon: { Image(systemName: "lock.fill") }

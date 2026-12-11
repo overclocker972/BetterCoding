@@ -90,6 +90,30 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         return copy
     }
 
+    /// Utilise un fichier image ou vidéo comme fond, et le place en tête des récents
+    /// (sans doublon, liste limitée à `AppearanceLimits.recentWallpapers`).
+    public mutating func useWallpaperFile(_ path: String, kind: WallpaperKind) {
+        guard !path.isEmpty else { return }
+        switch kind {
+        case .image: wallpaperImagePath = path
+        case .video: wallpaperVideoPath = path
+        case .gradient: return
+        }
+        wallpaperKind = kind
+        recentWallpapers.removeAll { $0 == path }
+        recentWallpapers.insert(path, at: 0)
+        recentWallpapers = Array(recentWallpapers.prefix(AppearanceLimits.recentWallpapers))
+    }
+
+    /// Retire un fichier des récents ; si c'était le fond actuel, revient au dégradé.
+    public mutating func forgetWallpaperFile(_ path: String) {
+        recentWallpapers.removeAll { $0 == path }
+        if (wallpaperKind == .image && wallpaperImagePath == path)
+            || (wallpaperKind == .video && wallpaperVideoPath == path) {
+            wallpaperKind = .gradient
+        }
+    }
+
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, interfaceLanguage, hasCompletedOnboarding, preferredLanguage, experienceLevel
         case glassEnabled

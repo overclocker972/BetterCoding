@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 1 — fonds d'écran, voile, mode économie, onboarding
-**Sous-tâche en cours :** 1c — galerie + réglages Apparence
-**Dernier fichier modifié :** Modules/DesignSystem/EnergyMonitor.swift
+**Sous-tâche en cours :** 1d — onboarding
+**Dernier fichier modifié :** Modules/Workbench/AppearanceSettingsView.swift
 
 ## Tableau des étapes
 
@@ -29,7 +29,7 @@
 
 - [x] 1a. Fond image + voile translucide teinté réglable (réglages + 6 dégradés + `WallpaperView`, 5 tests)
 - [x] 1b. Fond vidéo en boucle + mode économie (batterie, chaleur, Économie d'énergie, fenêtre inactive, Réduire les animations)
-- [ ] 1c. Galerie + réglages dans Apparence
+- [x] 1c. Galerie + réglages dans Apparence (dégradés, images et vidéos récentes, voile, flou, économie d'énergie)
 - [ ] 1d. Onboarding (langage, niveau, fond d'écran)
 - [ ] Logo / icône de l'app
 - [ ] Livraison : app sur le disque SATA + push GitHub

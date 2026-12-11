@@ -114,6 +114,29 @@ struct AppearanceSettingsTests {
         let data = try JSONEncoder().encode(values)
         #expect(try JSONDecoder().decode(SettingsValues.self, from: data) == values)
     }
+
+    @Test func choosingAFileUpdatesRecents() {
+        var values = SettingsValues()
+        values.useWallpaperFile("/a.jpg", kind: .image)
+        values.useWallpaperFile("/b.mov", kind: .video)
+        values.useWallpaperFile("/a.jpg", kind: .image)
+        #expect(values.wallpaperKind == .image)
+        #expect(values.wallpaperImagePath == "/a.jpg")
+        #expect(values.wallpaperVideoPath == "/b.mov")
+        #expect(values.recentWallpapers == ["/a.jpg", "/b.mov"])
+
+        for index in 0..<20 { values.useWallpaperFile("/\(index).png", kind: .image) }
+        #expect(values.recentWallpapers.count == AppearanceLimits.recentWallpapers)
+        #expect(values.recentWallpapers.first == "/19.png")
+    }
+
+    @Test func forgettingTheCurrentFileFallsBackToGradient() {
+        var values = SettingsValues()
+        values.useWallpaperFile("/b.mov", kind: .video)
+        values.forgetWallpaperFile("/b.mov")
+        #expect(values.wallpaperKind == .gradient)
+        #expect(values.recentWallpapers.isEmpty)
+    }
 }
 
 @MainActor
