@@ -5,7 +5,7 @@ import LivePreview
 
 /// Éditeur de code (NSTextView) : numéros de ligne, coloration syntaxique
 /// incrémentale (analyseur maison de Core, une quinzaine de langages),
-/// repli de code, indentation automatique, retour à la ligne optionnel,
+/// repli de code, multi-curseurs, minimap, indentation automatique, retour à la ligne optionnel,
 /// navigation vers une ligne.
 struct CodeTextView: NSViewRepresentable {
     let documentID: UUID
@@ -13,6 +13,7 @@ struct CodeTextView: NSViewRepresentable {
     let syntax: SyntaxLanguage
     let fontSize: Double
     let softWrap: Bool
+    let showsMinimap: Bool
     let revealRequest: LineHighlightRequest?
     let onTextChange: (String) -> Void
     /// (ligne, causé par une frappe)
@@ -20,7 +21,7 @@ struct CodeTextView: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    func makeNSView(context: Context) -> NSScrollView {
+    func makeNSView(context: Context) -> EditorContainerView {
         let textView = CodeNSTextView(usingTextLayoutManager: false)
         textView.delegate = context.coordinator
         textView.isRichText = false
@@ -52,12 +53,16 @@ struct CodeTextView: NSViewRepresentable {
         scrollView.rulersVisible = true
         context.coordinator.ruler = ruler
 
+        let container = EditorContainerView(scrollView: scrollView, textView: textView)
+        container.showsMinimap = showsMinimap
+
         context.coordinator.textView = textView
         context.coordinator.apply(self, force: true)
-        return scrollView
+        return container
     }
 
-    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+    func updateNSView(_ container: EditorContainerView, context: Context) {
+        container.showsMinimap = showsMinimap
         context.coordinator.parent = self
         context.coordinator.apply(self, force: false)
     }

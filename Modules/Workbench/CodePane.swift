@@ -69,6 +69,7 @@ struct CodePane: View {
                     syntax: SyntaxLanguage(fileName: document.name),
                     fontSize: settings.values.editorFontSize,
                     softWrap: settings.values.editorSoftWrap,
+                    showsMinimap: settings.values.editorShowMinimap,
                     revealRequest: workspace.revealRequest,
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)

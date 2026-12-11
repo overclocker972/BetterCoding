@@ -129,6 +129,7 @@
 "settings.preview.live" = "While typing";
 "settings.preview.manual" = "Manual (⌘R)";
 "settings.softWrap" = "Soft wrap";
+"settings.minimap" = "Show minimap";
 "settings.fontSize" = "Font size";
 
 /* Appearance: wallpapers */

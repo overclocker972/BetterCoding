@@ -73,6 +73,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
 
     // Éditeur
     public var editorSoftWrap = true
+    public var editorShowMinimap = true
     public var editorFontSize: Double = 13
 
     public init() {}
@@ -121,7 +122,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case veilTint, veilOpacity, wallpaperBlur, energySaver
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
-        case editorSoftWrap, editorFontSize
+        case editorSoftWrap, editorShowMinimap, editorFontSize
     }
 
     public init(from decoder: any Decoder) throws {
@@ -155,6 +156,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         livePreviewEnabled = value(.livePreviewEnabled, defaults.livePreviewEnabled)
         previewUpdatesLive = value(.previewUpdatesLive, defaults.previewUpdatesLive)
         editorSoftWrap = value(.editorSoftWrap, defaults.editorSoftWrap)
+        editorShowMinimap = value(.editorShowMinimap, defaults.editorShowMinimap)
         editorFontSize = value(.editorFontSize, defaults.editorFontSize)
     }
 }

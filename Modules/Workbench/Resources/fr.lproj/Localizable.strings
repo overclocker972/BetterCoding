@@ -129,6 +129,7 @@
 "settings.preview.live" = "Pendant la frappe";
 "settings.preview.manual" = "Manuelle (⌘R)";
 "settings.softWrap" = "Retour à la ligne automatique";
+"settings.minimap" = "Afficher la minimap";
 "settings.fontSize" = "Taille de la police";
 
 /* Apparence : fonds d'écran */
