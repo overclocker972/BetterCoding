@@ -3,6 +3,7 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 5 — aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI
+**Sous-tâche en cours :** 5a terminée (serveur de dev) ; suite à faire
 **Sous-tâche en cours :** aucune — étape 4 (moniteur de ressources) terminée et livrée
 **Dernier fichier modifié :** PROGRESS.md
 

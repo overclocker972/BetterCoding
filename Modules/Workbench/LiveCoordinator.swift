@@ -32,6 +32,8 @@ final class LiveCoordinator {
     enum Trigger { case live, manual }
 
     private(set) var isRunning = false
+    /// Vrai tant qu'un serveur de développement local alimente l'aperçu.
+    private(set) var isDevServerRunning = false
     /// Dernier résultat Python dont le code était syntaxiquement valide.
     private(set) var output: PythonRunOutput?
     /// `true` si le code actuel est invalide : `output` est l'ancien résultat (grisé).
@@ -48,6 +50,7 @@ final class LiveCoordinator {
     @ObservationIgnored private let preview: PreviewSession
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let runner: PythonRunner?
+    @ObservationIgnored private var devServerProcess: Process?
 
     init(settings: AppSettings, workspace: WorkspaceSession, preview: PreviewSession) {
         self.settings = settings
@@ -95,6 +98,55 @@ final class LiveCoordinator {
         runManually(safeMode: false)
     }
 
+    /// Démarre ou arrête le serveur de développement embarqué, qui sert le dossier
+    /// du projet et affiche son URL dans l'aperçu.
+    func toggleDevServer() async {
+        if devServerProcess != nil {
+            stopDevServer()
+            return
+        }
+        guard let interpreter = PythonLocator.defaultInterpreter() else {
+            pythonUnavailable = true
+            return
+        }
+        let directory = workspace.directory.path
+        for port in 8000..<8100 {
+            let process = Process()
+            process.executableURL = interpreter
+            process.arguments = ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", directory]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            do { try process.run() } catch { continue }
+            try? await Task.sleep(for: .milliseconds(350))
+            if process.isRunning {
+                devServerProcess = process
+                isDevServerRunning = true
+                if let url = URL(string: "http://127.0.0.1:\(port)/") {
+                    preview.show(PreviewDocument(kind: .url, url: url))
+                }
+                process.terminationHandler = { [weak self] _ in
+                    Task { @MainActor in
+                        guard let self, self.devServerProcess === process else { return }
+                        self.devServerProcess = nil
+                        self.isDevServerRunning = false
+                    }
+                }
+                return
+            } else {
+                process.terminate()
+            }
+        }
+        isDevServerRunning = false
+    }
+
+    /// Arrête le serveur de développement et revient au rendu normal du fichier.
+    func stopDevServer() {
+        devServerProcess?.terminate()
+        devServerProcess = nil
+        isDevServerRunning = false
+        refresh()
+    }
+
     private func schedule(after delay: Duration) {
         task?.cancel()
         task = Task {
@@ -109,6 +161,9 @@ final class LiveCoordinator {
     // MARK: Rendu
 
     private func render(_ trigger: Trigger, safeMode: Bool) async {
+        // En mode serveur de développement, l'aperçu est piloté par l'URL locale :
+        // on ne l'écrase pas à chaque frappe.
+        guard devServerProcess == nil else { return }
         guard let document = workspace.selected else {
             problems = []
             return

@@ -147,7 +147,12 @@ public final class PreviewWebController: NSObject, WKNavigationDelegate, WKScrip
             queued = document          // le plus récent remplacera l'éventuel précédent
             return
         }
-        if loadedKind == document.kind, loadedSignature == document.scriptSignature {
+        // Une page servie par le serveur de développement est toujours rechargée
+        // (pas de morphing : le contenu vient du réseau local).
+        if document.kind == .url || loadedKind == .url {
+            isLoading = true
+            Task { await fullLoad(document) }
+        } else if loadedKind == document.kind, loadedSignature == document.scriptSignature {
             morph(to: document)
         } else {
             isLoading = true
@@ -179,6 +184,13 @@ public final class PreviewWebController: NSObject, WKNavigationDelegate, WKScrip
         }
         if document.kind == .web { session.clearConsole() }
         loadedKind = document.kind
+        if document.kind == .url {
+            loadedSignature = document.url?.absoluteString
+            if let url = document.url {
+                webView.load(URLRequest(url: url))
+            }
+            return
+        }
         loadedSignature = document.scriptSignature
         webView.loadHTMLString(document.html, baseURL: document.baseURL)
     }

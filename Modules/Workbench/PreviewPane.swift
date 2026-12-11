@@ -106,6 +106,14 @@ private struct PreviewToolbar: View {
             Button { live.runManually() } label: { Image(systemName: "arrow.clockwise") }
                 .help(L("preview.refresh"))
 
+            Button {
+                Task { await live.toggleDevServer() }
+            } label: {
+                Image(systemName: live.isDevServerRunning ? "stop.circle.fill" : "network")
+            }
+            .help(live.isDevServerRunning ? L("preview.devServer.stop") : L("preview.devServer.start"))
+            .disabled(live.pythonUnavailable)
+
             Button(action: toggleDetach) {
                 Image(systemName: isDetachedWindow ? "rectangle.inset.filled.and.person.filled" : "macwindow.on.rectangle")
             }

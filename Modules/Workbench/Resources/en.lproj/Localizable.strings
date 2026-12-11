@@ -283,3 +283,7 @@
 "settings.monitor.showInToolbar" = "Show in toolbar";
 "settings.monitor.showInToolbar.help" = "CPU and memory indicators in the top-right of the window.";
 "settings.monitor.privacy" = "All measurements stay local: no data is sent.";
+
+/* Development server */
+"preview.devServer.start" = "Start the development server (serves the project folder)";
+"preview.devServer.stop" = "Stop the development server";

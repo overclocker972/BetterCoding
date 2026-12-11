@@ -283,3 +283,7 @@
 "settings.monitor.showInToolbar" = "Afficher dans la barre d'outils";
 "settings.monitor.showInToolbar.help" = "Indicateurs CPU et mémoire en haut à droite de la fenêtre.";
 "settings.monitor.privacy" = "Toutes les mesures sont locales : aucune donnée n'est envoyée.";
+
+/* Serveur de développement */
+"preview.devServer.start" = "Démarrer le serveur de développement (sert le dossier du projet)";
+"preview.devServer.stop" = "Arrêter le serveur de développement";

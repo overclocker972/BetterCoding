@@ -7,19 +7,24 @@ public struct PreviewDocument: Sendable, Equatable {
         case web
         /// Rapport enrichi produit par un script (Python…).
         case report
+        /// Page servie par le serveur de développement embarqué (dossier du projet).
+        case url
     }
 
     public var kind: Kind
     public var html: String
+    /// URL à charger quand `kind == .url` (serveur de développement).
+    public var url: URL?
     public var scriptSignature: String
     /// URL de base pour résoudre les chemins relatifs (images, CSS…).
     public var baseURL: URL?
     /// Incrémenté à chaque nouveau rendu.
     public var revision: Int
 
-    public init(kind: Kind, html: String, scriptSignature: String = "", baseURL: URL? = nil, revision: Int = 0) {
+    public init(kind: Kind, html: String = "", url: URL? = nil, scriptSignature: String = "", baseURL: URL? = nil, revision: Int = 0) {
         self.kind = kind
         self.html = html
+        self.url = url
         self.scriptSignature = scriptSignature
         self.baseURL = baseURL
         self.revision = revision
