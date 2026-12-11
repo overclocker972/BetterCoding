@@ -13,10 +13,13 @@ extension SettingsValues {
 }
 
 /// Fond des fenêtres de l'app (principale et aperçu détaché), lu dans les réglages.
+/// Les fonds animés et vidéo se mettent en pause selon le mode économie.
 struct WindowBackground: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
-        WallpaperView(style: settings.values.wallpaperStyle, animationAllowed: true)
+        let mode = settings.values.energySaver
+        WallpaperView(style: settings.values.wallpaperStyle,
+                      animationAllowed: EnergyMonitor.shared.pauseReason(for: mode) == nil)
     }
 }
