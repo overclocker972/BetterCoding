@@ -2,23 +2,31 @@ import SwiftUI
 import DesignSystem
 import SettingsStore
 import AIEngine
+import LocalInference
 
 /// Réglages de l'IA : état d'Apple Intelligence, niveau, et chaque fonction désactivable.
 struct AISettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AIChatModel.self) private var chat
+    @Environment(LocalModelsModel.self) private var models
 
     var body: some View {
         @Bindable var settings = settings
         let enabled = settings.values.aiEnabled
 
         Section {
-            LabeledContent {
-                Text(chat.provider.displayName)
-                    .foregroundStyle(.secondary)
+            Picker(selection: Binding(get: { models.selectedID }, set: { models.select($0) })) {
+                Text(verbatim: "Apple Intelligence").tag(ProviderChoice.appleID)
+                ForEach(models.selectableModels) { model in
+                    Text(verbatim: [model.catalogModel?.name ?? model.displayName, model.quantization?.rawValue]
+                        .compactMap { $0 }.joined(separator: " · "))
+                        .tag(ProviderChoice.id(for: model))
+                }
             } label: {
                 Text(l: "settings.ai.provider")
+                Text(l: "settings.ai.provider.help")
             }
+            .pickerStyle(.menu)
             switch chat.availability {
             case .available:
                 Label {
@@ -41,6 +49,8 @@ struct AISettingsView: View {
         } header: {
             Text(l: "settings.ai")
         }
+
+        LocalModelsSection()
 
         Section {
             Picker(selection: $settings.values.experienceLevel) {

@@ -29,6 +29,15 @@ struct SettingsValuesTests {
         #expect(decoded == values)
     }
 
+    @Test func aiProviderDefaultsToAppleAndPersists() throws {
+        let old = try JSONDecoder().decode(SettingsValues.self, from: Data(#"{"glassEnabled": true}"#.utf8))
+        #expect(old.aiProviderID == "apple-intelligence")
+        var values = SettingsValues()
+        values.aiProviderID = "llama:modele.gguf"
+        let decoded = try JSONDecoder().decode(SettingsValues.self, from: JSONEncoder().encode(values))
+        #expect(decoded.aiProviderID == "llama:modele.gguf")
+    }
+
     @Test func missingKeysFallBackToDefaults() throws {
         let json = Data(#"{"glassEnabled": false}"#.utf8)
         let decoded = try JSONDecoder().decode(SettingsValues.self, from: json)

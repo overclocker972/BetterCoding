@@ -138,7 +138,7 @@
 "settings.ai.autoOpen.help" = "The panel opens by itself when you ask for help from the editor or an error.";
 "settings.ai.projectFiles" = "Read project files";
 "settings.ai.projectFiles.help" = "The AI can read other files in the folder to answer better.";
-"settings.ai.privacy" = "Apple Intelligence runs on your Mac: your code is sent to no one.";
+"settings.ai.privacy" = "The AI runs on your Mac: your code is sent to no one.";
 "settings.reset" = "Reset All Settings";
 "settings.comingSoon" = "This section will be filled in a later step.";
 
@@ -372,3 +372,38 @@
 /* Python web app */
 "preview.webApp.start" = "Run the file as a web app and preview it";
 "preview.webApp.stop" = "Stop the web app";
+
+/* Modèles locaux */
+"settings.ai.provider.help" = "Apple Intelligence, or a model downloaded below.";
+"models.summary.fast" = "Fast and light: great for autocompletion and Macs with little memory.";
+"models.summary.balanced" = "A good balance of speed and quality for coding.";
+"models.summary.best" = "The best for code, but needs a lot of memory.";
+"models.summary.general" = "General-purpose model: good for explaining and chatting.";
+"models.installed" = "Installed local models";
+"models.installed.empty" = "No models yet: download one from the catalog or import a GGUF file.";
+"models.installed.badge" = "Installed";
+"models.import" = "Import a GGUF file…";
+"models.showInFinder" = "Show in Finder";
+"models.total" = "Space used: %@";
+"models.ram" = "This Mac has %@ of memory. Estimates take it into account.";
+"models.catalog" = "Model catalog";
+"models.use" = "Use";
+"models.inUse" = "In use";
+"models.mlxSoon" = "MLX: coming soon";
+"models.delete" = "Delete model";
+"models.delete.confirm" = "Delete “%@”? You will need to download it again to use it.";
+"models.details" = "%1$@ on disk · ~%2$@ of memory · %3$@";
+"models.estimate" = "~%1$@ download · ~%2$@ of memory · %3$@";
+"models.progress" = "%1$@ of %2$@";
+"models.download" = "Download";
+"models.pause" = "Pause";
+"models.resume" = "Resume";
+"models.abandon" = "Discard";
+"models.error.http" = "The server refused the download (code %d). Try again later.";
+"models.error.notAModel" = "The downloaded file is not a valid GGUF model. It was deleted.";
+"models.error.space" = "Not enough disk space: %1$@ needed, %2$@ left.";
+"models.error.already" = "This model is already installed.";
+"models.error.incomplete" = "Incomplete download (%1$@ of %2$@). Click Resume.";
+"models.error.importNotModel" = "This file is not a GGUF model.";
+"models.error.network" = "Connection problem: %@ Click Resume when you're back online.";
+"models.error.other" = "Error: %@";

@@ -91,6 +91,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var aiAutoOpenPanel = true
     /// L'IA peut lire les autres fichiers du projet ouvert (jamais en dehors).
     public var aiReadsProjectFiles = true
+    /// Moteur d'IA choisi : `apple-intelligence` ou `llama:<fichier>.gguf` (identifiant du fournisseur).
+    public var aiProviderID = "apple-intelligence"
 
     /// Chaque fonction IA n'est active que si l'interrupteur général l'est aussi.
     public var aiEditorMenuActive: Bool { aiEnabled && aiEditorMenuEnabled }
@@ -156,7 +158,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorFontSize
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
         case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
-        case aiAutoOpenPanel, aiReadsProjectFiles
+        case aiAutoOpenPanel, aiReadsProjectFiles, aiProviderID
     }
 
     public init(from decoder: any Decoder) throws {
@@ -202,5 +204,6 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         aiInlineCompletionEnabled = value(.aiInlineCompletionEnabled, defaults.aiInlineCompletionEnabled)
         aiAutoOpenPanel = value(.aiAutoOpenPanel, defaults.aiAutoOpenPanel)
         aiReadsProjectFiles = value(.aiReadsProjectFiles, defaults.aiReadsProjectFiles)
+        aiProviderID = value(.aiProviderID, defaults.aiProviderID)
     }
 }

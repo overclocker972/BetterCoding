@@ -138,7 +138,7 @@
 "settings.ai.autoOpen.help" = "Le panneau s'ouvre tout seul quand tu demandes de l'aide depuis l'éditeur ou une erreur.";
 "settings.ai.projectFiles" = "Lire les fichiers du projet";
 "settings.ai.projectFiles.help" = "L'IA peut lire les autres fichiers du dossier pour mieux répondre.";
-"settings.ai.privacy" = "Apple Intelligence fonctionne sur ton Mac : ton code n'est envoyé à personne.";
+"settings.ai.privacy" = "L'IA fonctionne sur ton Mac : ton code n'est envoyé à personne.";
 "settings.reset" = "Réinitialiser tous les réglages";
 "settings.comingSoon" = "Cette section sera remplie dans une prochaine étape.";
 
@@ -372,3 +372,38 @@
 /* Application web Python */
 "preview.webApp.start" = "Lancer le fichier comme application web et prévisualiser";
 "preview.webApp.stop" = "Arrêter l'application web";
+
+/* Modèles locaux */
+"settings.ai.provider.help" = "Apple Intelligence, ou un modèle téléchargé ci-dessous.";
+"models.summary.fast" = "Rapide et léger : idéal pour l'autocomplétion et un Mac avec peu de mémoire.";
+"models.summary.balanced" = "Bon équilibre entre vitesse et qualité pour coder.";
+"models.summary.best" = "Le meilleur pour le code, mais demande beaucoup de mémoire.";
+"models.summary.general" = "Modèle généraliste : bon pour expliquer et discuter.";
+"models.installed" = "Modèles locaux installés";
+"models.installed.empty" = "Aucun modèle pour l'instant : télécharges-en un dans le catalogue ou importe un fichier GGUF.";
+"models.installed.badge" = "Installé";
+"models.import" = "Importer un fichier GGUF…";
+"models.showInFinder" = "Afficher dans le Finder";
+"models.total" = "Espace utilisé : %@";
+"models.ram" = "Ce Mac a %@ de mémoire. Les estimations en tiennent compte.";
+"models.catalog" = "Catalogue de modèles";
+"models.use" = "Utiliser";
+"models.inUse" = "Utilisé";
+"models.mlxSoon" = "MLX : bientôt";
+"models.delete" = "Supprimer le modèle";
+"models.delete.confirm" = "Supprimer « %@ » ? Il faudra le télécharger de nouveau pour l'utiliser.";
+"models.details" = "%1$@ sur le disque · ~%2$@ de mémoire · %3$@";
+"models.estimate" = "~%1$@ à télécharger · ~%2$@ de mémoire · %3$@";
+"models.progress" = "%1$@ sur %2$@";
+"models.download" = "Télécharger";
+"models.pause" = "Pause";
+"models.resume" = "Reprendre";
+"models.abandon" = "Abandonner";
+"models.error.http" = "Le serveur a refusé le téléchargement (code %d). Réessaie plus tard.";
+"models.error.notAModel" = "Le fichier reçu n'est pas un modèle GGUF valide. Il a été effacé.";
+"models.error.space" = "Pas assez de place sur le disque : il faut %1$@, il reste %2$@.";
+"models.error.already" = "Ce modèle est déjà installé.";
+"models.error.incomplete" = "Téléchargement incomplet (%1$@ sur %2$@). Clique sur Reprendre.";
+"models.error.importNotModel" = "Ce fichier n'est pas un modèle GGUF.";
+"models.error.network" = "Problème de connexion : %@ Clique sur Reprendre quand Internet revient.";
+"models.error.other" = "Erreur : %@";

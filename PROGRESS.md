@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 5 — Apple Intelligence (chat, écriture de code en diff, débogage, leçons, clic droit)
-**Sous-tâche en cours :** étape 6 — modèles locaux (6d, gestionnaire de modèles dans Réglages > IA)
-**Dernier fichier modifié :** Tests/LocalInferenceTests/LocalInferenceTests.swift (6c)
+**Sous-tâche en cours :** étape 6 — modèles locaux (6e, paramètres et modèle par usage)
+**Dernier fichier modifié :** Modules/Workbench/LocalModelsModel.swift (6d)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -82,7 +82,7 @@ Machine de test : M1, 8 Go de RAM. Xcode est installé mais sa licence n'est pas
 - [x] 6a. Module `LocalModels` : catalogue de modèles conseillés (GGUF, plusieurs quantizations), dossier des modèles, import d'un fichier local, suppression, taille disque, RAM estimée, compatibilité avec la machine ; tests
 - [x] 6b. Téléchargement depuis Hugging Face avec progression, annulation et reprise ; tests (serveur local)
 - [x] 6c. llama.cpp embarqué (XCFramework officiel, binaryTarget) + `LlamaProvider` (flux, modèle de chat, arrêt)
-- [ ] 6d. Gestionnaire de modèles dans Réglages > IA (télécharger, importer, supprimer, RAM, alerte si RAM insuffisante)
+- [x] 6d. Gestionnaire de modèles dans Réglages > IA (télécharger, importer, supprimer, RAM, alerte si RAM insuffisante)
 - [ ] 6e. Paramètres : température, contexte, prompt système ; modèle différent par usage (chat / autocomplétion / débogage / leçons)
 - [ ] 6f. MLX Swift (dès que le compilateur Metal est disponible)
 - [ ] Livraison : app sur le disque SATA + push GitHub

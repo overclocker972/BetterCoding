@@ -124,10 +124,18 @@ public final class AIChatModel {
     public var level: AILevel = .beginner
     public var languageCode: String = "fr"
 
-    public let provider: any AIProvider
+    /// Moteur qui répond (Apple Intelligence, modèle local…). Changer avec `use(_:)`.
+    public private(set) var provider: any AIProvider
     private var generation: Task<Void, Never>?
 
     public init(provider: any AIProvider = AppleIntelligenceProvider()) {
+        self.provider = provider
+    }
+
+    /// Change de moteur. Une réponse en cours est arrêtée ; la conversation est gardée.
+    public func use(_ provider: any AIProvider) {
+        guard provider.id != self.provider.id else { return }
+        stop()
         self.provider = provider
     }
 

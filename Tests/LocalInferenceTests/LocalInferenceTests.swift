@@ -1,5 +1,6 @@
 import AIEngine
 import Foundation
+import LocalModels
 import Testing
 @testable import LocalInference
 
@@ -128,5 +129,39 @@ struct LlamaGenerationTests {
         var got = ""
         for try await text in provider.stream(again) { got = text }
         #expect(!got.isEmpty)
+    }
+}
+
+@Suite("Choix du moteur d'IA")
+struct ProviderChoiceTests {
+    @Test func appleIsTheDefaultID() {
+        #expect(ProviderChoice.appleID == "apple-intelligence")
+        #expect(ProviderChoice.modelFileName(in: ProviderChoice.appleID) == nil)
+        #expect(ProviderChoice.modelFileName(in: "llama:") == nil)
+    }
+
+    @Test func installedModelRoundTrips() throws {
+        let folder = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = ModelLibrary(directory: folder)
+        let url = folder.appending(path: "petit-Q4_K_M.gguf")
+        try (Data("GGUF".utf8) + Data(repeating: 0, count: 64)).write(to: url)
+        let model = try #require(library.model(named: "petit-Q4_K_M.gguf"))
+
+        let id = ProviderChoice.id(for: model)
+        #expect(id == "llama:petit-Q4_K_M.gguf")
+        #expect(ProviderChoice.modelFileName(in: id) == model.id)
+        let provider = ProviderChoice.provider(for: id, library: library)
+        #expect(provider is LlamaProvider)
+        #expect(provider.id == id)
+    }
+
+    @Test func missingModelFallsBackToApple() throws {
+        let folder = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = ModelLibrary(directory: folder)
+        #expect(ProviderChoice.localProvider(for: "llama:disparu.gguf", library: library) == nil)
+        #expect(ProviderChoice.provider(for: "llama:disparu.gguf", library: library).id == ProviderChoice.appleID)
+        #expect(ProviderChoice.provider(for: "inconnu", library: library).id == ProviderChoice.appleID)
     }
 }

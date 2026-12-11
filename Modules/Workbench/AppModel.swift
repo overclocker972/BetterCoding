@@ -19,6 +19,8 @@ public final class AppModel {
     let monitor: MonitorModel
     /// Conversation avec l'IA : une seule, partagée par le panneau et les menus de l'éditeur.
     let ai: AIChatModel
+    /// Modèles locaux (téléchargements, choix du moteur d'IA).
+    let models: LocalModelsModel
 
     public init() {
         settings = AppSettings()
@@ -29,6 +31,7 @@ public final class AppModel {
         live = LiveCoordinator(settings: settings, workspace: workspace, preview: preview)
         monitor = MonitorModel(settings: settings)
         ai = AIChatModel()
+        models = LocalModelsModel(settings: settings, chat: ai)
 
         // Aperçu → code : un clic sur un élément place le curseur sur sa ligne.
         preview.onSelectLine = { [workspace] line in workspace.reveal(line: line) }
@@ -60,6 +63,7 @@ public extension View {
             .environment(model.live)
             .environment(model.monitor)
             .environment(model.ai)
+            .environment(model.models)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }
