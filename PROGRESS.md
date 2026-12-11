@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 5 — Apple Intelligence (chat, écriture de code en diff, débogage, leçons, clic droit)
-**Sous-tâche en cours :** étape 6 — modèles locaux (6b, téléchargement Hugging Face)
-**Dernier fichier modifié :** Tests/LocalModelsTests/LocalModelsTests.swift (6a)
+**Sous-tâche en cours :** étape 6 — modèles locaux (6c, llama.cpp intégré)
+**Dernier fichier modifié :** Tests/LocalModelsTests/ModelDownloaderTests.swift (6b)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -80,7 +80,7 @@
 Machine de test : M1, 8 Go de RAM. Xcode est installé mais sa licence n'est pas acceptée : pas de compilateur Metal (`xcrun metal`), ce qui bloque MLX Swift (ses shaders Metal se compilent avec Xcode). llama.cpp passe par son XCFramework officiel (Metal déjà compilé).
 
 - [x] 6a. Module `LocalModels` : catalogue de modèles conseillés (GGUF, plusieurs quantizations), dossier des modèles, import d'un fichier local, suppression, taille disque, RAM estimée, compatibilité avec la machine ; tests
-- [ ] 6b. Téléchargement depuis Hugging Face avec progression, annulation et reprise ; tests (serveur local)
+- [x] 6b. Téléchargement depuis Hugging Face avec progression, annulation et reprise ; tests (serveur local)
 - [ ] 6c. llama.cpp embarqué (XCFramework officiel, binaryTarget) + `LlamaProvider` (flux, modèle de chat, arrêt)
 - [ ] 6d. Gestionnaire de modèles dans Réglages > IA (télécharger, importer, supprimer, RAM, alerte si RAM insuffisante)
 - [ ] 6e. Paramètres : température, contexte, prompt système ; modèle différent par usage (chat / autocomplétion / débogage / leçons)

@@ -135,6 +135,9 @@ public struct ModelLibrary: Sendable {
     /// Taille d'un fichier, ou somme des fichiers d'un dossier.
     public static func size(of url: URL) -> Int64 {
         let keys: Set<URLResourceKey> = [.fileSizeKey, .isDirectoryKey]
+        // Une URL garde en cache ses valeurs : on relit le disque à chaque fois.
+        var url = url
+        url.removeAllCachedResourceValues()
         guard let values = try? url.resourceValues(forKeys: keys) else { return 0 }
         if values.isDirectory != true { return Int64(values.fileSize ?? 0) }
         guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: Array(keys)) else {
