@@ -287,3 +287,7 @@
 /* Development server */
 "preview.devServer.start" = "Start the development server (serves the project folder)";
 "preview.devServer.stop" = "Stop the development server";
+
+/* Python web app */
+"preview.webApp.start" = "Run the file as a web app and preview it";
+"preview.webApp.stop" = "Stop the web app";

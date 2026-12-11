@@ -38,6 +38,7 @@ public final class AppModel {
             MainActor.assumeIsolated {
                 workspace.saveAll()
                 live.stopDevServer()
+                live.stopWebApp()
             }
         }
     }

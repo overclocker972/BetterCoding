@@ -114,6 +114,14 @@ private struct PreviewToolbar: View {
             .help(live.isDevServerRunning ? L("preview.devServer.stop") : L("preview.devServer.start"))
             .disabled(live.pythonUnavailable)
 
+            Button {
+                Task { await live.toggleWebApp() }
+            } label: {
+                Image(systemName: live.isWebAppRunning ? "stop.circle" : "play.rectangle")
+            }
+            .help(live.isWebAppRunning ? L("preview.webApp.stop") : L("preview.webApp.start"))
+            .disabled(live.pythonUnavailable)
+
             Button(action: toggleDetach) {
                 Image(systemName: isDetachedWindow ? "rectangle.inset.filled.and.person.filled" : "macwindow.on.rectangle")
             }

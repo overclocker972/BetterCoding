@@ -34,6 +34,8 @@ final class LiveCoordinator {
     private(set) var isRunning = false
     /// Vrai tant qu'un serveur de développement local alimente l'aperçu.
     private(set) var isDevServerRunning = false
+    /// Vrai tant qu'une application web Python (Flask/Streamlit/…) est lancée.
+    private(set) var isWebAppRunning = false
     /// Dernier résultat Python dont le code était syntaxiquement valide.
     private(set) var output: PythonRunOutput?
     /// `true` si le code actuel est invalide : `output` est l'ancien résultat (grisé).
@@ -51,6 +53,8 @@ final class LiveCoordinator {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let runner: PythonRunner?
     @ObservationIgnored private var devServerProcess: Process?
+    @ObservationIgnored private var webAppProcess: Process?
+    private var webAppURLFound = false
 
     init(settings: AppSettings, workspace: WorkspaceSession, preview: PreviewSession) {
         self.settings = settings
@@ -144,6 +148,77 @@ final class LiveCoordinator {
         devServerProcess?.terminate()
         devServerProcess = nil
         isDevServerRunning = false
+        refresh()
+    }
+
+    @MainActor
+    private func handleWebAppOutput(_ data: Data) {
+        guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { return }
+        let pattern = #"https?://(?:127\.0\.0\.1|localhost|0\.0\.0\.0)(?::\d+)?(?:/\S*)?"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
+        let range = NSRange(text.startIndex..., in: text)
+        guard let match = regex.firstMatch(in: text, range: range),
+              let urlRange = Range(match.range, in: text) else { return }
+        let urlString = String(text[urlRange]).trimmingCharacters(in: CharacterSet(charactersIn: ")]>,.;"))
+        guard !webAppURLFound, let url = URL(string: urlString) else { return }
+        webAppURLFound = true
+        preview.show(PreviewDocument(kind: .url, url: url))
+    }
+
+    /// Lance le fichier Python actif comme application (Flask, Streamlit, …) et,
+    /// dès qu'une URL locale est détectée dans sa sortie, l'affiche dans l'aperçu.
+    func toggleWebApp() async {
+        if webAppProcess != nil {
+            stopWebApp()
+            return
+        }
+        guard let document = workspace.selected, document.language == .python else { return }
+        guard let interpreter = PythonLocator.defaultInterpreter() else {
+            pythonUnavailable = true
+            return
+        }
+        let process = Process()
+        process.executableURL = interpreter
+        process.arguments = [document.url.path]
+        process.currentDirectoryURL = workspace.directory
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        process.standardOutput = outPipe
+        process.standardError = errPipe
+        webAppURLFound = false
+        isWebAppRunning = true
+
+        outPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            Task { @MainActor in
+                self?.handleWebAppOutput(data)
+            }
+        }
+        errPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            Task { @MainActor in
+                self?.handleWebAppOutput(data)
+            }
+        }
+
+        do { try process.run() } catch {
+            isWebAppRunning = false
+            return
+        }
+        webAppProcess = process
+        process.terminationHandler = { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.webAppProcess === process else { return }
+                self.webAppProcess = nil
+                self.isWebAppRunning = false
+            }
+        }
+    }
+
+    func stopWebApp() {
+        webAppProcess?.terminate()
+        webAppProcess = nil
+        isWebAppRunning = false
         refresh()
     }
 

@@ -287,3 +287,7 @@
 /* Serveur de développement */
 "preview.devServer.start" = "Démarrer le serveur de développement (sert le dossier du projet)";
 "preview.devServer.stop" = "Arrêter le serveur de développement";
+
+/* Application web Python */
+"preview.webApp.start" = "Lancer le fichier comme application web et prévisualiser";
+"preview.webApp.stop" = "Arrêter l'application web";
