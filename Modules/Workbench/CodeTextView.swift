@@ -1,14 +1,15 @@
 import SwiftUI
 import AppKit
+import Core
 import LivePreview
 
-/// Éditeur de code provisoire (NSTextView) : numéros de ligne, coloration légère,
+/// Éditeur de code (NSTextView) : numéros de ligne, coloration syntaxique
+/// incrémentale (analyseur maison de Core, une quinzaine de langages),
 /// indentation automatique, retour à la ligne optionnel, navigation vers une ligne.
-/// Il sera remplacé par l'éditeur complet (tree-sitter, LSP, minimap) à l'étape 2.
 struct CodeTextView: NSViewRepresentable {
     let documentID: UUID
     let text: String
-    let language: DocumentLanguage
+    let syntax: SyntaxLanguage
     let fontSize: Double
     let softWrap: Bool
     let revealRequest: LineHighlightRequest?
@@ -79,7 +80,7 @@ struct CodeTextView: NSViewRepresentable {
             isApplying = true
             defer { isApplying = false }
 
-            highlighter.language = view.language
+            highlighter.language = view.syntax
             if force || fontSize != view.fontSize {
                 fontSize = view.fontSize
                 let font = NSFont.monospacedSystemFont(ofSize: view.fontSize, weight: .regular)
@@ -102,16 +103,16 @@ struct CodeTextView: NSViewRepresentable {
                 textView.undoManager?.removeAllActions()
                 textView.setSelectedRange(NSRange(location: 0, length: 0))
                 textView.scroll(.zero)
-                highlighter.highlightAll(textView.textStorage)
                 ruler?.invalidateLineStarts()
             } else if textView.string != view.text {
                 // Modification externe (IA…) : on garde la sélection si possible.
                 let selection = textView.selectedRange()
                 textView.string = view.text
                 textView.setSelectedRange(NSRange(location: min(selection.location, (view.text as NSString).length), length: 0))
-                highlighter.highlightAll(textView.textStorage)
                 ruler?.invalidateLineStarts()
             }
+            // Langage changé sans modification du texte (fichier renommé…).
+            if highlighter.needsFullPass { highlighter.highlightAll(textView.textStorage) }
             if let request = view.revealRequest, request.id != lastRevealID {
                 lastRevealID = request.id
                 reveal(line: request.line, in: textView)

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Core
 import DesignSystem
 import SettingsStore
 import LivePreview
@@ -65,7 +66,7 @@ struct CodePane: View {
                 CodeTextView(
                     documentID: document.id,
                     text: document.text,
-                    language: document.language,
+                    syntax: SyntaxLanguage(fileName: document.name),
                     fontSize: settings.values.editorFontSize,
                     softWrap: settings.values.editorSoftWrap,
                     revealRequest: workspace.revealRequest,
