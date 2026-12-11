@@ -3,6 +3,7 @@ import Core
 import DesignSystem
 import SettingsStore
 import LivePreview
+import AIEngine
 
 /// Fenêtre principale.
 ///
@@ -17,6 +18,7 @@ public struct WorkbenchView: View {
     @Environment(LayoutStore.self) private var layoutStore
     @Environment(LiveCoordinator.self) private var live
     @Environment(WorkspaceSession.self) private var workspace
+    @Environment(AIChatModel.self) private var chat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var windowWidth: Double = 1440
@@ -93,6 +95,15 @@ public struct WorkbenchView: View {
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .onAppear { live.refresh() }
         .onChange(of: settings.values.liveModeEnabled) { live.refresh() }
+        // Une demande lancée ailleurs (erreur, menu de l'éditeur) ouvre le panneau IA.
+        .onChange(of: chat.messages.count) { old, new in
+            guard new > old else { return }
+            if windowWidth >= LayoutLimits.aiInlineMinimumWindowWidth {
+                layoutStore.layout.showAIPanel = true
+            } else {
+                aiOverlayOpen = true
+            }
+        }
         .onChange(of: settings.values.livePreviewEnabled) { live.refresh() }
         .onChange(of: settings.values.previewUpdatesLive) { live.refresh() }
         .sheet(isPresented: Binding(

@@ -81,4 +81,11 @@ struct PromptBuilderTests {
         #expect(plan.codeLines == nil)
         #expect(plan.sentWholeFile)
     }
+
+    @Test func lessonsFollowTheLevel() {
+        let texts = AILevel.allCases.map { PromptBuilder(level: $0).instructions(for: .lesson) }
+        #expect(Set(texts).count == AILevel.allCases.count)
+        #expect(texts.allSatisfy { $0.contains("mini exercice") })
+        #expect(!PromptBuilder(level: .beginner).instructions(for: .explain).contains("exercice très facile"))
+    }
 }

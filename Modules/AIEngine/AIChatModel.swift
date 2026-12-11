@@ -254,7 +254,7 @@ public final class AIChatModel {
             text: codeContext,
             cursorLine: cursorLine,
             focusLines: selectedLines,
-            errorOutput: task == .fixError ? errorOutput : nil
+            errorOutput: task == .fixError || task == .lesson ? errorOutput : nil
         )
     }
 

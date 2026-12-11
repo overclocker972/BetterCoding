@@ -4,6 +4,7 @@ import SettingsStore
 import LivePreview
 import TerminalKit
 import Execution
+import AIEngine
 
 /// Panneau du bas : Terminal · Sortie · Problèmes · Console de l'aperçu.
 struct BottomPanel: View {
@@ -142,7 +143,11 @@ private struct OutputContent: View {
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         statusLine(output)
-                            .id("end")
+                        if !live.outputIsStale, !live.isRunning, let error = Self.errorText(output) {
+                            AIErrorButtons(error: error)
+                                .padding(.top, 2)
+                        }
+                        Color.clear.frame(height: 1).id("end")
                     }
                     .padding(12)
                     .opacity(live.outputIsStale ? 0.45 : 1)
@@ -152,6 +157,17 @@ private struct OutputContent: View {
         } else {
             message(systemImage: "terminal", text: Text(l: "output.empty"))
         }
+    }
+
+    /// Texte de l'erreur donné à l'IA, ou `nil` si l'exécution a réussi.
+    static func errorText(_ output: PythonRunOutput) -> String? {
+        guard let summary = output.failureSummary else { return nil }
+        let stderr = output.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = stderr.isEmpty ? summary : stderr
+        if let line = output.failureLine, !text.contains("line \(line)") {
+            text = "line \(line): " + text
+        }
+        return text
     }
 
     /// stdout normal, puis stderr en rouge.
@@ -195,9 +211,14 @@ private struct ProblemsContent: View {
         } else {
             List {
                 ForEach(live.problems) { problem in
-                    row(icon: problem.severity == .error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill",
-                        color: problem.severity == .error ? .red : .orange,
-                        message: problem.message, line: problem.line)
+                    HStack(spacing: 6) {
+                        row(icon: problem.severity == .error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill",
+                            color: problem.severity == .error ? .red : .orange,
+                            message: problem.message, line: problem.line)
+                        if problem.severity == .error {
+                            FixProblemButton(error: Self.describe(problem.message, line: problem.line))
+                        }
+                    }
                 }
                 ForEach(jsErrors) { entry in
                     row(icon: "globe", color: .red, message: entry.text, line: entry.line)
@@ -205,6 +226,10 @@ private struct ProblemsContent: View {
             }
             .scrollContentBackground(.hidden)
         }
+    }
+
+    static func describe(_ message: String, line: Int?) -> String {
+        line.map { "line \($0): \(message)" } ?? message
     }
 
     private func row(icon: String, color: Color, message: String, line: Int?) -> some View {
@@ -220,6 +245,25 @@ private struct ProblemsContent: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Petit bouton ✨ en bout de ligne d'erreur : demande une correction à l'IA.
+private struct FixProblemButton: View {
+    let error: String
+    @Environment(AIChatModel.self) private var chat
+    @Environment(WorkspaceSession.self) private var workspace
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        Button {
+            chat.requestFix(of: error, workspace: workspace, settings: settings)
+        } label: {
+            Image(systemName: "sparkles")
+        }
+        .buttonStyle(.borderless)
+        .help(L("ai.fix.button"))
+        .disabled(chat.isGenerating || !chat.isAvailable)
     }
 }
 

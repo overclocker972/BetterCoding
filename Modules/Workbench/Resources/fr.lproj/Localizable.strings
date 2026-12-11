@@ -35,6 +35,14 @@
 "ai.rate %lld" = "%lld jetons/s";
 "ai.copy" = "Copier";
 "ai.copied" = "Copié";
+"ai.fix.button" = "Corriger avec l'IA";
+"ai.fix.prompt" = "Corrige l'erreur affichée dans ce code.";
+"ai.fix.display" = "Corriger cette erreur";
+"ai.lesson.error.button" = "Comprendre l'erreur";
+"ai.lesson.error.prompt" = "Fais-moi une courte leçon pour comprendre cette erreur et l'éviter la prochaine fois.";
+"ai.lesson.error.display" = "Comprendre cette erreur";
+"ai.suggest.lesson" = "Une leçon sur ce code";
+"ai.suggest.lesson.prompt" = "Choisis la notion la plus importante utilisée dans ce code et fais-m'en une leçon.";
 "ai.proposal.title" = "Modification proposée";
 "ai.proposal.lines %lld %lld" = "lignes %1$lld–%2$lld";
 "ai.proposal.noChange" = "Aucune différence avec le code actuel.";

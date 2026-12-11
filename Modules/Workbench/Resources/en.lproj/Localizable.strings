@@ -35,6 +35,14 @@
 "ai.rate %lld" = "%lld tokens/s";
 "ai.copy" = "Copy";
 "ai.copied" = "Copied";
+"ai.fix.button" = "Fix with AI";
+"ai.fix.prompt" = "Fix the error shown in this code.";
+"ai.fix.display" = "Fix this error";
+"ai.lesson.error.button" = "Understand the error";
+"ai.lesson.error.prompt" = "Give me a short lesson to understand this error and avoid it next time.";
+"ai.lesson.error.display" = "Understand this error";
+"ai.suggest.lesson" = "A lesson on this code";
+"ai.suggest.lesson.prompt" = "Pick the most important concept used in this code and teach me a lesson about it.";
 "ai.proposal.title" = "Proposed change";
 "ai.proposal.lines %lld %lld" = "lines %1$lld–%2$lld";
 "ai.proposal.noChange" = "No difference with the current code.";

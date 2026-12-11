@@ -149,6 +149,9 @@ struct AIPanel: View {
                         SuggestionButton(systemImage: "wand.and.stars", titleKey: "ai.suggest.improve") {
                             ask(.improve, promptKey: "ai.suggest.improve.prompt", displayKey: "ai.suggest.improve")
                         }
+                        SuggestionButton(systemImage: "graduationcap", titleKey: "ai.suggest.lesson") {
+                            ask(.lesson, promptKey: "ai.suggest.lesson.prompt", displayKey: "ai.suggest.lesson")
+                        }
                     }
                     .padding(.horizontal, 16)
                 }
@@ -165,6 +168,7 @@ extension AIChatModel {
         let document = workspace.selected
         codeFileName = document?.name ?? ""
         codeDocumentID = document?.id
+        errorOutput = nil
         codeContext = document?.text ?? ""
         let language = SyntaxLanguage(fileName: codeFileName)
         codeLanguage = language == .plain ? "" : language.rawValue

@@ -173,9 +173,27 @@ public struct PromptBuilder: Sendable {
         case (.writeTests, false):
             return "Write tests for this code in a ``` block, using the language's usual test framework (unittest or pytest in Python)."
         case (.lesson, true):
-            return "Donne une courte leçon sur la notion demandée : idée principale, petit exemple de code, piège courant, puis un mini exercice."
+            return "Donne une courte leçon sur la notion demandée : idée principale, petit exemple de code, piège courant, puis un mini exercice. " + lessonDepth
         case (.lesson, false):
-            return "Give a short lesson on the requested topic: main idea, small code example, common pitfall, then a mini exercise."
+            return "Give a short lesson on the requested topic: main idea, small code example, common pitfall, then a mini exercise. " + lessonDepth
+        }
+    }
+
+    /// Profondeur d'une leçon selon le niveau de l'utilisateur.
+    private var lessonDepth: String {
+        switch (level, french) {
+        case (.beginner, true):
+            "Pars de zéro avec une comparaison de la vie courante, un exemple de 3 à 5 lignes et un exercice très facile."
+        case (.beginner, false):
+            "Start from scratch with an everyday comparison, a 3 to 5 line example and a very easy exercise."
+        case (.intermediate, true):
+            "Rappelle l'essentiel en une phrase, puis montre un usage réaliste et un exercice de difficulté moyenne."
+        case (.intermediate, false):
+            "Recap the basics in one sentence, then show a realistic use and a medium exercise."
+        case (.advanced, true):
+            "Va droit aux subtilités : cas limites, performances, bonnes pratiques, et un exercice exigeant."
+        case (.advanced, false):
+            "Go straight to the subtleties: edge cases, performance, best practices, and a challenging exercise."
         }
     }
 
