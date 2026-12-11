@@ -107,10 +107,17 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
 
+        // Mini-lecteur : Musique et Spotify pilotés par AppleScript (aucune API privée).
+        .target(
+            name: "MusicControl",
+            path: "Modules/MusicControl",
+            swiftSettings: swiftSettings
+        ),
+
         // Fenêtre principale, panneaux, barre d'outils, menus, fenêtre de réglages.
         .target(
             name: "Workbench",
-            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels", "LocalInference"],
+            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels", "LocalInference", "MusicControl"],
             path: "Modules/Workbench",
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
@@ -130,6 +137,7 @@ let package = Package(
         .testTarget(name: "CoreTests", dependencies: ["Core"], path: "Tests/CoreTests"),
         .testTarget(name: "SystemMonitorTests", dependencies: ["SystemMonitor", "Core"], path: "Tests/SystemMonitorTests"),
         .testTarget(name: "LocalModelsTests", dependencies: ["LocalModels"], path: "Tests/LocalModelsTests"),
+        .testTarget(name: "MusicControlTests", dependencies: ["MusicControl"], path: "Tests/MusicControlTests"),
         .testTarget(name: "LocalInferenceTests", dependencies: ["LocalInference", "AIEngine", "LocalModels"], path: "Tests/LocalInferenceTests"),
         .testTarget(
             name: "SettingsStoreTests",

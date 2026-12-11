@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 5 — Apple Intelligence (chat, écriture de code en diff, débogage, leçons, clic droit)
-**Sous-tâche en cours :** étape 6 livrée (6f MLX bloquée : licence Xcode) — suite : étape 7 (musique)
-**Dernier fichier modifié :** Tests/AIEngineTests/ProviderUseTests.swift (6e)
+**Étape actuelle :** 7 — Mini-lecteur de musique (Apple Music et Spotify par AppleScript)
+**Sous-tâche en cours :** 7b — mini-lecteur dans la barre d'outils (7a ✅)
+**Dernier fichier modifié :** Tests/MusicControlTests/MusicControlTests.swift (7a)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -18,8 +18,8 @@
 | 3. Exécution Live | ✅ | Live, processus séparé, délai, mode sûr, ▶ ⌘R, valeurs inline, bac à sable système, processus chauds |
 | 4. Moniteur | ✅ | Moteur Mach/IOKit + UI + réglages + 19 tests ; mesures hors du fil principal |
 | 5. Apple Intelligence | ✅ | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d ✅ (Corriger avec l'IA + leçons) · 5e ✅ (menu clic droit IA) · 5f ✅ (Réglages > IA) · 5g ✅ (autocomplétion inline) |
-| 6. Modèles locaux | ⬜ | |
-| 7. Musique | ⬜ | |
+| 6. Modèles locaux | 🟡 | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ⬜ (licence Xcode) |
+| 7. Musique | 🟡 | 7a ✅ (module `MusicControl`) |
 | 8. Fonctions IDE | 🟡 | Terminal ✅ · LSP, Git, débogueur, palette ⬜ |
 | 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ |
 | 10a. Disposition | ✅ | |
@@ -86,6 +86,15 @@ Machine de test : M1, 8 Go de RAM. Xcode est installé mais sa licence n'est pas
 - [x] 6e. Paramètres : température, contexte, prompt système ; modèle différent par usage (chat / autocomplétion / débogage / leçons)
 - [ ] 6f. MLX Swift (dès que le compilateur Metal est disponible)
 - [x] Livraison : app sur le disque SATA + push GitHub
+
+## Étape 7 — sous-tâches
+
+Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API privée). Un lecteur fermé n'est jamais lancé : on vérifie d'abord qu'il tourne.
+
+- [x] 7a. Module `MusicControl` : sources, scripts AppleScript, lecture des réponses, exécution sur une file à part, modèle (rafraîchissement + notifications des lecteurs) ; 14 tests
+- [ ] 7b. Mini-lecteur dans la barre d'outils + fenêtre (titre, artiste, progression, volume, précédent / lecture / suivant) ; `NSAppleEventsUsageDescription`
+- [ ] 7c. Réglages > Musique (activer, lecteur : auto / Apple Music / Spotify, afficher dans la barre) + pochette ; textes FR/EN
+- [ ] Livraison : app sur le disque SATA + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
