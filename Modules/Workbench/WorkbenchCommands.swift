@@ -58,6 +58,7 @@ public struct WorkbenchCommands: Commands {
                 .keyboardShortcut("`", modifiers: .control)
             Toggle(isOn: layoutBinding(\.showAIPanel)) { Text(l: "toolbar.ai") }
                 .keyboardShortcut("i", modifiers: [.command, .control])
+                .disabled(!model.settings.values.aiEnabled)
             Menu {
                 ForEach(Array(LayoutPreset.allCases.enumerated()), id: \.element) { index, preset in
                     Button { model.layout.apply(preset) } label: { presetName(preset) }

@@ -127,6 +127,7 @@ private struct TerminalContent: View {
 
 private struct OutputContent: View {
     @Environment(LiveCoordinator.self) private var live
+    @Environment(AppSettings.self) private var settings
     @Environment(WorkspaceSession.self) private var workspace
 
     var body: some View {
@@ -143,7 +144,7 @@ private struct OutputContent: View {
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         statusLine(output)
-                        if !live.outputIsStale, !live.isRunning, let error = Self.errorText(output) {
+                        if settings.values.aiErrorHelpActive, !live.outputIsStale, !live.isRunning, let error = Self.errorText(output) {
                             AIErrorButtons(error: error)
                                 .padding(.top, 2)
                         }
@@ -201,6 +202,7 @@ private struct OutputContent: View {
 
 private struct ProblemsContent: View {
     @Environment(LiveCoordinator.self) private var live
+    @Environment(AppSettings.self) private var settings
     @Environment(PreviewSession.self) private var preview
     @Environment(WorkspaceSession.self) private var workspace
 
@@ -215,7 +217,7 @@ private struct ProblemsContent: View {
                         row(icon: problem.severity == .error ? "xmark.octagon.fill" : "exclamationmark.triangle.fill",
                             color: problem.severity == .error ? .red : .orange,
                             message: problem.message, line: problem.line)
-                        if problem.severity == .error {
+                        if problem.severity == .error, settings.values.aiErrorHelpActive {
                             FixProblemButton(error: Self.describe(problem.message, line: problem.line))
                         }
                     }

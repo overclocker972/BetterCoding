@@ -174,7 +174,7 @@ extension AIChatModel {
         let language = SyntaxLanguage(fileName: codeFileName)
         codeLanguage = language == .plain ? "" : language.rawValue
         cursorLine = document == nil ? nil : workspace.cursorLine
-        projectRoot = workspace.projectRoot
+        projectRoot = settings.values.aiReadsProjectFiles ? workspace.projectRoot : nil
         level = AILevel(rawValue: settings.values.experienceLevel.rawValue) ?? .beginner
         languageCode = Bundle.module.preferredLocalizations.first ?? "fr"
     }

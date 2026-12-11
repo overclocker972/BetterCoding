@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 5 — Apple Intelligence (chat, écriture de code en diff, débogage, leçons, clic droit)
-**Sous-tâche en cours :** 5f — Réglages > IA (chaque fonction désactivable)
-**Dernier fichier modifié :** Modules/Workbench/CodeTextView.swift (5e)
+**Sous-tâche en cours :** 5g — autocomplétion inline (texte fantôme, Tab pour accepter)
+**Dernier fichier modifié :** Modules/Workbench/AISettingsView.swift (5f)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -17,7 +17,7 @@
 | 2. Éditeur + Python embarqué | ✅ | Explorateur, coloration complète, repli, multi-curseurs, minimap · Python 3.13 embarqué (numpy, matplotlib) livré à l’étape 3a |
 | 3. Exécution Live | ✅ | Live, processus séparé, délai, mode sûr, ▶ ⌘R, valeurs inline, bac à sable système, processus chauds |
 | 4. Moniteur | ✅ | Moteur Mach/IOKit + UI + réglages + 19 tests ; mesures hors du fil principal |
-| 5. Apple Intelligence | 🟡 | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d ✅ (Corriger avec l'IA + leçons) · 5e ✅ (menu clic droit IA) · 5f → 5g en cours |
+| 5. Apple Intelligence | 🟡 | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d ✅ (Corriger avec l'IA + leçons) · 5e ✅ (menu clic droit IA) · 5f ✅ (Réglages > IA) · 5g en cours |
 | 6. Modèles locaux | ⬜ | |
 | 7. Musique | ⬜ | |
 | 8. Fonctions IDE | 🟡 | Terminal ✅ · LSP, Git, débogueur, palette ⬜ |
@@ -71,7 +71,7 @@
 - [x] 5c. Écriture de code en direct : proposition affichée en diff, Appliquer / Refuser (⌘Z annule ; extrait retrouvé si le fichier a changé ailleurs, sinon refus sûr)
 - [x] 5d. Débogage (« Corriger avec l'IA » sur une erreur) + leçons adaptées au niveau choisi à l'accueil
 - [x] 5e. Actions au clic droit dans l'éditeur : expliquer, corriger, améliorer, commenter, écrire des tests
-- [ ] 5f. Réglages > IA : chaque fonction désactivable
+- [x] 5f. Réglages > IA : chaque fonction désactivable
 - [ ] 5g. Autocomplétion inline (texte fantôme, Tab pour accepter)
 - [ ] Livraison : app sur le disque SATA + push GitHub
 

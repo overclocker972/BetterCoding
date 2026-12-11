@@ -78,6 +78,26 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var editorShowInlineValues = true
     public var editorFontSize: Double = 13
 
+    // IA (Apple Intelligence)
+    /// Interrupteur général : `false` masque le panneau IA et toutes les actions IA.
+    public var aiEnabled = true
+    /// Menu « IA » au clic droit dans l'éditeur.
+    public var aiEditorMenuEnabled = true
+    /// Boutons « Corriger avec l'IA » / « Comprendre l'erreur » sur les erreurs.
+    public var aiErrorHelpEnabled = true
+    /// Suggestions en gris pendant la frappe (Tab pour accepter).
+    public var aiInlineCompletionEnabled = true
+    /// Ouvrir le panneau IA quand une demande est lancée depuis l'éditeur ou une erreur.
+    public var aiAutoOpenPanel = true
+    /// L'IA peut lire les autres fichiers du projet ouvert (jamais en dehors).
+    public var aiReadsProjectFiles = true
+
+    /// Chaque fonction IA n'est active que si l'interrupteur général l'est aussi.
+    public var aiEditorMenuActive: Bool { aiEnabled && aiEditorMenuEnabled }
+    public var aiErrorHelpActive: Bool { aiEnabled && aiErrorHelpEnabled }
+    public var aiInlineCompletionActive: Bool { aiEnabled && aiInlineCompletionEnabled }
+    public var aiAutoOpenPanelActive: Bool { aiEnabled && aiAutoOpenPanel }
+
     // Moniteur de ressources
     /// Mesures du processeur, de la mémoire et de l'énergie activées.
     public var monitorEnabled = true
@@ -135,6 +155,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
         case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorFontSize
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
+        case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
+        case aiAutoOpenPanel, aiReadsProjectFiles
     }
 
     public init(from decoder: any Decoder) throws {
@@ -174,5 +196,11 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         monitorEnabled = value(.monitorEnabled, defaults.monitorEnabled)
         monitorIntervalSeconds = value(.monitorIntervalSeconds, defaults.monitorIntervalSeconds)
         monitorShowInToolbar = value(.monitorShowInToolbar, defaults.monitorShowInToolbar)
+        aiEnabled = value(.aiEnabled, defaults.aiEnabled)
+        aiEditorMenuEnabled = value(.aiEditorMenuEnabled, defaults.aiEditorMenuEnabled)
+        aiErrorHelpEnabled = value(.aiErrorHelpEnabled, defaults.aiErrorHelpEnabled)
+        aiInlineCompletionEnabled = value(.aiInlineCompletionEnabled, defaults.aiInlineCompletionEnabled)
+        aiAutoOpenPanel = value(.aiAutoOpenPanel, defaults.aiAutoOpenPanel)
+        aiReadsProjectFiles = value(.aiReadsProjectFiles, defaults.aiReadsProjectFiles)
     }
 }

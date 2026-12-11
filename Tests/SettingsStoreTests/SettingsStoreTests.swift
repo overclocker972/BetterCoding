@@ -48,6 +48,20 @@ struct SettingsValuesTests {
         #expect(decoded.safeModeEnabled == false)
     }
 
+    @Test func aiSettingsDefaultOnAndFollowMasterSwitch() throws {
+        let old = try JSONDecoder().decode(SettingsValues.self, from: Data(#"{"glassEnabled": true}"#.utf8))
+        #expect(old.aiEnabled && old.aiEditorMenuActive && old.aiErrorHelpActive)
+        #expect(old.aiInlineCompletionActive && old.aiAutoOpenPanelActive && old.aiReadsProjectFiles)
+
+        var values = SettingsValues()
+        values.aiErrorHelpEnabled = false
+        #expect(values.aiEditorMenuActive && !values.aiErrorHelpActive)
+        values.aiEnabled = false
+        #expect(!values.aiEditorMenuActive && !values.aiInlineCompletionActive && !values.aiAutoOpenPanelActive)
+        let decoded = try JSONDecoder().decode(SettingsValues.self, from: JSONEncoder().encode(values))
+        #expect(decoded.aiEnabled == false && decoded.aiErrorHelpEnabled == false && decoded.aiEditorMenuEnabled)
+    }
+
     @Test func normalizationClampsOutOfRangeValues() {
         var values = SettingsValues()
         values.liveDebounceMilliseconds = 5

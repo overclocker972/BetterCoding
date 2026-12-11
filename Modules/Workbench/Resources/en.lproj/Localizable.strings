@@ -114,6 +114,24 @@
 "settings.glass.help" = "When off, the interface switches to an opaque design.";
 "settings.glass.reduceTransparency" = "“Reduce transparency” is on in macOS: glass is turned off automatically.";
 "settings.privacy.local" = "Everything runs on your Mac. No data is sent to any external service.";
+"settings.ai.provider" = "AI engine";
+"settings.ai.enabled" = "Enable AI";
+"settings.ai.enabled.help" = "Turns off every AI feature at once: panel, menu, error help and suggestions.";
+"settings.ai.level.section" = "Explanations";
+"settings.ai.level" = "Your level";
+"settings.ai.level.help" = "The AI adapts its explanations to your level.";
+"settings.ai.features" = "Features";
+"settings.ai.editorMenu" = "AI menu in the editor";
+"settings.ai.editorMenu.help" = "Right-click on code: explain, fix, improve, comment, test.";
+"settings.ai.errorHelp" = "Error help";
+"settings.ai.errorHelp.help" = "“Explain” and “Fix” buttons when your code crashes or has a problem.";
+"settings.ai.inline" = "Suggestions while typing";
+"settings.ai.inline.help" = "Grey text suggested at the end of the line; press Tab to accept it.";
+"settings.ai.autoOpen" = "Open the AI panel automatically";
+"settings.ai.autoOpen.help" = "The panel opens by itself when you ask for help from the editor or an error.";
+"settings.ai.projectFiles" = "Read project files";
+"settings.ai.projectFiles.help" = "The AI can read other files in the folder to answer better.";
+"settings.ai.privacy" = "Apple Intelligence runs on your Mac: your code is sent to no one.";
 "settings.reset" = "Reset All Settings";
 "settings.comingSoon" = "This section will be filled in a later step.";
 

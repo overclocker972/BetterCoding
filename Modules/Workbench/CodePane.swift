@@ -85,7 +85,7 @@ struct CodePane: View {
                         // Code → aperçu : surligne l'élément quand on se déplace (pas pendant la frappe).
                         if !causedByEdit, layout.layout.showPreview { preview.highlight(line: line) }
                     },
-                    onAIAction: chat.isAvailable ? { task, lines in
+                    onAIAction: settings.values.aiEditorMenuActive && chat.isAvailable ? { task, lines in
                         chat.requestEditorAction(task, lines: lines, workspace: workspace, settings: settings)
                     } : nil
                 )

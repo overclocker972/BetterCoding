@@ -31,7 +31,8 @@ public struct WorkbenchView: View {
         @Bindable var layoutStore = layoutStore
         let layout = layoutStore.layout
         let showPreview = layout.showPreview && settings.values.livePreviewEnabled
-        let aiInline = layout.showAIPanel && windowWidth >= LayoutLimits.aiInlineMinimumWindowWidth
+        let aiEnabled = settings.values.aiEnabled
+        let aiInline = aiEnabled && layout.showAIPanel && windowWidth >= LayoutLimits.aiInlineMinimumWindowWidth
         let compact = windowWidth < LayoutLimits.splitMinimumWindowWidth && layout.showCode && showPreview
 
         ZStack {
@@ -72,7 +73,7 @@ public struct WorkbenchView: View {
             }
 
             // Fenêtre étroite : le panneau IA s'ouvre par-dessus l'aperçu.
-            if !aiInline && aiOverlayOpen {
+            if aiEnabled && !aiInline && aiOverlayOpen {
                 HStack {
                     Spacer()
                     AIPanel()
@@ -97,7 +98,7 @@ public struct WorkbenchView: View {
         .onChange(of: settings.values.liveModeEnabled) { live.refresh() }
         // Une demande lancée ailleurs (erreur, menu de l'éditeur) ouvre le panneau IA.
         .onChange(of: chat.messages.count) { old, new in
-            guard new > old else { return }
+            guard new > old, settings.values.aiAutoOpenPanelActive else { return }
             if windowWidth >= LayoutLimits.aiInlineMinimumWindowWidth {
                 layoutStore.layout.showAIPanel = true
             } else {
@@ -178,11 +179,13 @@ public struct WorkbenchView: View {
             }
             .help(L("toolbar.bottom") + " (⌃`)")
         }
-        ToolbarItem(placement: .primaryAction) {
+        if settings.values.aiEnabled {
+            ToolbarItem(placement: .primaryAction) {
             Button(action: toggleAI) {
                 Label { Text(l: "toolbar.ai") } icon: { Image(systemName: "sparkles") }
             }
             .help(L("toolbar.ai"))
+            }
         }
     }
 }

@@ -114,6 +114,24 @@
 "settings.glass.help" = "Désactivé, l'interface passe à un design opaque.";
 "settings.glass.reduceTransparency" = "« Réduire la transparence » est activé dans macOS : le verre est désactivé automatiquement.";
 "settings.privacy.local" = "Tout fonctionne sur ton Mac. Aucune donnée n'est envoyée à un service externe.";
+"settings.ai.provider" = "Moteur d'IA";
+"settings.ai.enabled" = "Activer l'IA";
+"settings.ai.enabled.help" = "Coupe toutes les fonctions d'IA d'un coup : panneau, menu, aide aux erreurs et suggestions.";
+"settings.ai.level.section" = "Explications";
+"settings.ai.level" = "Ton niveau";
+"settings.ai.level.help" = "L'IA adapte ses explications à ton niveau.";
+"settings.ai.features" = "Fonctions";
+"settings.ai.editorMenu" = "Menu IA dans l'éditeur";
+"settings.ai.editorMenu.help" = "Clic droit sur le code : expliquer, corriger, améliorer, commenter, tester.";
+"settings.ai.errorHelp" = "Aide sur les erreurs";
+"settings.ai.errorHelp.help" = "Boutons « Expliquer » et « Corriger » quand ton code plante ou a un problème.";
+"settings.ai.inline" = "Suggestions pendant la frappe";
+"settings.ai.inline.help" = "Texte gris proposé à la fin de la ligne ; appuie sur Tab pour l'accepter.";
+"settings.ai.autoOpen" = "Ouvrir le panneau IA automatiquement";
+"settings.ai.autoOpen.help" = "Le panneau s'ouvre tout seul quand tu demandes de l'aide depuis l'éditeur ou une erreur.";
+"settings.ai.projectFiles" = "Lire les fichiers du projet";
+"settings.ai.projectFiles.help" = "L'IA peut lire les autres fichiers du dossier pour mieux répondre.";
+"settings.ai.privacy" = "Apple Intelligence fonctionne sur ton Mac : ton code n'est envoyé à personne.";
 "settings.reset" = "Réinitialiser tous les réglages";
 "settings.comingSoon" = "Cette section sera remplie dans une prochaine étape.";
 
