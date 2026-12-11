@@ -122,7 +122,7 @@
 /* Settings */
 "settings.timeout %lld" = "Maximum run time: %lld s";
 "settings.safeMode" = "Safe mode in Live";
-"settings.safeMode.help" = "Blocks file writes, network access and subprocesses during automatic runs.";
+"settings.safeMode.help" = "Blocks file writes, network access and subprocesses during automatic runs, both in Python and in the macOS sandbox.";
 "settings.preview" = "Live preview";
 "settings.preview.help" = "When off, the code area takes the freed space.";
 "settings.preview.mode" = "Preview updates";

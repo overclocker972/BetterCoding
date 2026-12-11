@@ -122,7 +122,7 @@
 /* Réglages */
 "settings.timeout %lld" = "Temps maximal d'une exécution : %lld s";
 "settings.safeMode" = "Mode sûr en Live";
-"settings.safeMode.help" = "Bloque l'écriture de fichiers, le réseau et les sous-processus pendant l'exécution automatique.";
+"settings.safeMode.help" = "Bloque l'écriture de fichiers, le réseau et les sous-processus pendant l'exécution automatique, en Python et dans le bac à sable de macOS.";
 "settings.preview" = "Aperçu en direct";
 "settings.preview.help" = "Désactivé, la zone de code reprend la place libérée.";
 "settings.preview.mode" = "Mise à jour de l'aperçu";

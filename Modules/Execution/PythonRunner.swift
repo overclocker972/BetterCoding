@@ -126,10 +126,18 @@ public struct PythonRunner: Sendable {
             "MPLCONFIGDIR": cache.appending(path: "matplotlib").path,
         ]
 
+        // -u : sorties non tamponnées ; -E : ignore PYTHONPATH & co ; -B : pas de .pyc.
+        var executable = interpreter.path
+        var arguments = ["-u", "-E", "-B", Self.runtimeDirectory.appending(path: "runner.py").path, codeFile.path]
+        if request.safeMode, let sandbox = SystemSandbox.wrap(
+            executable: executable, arguments: arguments, writable: [scratch, cache]
+        ) {
+            (executable, arguments) = sandbox
+        }
+
         let process = try ProcessSpawner.spawn(
-            executable: interpreter.path,
-            // -u : sorties non tamponnées ; -E : ignore PYTHONPATH & co ; -B : pas de .pyc.
-            arguments: ["-u", "-E", "-B", Self.runtimeDirectory.appending(path: "runner.py").path, codeFile.path],
+            executable: executable,
+            arguments: arguments,
             environment: environment,
             workingDirectory: request.workingDirectory.path
         )

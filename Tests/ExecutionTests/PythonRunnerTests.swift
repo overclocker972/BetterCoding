@@ -60,6 +60,25 @@ struct PythonRunnerTests {
         #expect(remove.blockedActions == ["suppression de fichier"])
     }
 
+    /// ctypes contourne les crochets d'audit Python : seul le noyau (sandbox-exec) arrête l'écriture.
+    @Test func systemSandboxBlocksWritesThatBypassPython() async {
+        let target = FileManager.default.temporaryDirectory.appending(path: "bc-test-\(UUID()).txt")
+        let code = """
+        import ctypes, os
+        libc = ctypes.CDLL(None, use_errno=True)
+        fd = libc.open(\(String(reflecting: target.path)).encode(), os.O_WRONLY | os.O_CREAT, 0o644)
+        print("fd", fd, "errno", ctypes.get_errno())
+        """
+        let sandboxed = await run(code)
+        #expect(sandboxed.stdout.hasPrefix("fd -1 errno 1"))
+        #expect(!FileManager.default.fileExists(atPath: target.path))
+
+        let manual = await run(code, safeMode: false)
+        #expect(!manual.stdout.hasPrefix("fd -1"))
+        #expect(FileManager.default.fileExists(atPath: target.path))
+        try? FileManager.default.removeItem(at: target)
+    }
+
     @Test func safeModeStillAllowsReadingAndTempFiles() async {
         let output = await run("""
         import tempfile, os

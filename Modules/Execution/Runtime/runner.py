@@ -82,7 +82,8 @@ def install_safe_mode(scratch, writable=()):
     """Bloque écriture de fichiers, réseau et sous-processus (hors dossier temporaire).
 
     Protection contre les accidents pendant la frappe, pas contre un code
-    malveillant : le bac à sable du système s'y ajoutera.
+    malveillant : c'est le rôle du bac à sable du système (SystemSandbox.swift),
+    appliqué par le noyau en dessous de cette barrière.
     """
     # Dossiers où l'écriture reste permise : temporaire de l'exécution et caches (matplotlib…).
     allowed = [os.path.realpath(d) for d in (scratch, *writable) if d]
