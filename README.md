@@ -66,12 +66,20 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Processus chauds** : un Python déjà prêt, numpy et matplotlib préchargés, attend la prochaine exécution — les graphiques s'affichent presque tout de suite.
 - **Mode classique** : bouton ▶ Exécuter (⌘R) et ■ Arrêter (⌘.).
 
+### IA locale (Apple Intelligence)
+Tout tourne sur le Mac, rien n'est envoyé sur Internet.
+- **Panneau de chat** à droite : réponse en flux, blocs de code à copier, arrêt, vitesse en jetons/s. L'IA lit le projet (lecture seule, limitée au dossier du projet).
+- **Code proposé en diff** : Appliquer ou Refuser ; ⌘Z annule.
+- **« Corriger avec l'IA »** sur une erreur, avec une explication adaptée à votre niveau.
+- **Clic droit dans l'éditeur** : expliquer, corriger, améliorer, commenter, écrire des tests.
+- **Autocomplétion inline** : une suggestion grise apparaît en fin de ligne ; **Tab** l'accepte, **Échap** l'ignore.
+- **Réglages > IA** : chaque fonction peut être désactivée.
+
 ### Reste de l'interface
 - Éditeur provisoire : numéros de ligne, coloration légère (Python, HTML), indentation automatique, retour à la ligne optionnel.
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
 - Réglages en 10 sections, interface en **français et en anglais**.
 - **Moniteur de ressources** : CPU, mémoire, GPU, moteur neuronal, thermique, énergie, détail par processus (app, Python, terminal) ; mesures hors du fil principal, rythme ralenti en Économie d'énergie ; widget dans la barre d'outils.
-- État d'**Apple Intelligence** détecté sur le Mac (la conversation IA est en cours de construction).
 
 ## Feuille de route
 
@@ -84,7 +92,8 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 | 3 | Python embarqué, bac à sable système, réserve de processus chauds, valeurs inline | ✅ |
 | 4 | Moniteur de ressources (CPU, mémoire, GPU, moteur neuronal, thermique, énergie, par processus) | ✅ |
 | 5 | Aperçu des frameworks web : serveur de dev ✅, Flask/Streamlit ✅ ; pygame, tkinter/PyQt, SwiftUI ⬜ | 🟡 |
-| 6–9 | IA locale : Apple Intelligence, MLX, llama.cpp, diff, débogage, autocomplétion | ⏳ |
+| 6 | IA Apple Intelligence : chat, diff Appliquer/Refuser, débogage, clic droit, autocomplétion, réglages | ✅ |
+| 7–9 | Modèles locaux (MLX, llama.cpp), musique | ⏳ |
 | 10–19 | LSP, Git, débogueur, musique, leçons, autres langages, notebooks | ⏳ |
 
 **Limites actuelles, en toute transparence :**
