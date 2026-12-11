@@ -84,10 +84,18 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
 
+        // Modèles locaux : catalogue, dossier des modèles, compatibilité, téléchargement.
+        .target(
+            name: "LocalModels",
+            dependencies: ["Core"],
+            path: "Modules/LocalModels",
+            swiftSettings: swiftSettings
+        ),
+
         // Fenêtre principale, panneaux, barre d'outils, menus, fenêtre de réglages.
         .target(
             name: "Workbench",
-            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor"],
+            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels"],
             path: "Modules/Workbench",
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
@@ -106,6 +114,7 @@ let package = Package(
         .testTarget(name: "AIEngineTests", dependencies: ["AIEngine", "Core"], path: "Tests/AIEngineTests"),
         .testTarget(name: "CoreTests", dependencies: ["Core"], path: "Tests/CoreTests"),
         .testTarget(name: "SystemMonitorTests", dependencies: ["SystemMonitor", "Core"], path: "Tests/SystemMonitorTests"),
+        .testTarget(name: "LocalModelsTests", dependencies: ["LocalModels"], path: "Tests/LocalModelsTests"),
         .testTarget(
             name: "SettingsStoreTests",
             dependencies: ["SettingsStore", "Core"],

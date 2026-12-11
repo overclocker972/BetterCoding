@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 5 — Apple Intelligence (chat, écriture de code en diff, débogage, leçons, clic droit)
-**Sous-tâche en cours :** Livraison de l'étape 5 (app SATA + GitHub), puis étape 6 — modèles locaux
-**Dernier fichier modifié :** Modules/Workbench/GhostText.swift (5g)
+**Sous-tâche en cours :** étape 6 — modèles locaux (6b, téléchargement Hugging Face)
+**Dernier fichier modifié :** Tests/LocalModelsTests/LocalModelsTests.swift (6a)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -73,6 +73,18 @@
 - [x] 5e. Actions au clic droit dans l'éditeur : expliquer, corriger, améliorer, commenter, écrire des tests
 - [x] 5f. Réglages > IA : chaque fonction désactivable
 - [x] 5g. Autocomplétion inline (texte fantôme, Tab pour accepter, Échap pour ignorer ; 600 ms après la frappe, fin de ligne seulement) ; 6 tests
+- [x] Livraison : app sur le disque SATA + push GitHub (11/12/2026)
+
+## Étape 6 — sous-tâches
+
+Machine de test : M1, 8 Go de RAM. Xcode est installé mais sa licence n'est pas acceptée : pas de compilateur Metal (`xcrun metal`), ce qui bloque MLX Swift (ses shaders Metal se compilent avec Xcode). llama.cpp passe par son XCFramework officiel (Metal déjà compilé).
+
+- [x] 6a. Module `LocalModels` : catalogue de modèles conseillés (GGUF, plusieurs quantizations), dossier des modèles, import d'un fichier local, suppression, taille disque, RAM estimée, compatibilité avec la machine ; tests
+- [ ] 6b. Téléchargement depuis Hugging Face avec progression, annulation et reprise ; tests (serveur local)
+- [ ] 6c. llama.cpp embarqué (XCFramework officiel, binaryTarget) + `LlamaProvider` (flux, modèle de chat, arrêt)
+- [ ] 6d. Gestionnaire de modèles dans Réglages > IA (télécharger, importer, supprimer, RAM, alerte si RAM insuffisante)
+- [ ] 6e. Paramètres : température, contexte, prompt système ; modèle différent par usage (chat / autocomplétion / débogage / leçons)
+- [ ] 6f. MLX Swift (dès que le compilateur Metal est disponible)
 - [ ] Livraison : app sur le disque SATA + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)
