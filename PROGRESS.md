@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 2 — éditeur complet et explorateur de projets
-**Sous-tâche en cours :** 2d — multi-curseurs
-**Dernier fichier modifié :** Modules/Workbench/WorkbenchCommands.swift
+**Sous-tâche en cours :** 2e — minimap
+**Dernier fichier modifié :** Modules/Workbench/MultiCursor.swift
 
 ## Tableau des étapes
 
@@ -39,7 +39,7 @@
 - [x] 2a. Explorateur de projets : ouvrir un dossier (⇧⌘O) ou des fichiers (⌘O), arborescence, créer/renommer/corbeille, onglets (fermer ⌥⌘W), enregistrement auto (0,8 s) + ⌘S, projets récents, 5 tests
 - [x] 2b. Coloration syntaxique complète : analyseur maison incrémental dans Core (Modules/Core/Syntax) — Python, HTML (+ script/style), CSS, JavaScript, TypeScript, JSON, Swift, C, C++, Java/Kotlin, Rust, Go, shell, Markdown ; chaînes et commentaires multi-lignes ; seules les lignes touchées sont réanalysées ; 14 tests (dont modifications aléatoires comparées à une analyse complète). Tree-sitter abandonné : téléchargement trop lent et un gros paquet par langage.
 - [x] 2c. Repli de code : zones calculées par l'indentation (accolades et Python), chevrons dans la marge (▸ replié, ▾ au survol), pastille « ⋯ » cliquable, menu Édition > Repli de code (⌥⌘← / ⌥⌘→, ⌥⇧⌘← / ⌥⇧⌘→) ; le texte replié se déplie tout seul si on le modifie, le sélectionne en partie ou y va par recherche ; 5 tests
-- [ ] 2d. Multi-curseurs (⌥-clic, ⌘D sélection suivante)
+- [x] 2d. Multi-curseurs (⌥-clic, ⌘D occurrence suivante, ⇧⌘L toutes, ⌥⌘↑/↓ curseur au-dessus/en dessous, copier/coller par curseur)
 - [ ] 2e. Minimap
 - [ ] Livraison : app sur le disque SATA + push GitHub
 

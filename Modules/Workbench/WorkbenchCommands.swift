@@ -39,6 +39,13 @@ public struct WorkbenchCommands: Commands {
                 foldButton("menu.fold.foldAll", #selector(CodeNSTextView.foldAll(_:)), .leftArrow, [.command, .option, .shift])
                 foldButton("menu.fold.unfoldAll", #selector(CodeNSTextView.unfoldAll(_:)), .rightArrow, [.command, .option, .shift])
             } label: { Text(l: "menu.fold") }
+            Menu {
+                foldButton("menu.cursors.nextOccurrence", #selector(CodeNSTextView.selectNextOccurrence(_:)), "d", [.command])
+                foldButton("menu.cursors.allOccurrences", #selector(CodeNSTextView.selectAllOccurrences(_:)), "l", [.command, .shift])
+                Divider()
+                foldButton("menu.cursors.addAbove", #selector(CodeNSTextView.addCaretAbove(_:)), .upArrow, [.command, .option])
+                foldButton("menu.cursors.addBelow", #selector(CodeNSTextView.addCaretBelow(_:)), .downArrow, [.command, .option])
+            } label: { Text(l: "menu.cursors") }
         }
 
         CommandGroup(before: .sidebar) {

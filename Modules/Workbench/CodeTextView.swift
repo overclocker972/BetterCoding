@@ -170,7 +170,7 @@ struct CodeTextView: NSViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
-            guard let textView, !isApplying else { return }
+            guard let textView, !isApplying, !textView.isManagingCarets else { return }
             let line = ruler?.lineNumber(at: textView.selectedRange().location) ?? 1
             ruler?.currentLine = line
             parent.onCursorLine(line, isEditing)
@@ -179,15 +179,23 @@ struct CodeTextView: NSViewRepresentable {
 }
 
 /// NSTextView avec indentation adaptée au code (4 espaces, reprise de l'indentation)
-/// et repli de code (voir CodeFolding.swift).
+/// repli de code (voir CodeFolding.swift) et multi-curseurs (voir MultiCursor.swift).
 final class CodeNSTextView: NSTextView {
     let foldingDelegate = FoldingLayoutDelegate()
     var foldRegionCache: [FoldRegion]?
     var foldRegionsByLine: [Int: FoldRegion] = [:]
 
+    /// Curseurs multiples (vide = un seul curseur, la sélection de la vue).
+    var carets: [Caret] = []
+    var primaryCaret = 0
+    /// Vrai pendant que nous posons nous-mêmes la sélection (les curseurs restent).
+    var isManagingCarets = false
+    var isMultiEditing = false
+
     override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
         guard super.shouldChangeText(in: affectedCharRange, replacementString: replacementString) else { return false }
         unfoldRuns(affectedBy: affectedCharRange)
+        shiftCarets(for: affectedCharRange, replacement: replacementString)
         return true
     }
 
@@ -198,14 +206,20 @@ final class CodeNSTextView: NSTextView {
     }
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        if !isManagingCarets, !carets.isEmpty {
+            carets = []
+            setNeedsDisplay(visibleRect)
+        }
         let adjusted = textStorage == nil ? ranges : adjustedForFolds(ranges, previous: selectedRange())
         super.setSelectedRanges(adjusted, affinity: affinity, stillSelecting: stillSelecting)
         if !stillSelecting, textStorage != nil { unfoldPartiallySelectedRuns() }
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        drawExtraSelections(in: dirtyRect)
         super.draw(dirtyRect)
         drawFoldPills(in: dirtyRect)
+        drawExtraCarets(in: dirtyRect)
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -214,7 +228,55 @@ final class CodeNSTextView: NSTextView {
             unfold(run: pill.run)
             return
         }
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if modifiers == .option, event.clickCount == 1 {
+            window?.makeFirstResponder(self)
+            toggleCaret(at: characterIndexForInsertion(at: point))
+            return
+        }
         super.mouseDown(with: event)
+    }
+
+    override func doCommand(by selector: Selector) {
+        if hasMultipleCarets, !isManagingCarets, handleMultiCaretCommand(selector) { return }
+        super.doCommand(by: selector)
+    }
+
+    override func insertText(_ string: Any, replacementRange: NSRange) {
+        guard hasMultipleCarets, !isManagingCarets else {
+            super.insertText(string, replacementRange: replacementRange)
+            return
+        }
+        let text = (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
+        var primaryRange: NSRange?
+        if replacementRange.location != NSNotFound {
+            primaryRange = replacementRange
+        } else if hasMarkedText() {
+            primaryRange = markedRange()
+        }
+        managingCarets { unmarkText() }
+        insertAtCarets(text, primaryRange: primaryRange)
+    }
+
+    override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        guard hasMultipleCarets, !isManagingCarets else {
+            super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+            return
+        }
+        managingCarets { super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange) }
+        if primaryCaret < carets.count { carets[primaryCaret] = Caret(range: self.selectedRange()) }
+    }
+
+    override func copy(_ sender: Any?) {
+        if !copyCarets() { super.copy(sender) }
+    }
+
+    override func cut(_ sender: Any?) {
+        if !cutCarets() { super.cut(sender) }
+    }
+
+    override func paste(_ sender: Any?) {
+        if !pasteCarets() { super.paste(sender) }
     }
 
     override func insertTab(_ sender: Any?) {
@@ -222,16 +284,11 @@ final class CodeNSTextView: NSTextView {
     }
 
     override func insertNewline(_ sender: Any?) {
-        let text = string as NSString
-        let location = selectedRange().location
-        let lineRange = text.lineRange(for: NSRange(location: location, length: 0))
-        let before = text.substring(with: NSRange(location: lineRange.location, length: location - lineRange.location))
-        var indent = String(before.prefix { $0 == " " || $0 == "\t" })
-        let trimmed = before.trimmingCharacters(in: .whitespaces)
-        if trimmed.hasSuffix(":") || trimmed.hasSuffix("{") || trimmed.hasSuffix("(") || trimmed.hasSuffix("[") {
-            indent += "    "
+        if hasMultipleCarets, !isManagingCarets {
+            insertNewlineAtCarets()
+            return
         }
-        insertText("\n" + indent, replacementRange: selectedRange())
+        insertText(newlineText(at: selectedRange().location), replacementRange: selectedRange())
     }
 }
 

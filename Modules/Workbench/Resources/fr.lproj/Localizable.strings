@@ -240,3 +240,8 @@
 "menu.fold.unfold" = "Déplier";
 "menu.fold.foldAll" = "Tout replier";
 "menu.fold.unfoldAll" = "Tout déplier";
+"menu.cursors" = "Curseurs multiples";
+"menu.cursors.nextOccurrence" = "Sélectionner l’occurrence suivante";
+"menu.cursors.allOccurrences" = "Sélectionner toutes les occurrences";
+"menu.cursors.addAbove" = "Ajouter un curseur au-dessus";
+"menu.cursors.addBelow" = "Ajouter un curseur en dessous";

@@ -240,3 +240,8 @@
 "menu.fold.unfold" = "Unfold";
 "menu.fold.foldAll" = "Fold All";
 "menu.fold.unfoldAll" = "Unfold All";
+"menu.cursors" = "Multiple Cursors";
+"menu.cursors.nextOccurrence" = "Select Next Occurrence";
+"menu.cursors.allOccurrences" = "Select All Occurrences";
+"menu.cursors.addAbove" = "Add Cursor Above";
+"menu.cursors.addBelow" = "Add Cursor Below";
