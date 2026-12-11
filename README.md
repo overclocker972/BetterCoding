@@ -48,6 +48,8 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Console de l'aperçu** : `console.log` et erreurs JS, avec un badge sur l'aperçu.
 - **Inspecteur web** de Safari : clic droit, puis « Inspecter l'élément ».
 - **Code en erreur** : le **dernier rendu valide** reste affiché sous un voile, avec un badge d'erreur cliquable qui mène à la ligne.
+- **Serveur de dev local** : bouton dans l'aperçu pour servir le dossier du projet (127.0.0.1, ports 8000–8099) — utile quand le HTML charge d'autres fichiers.
+- **Apps web Python** : un script Flask, FastAPI ou **Streamlit** est lancé à part et sa page s'affiche dans l'aperçu ; arrêté à la fermeture.
 - **Désactivable** : réglage « Aperçu en direct », bouton de la barre d'outils (⌥⌘P) et mode **aperçu manuel** (mise à jour avec ⌘R).
 
 ### Exécution
@@ -68,7 +70,8 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - Éditeur provisoire : numéros de ligne, coloration légère (Python, HTML), indentation automatique, retour à la ligne optionnel.
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
 - Réglages en 10 sections, interface en **français et en anglais**.
-- État d'**Apple Intelligence** détecté sur le Mac (la conversation IA arrive plus tard).
+- **Moniteur de ressources** : CPU, mémoire, GPU, moteur neuronal, thermique, énergie, détail par processus (app, Python, terminal) ; mesures hors du fil principal, rythme ralenti en Économie d'énergie ; widget dans la barre d'outils.
+- État d'**Apple Intelligence** détecté sur le Mac (la conversation IA est en cours de construction).
 
 ## Feuille de route
 
@@ -80,7 +83,7 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 | 2 | Éditeur complet (coloration maison incrémentale, minimap, multi-curseurs, repli), explorateur de projets | ✅ |
 | 3 | Python embarqué, bac à sable système, réserve de processus chauds, valeurs inline | ✅ |
 | 4 | Moniteur de ressources (CPU, mémoire, GPU, moteur neuronal, thermique, énergie, par processus) | ✅ |
-| 5 | Aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI | 🟡 | Serveur de dev embarqué (bouton dans l'aperçu) ✅ ; autres frameworks ⬜ |
+| 5 | Aperçu des frameworks web : serveur de dev ✅, Flask/Streamlit ✅ ; pygame, tkinter/PyQt, SwiftUI ⬜ | 🟡 |
 | 6–9 | IA locale : Apple Intelligence, MLX, llama.cpp, diff, débogage, autocomplétion | ⏳ |
 | 10–19 | LSP, Git, débogueur, musique, leçons, autres langages, notebooks | ⏳ |
 
