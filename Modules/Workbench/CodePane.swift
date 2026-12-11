@@ -5,6 +5,7 @@ import Core
 import DesignSystem
 import SettingsStore
 import LivePreview
+import AIEngine
 
 /// Volet « code » : onglets des documents et éditeur. Fond opaque, jamais animé.
 struct CodePane: View {
@@ -16,6 +17,7 @@ struct CodePane: View {
     @Environment(PreviewSession.self) private var preview
     @Environment(LayoutStore.self) private var layout
     @Environment(LiveCoordinator.self) private var live
+    @Environment(AIChatModel.self) private var chat
 
     var body: some View {
         VStack(spacing: 0) {
@@ -82,7 +84,10 @@ struct CodePane: View {
                         workspace.cursorLine = line
                         // Code → aperçu : surligne l'élément quand on se déplace (pas pendant la frappe).
                         if !causedByEdit, layout.layout.showPreview { preview.highlight(line: line) }
-                    }
+                    },
+                    onAIAction: chat.isAvailable ? { task, lines in
+                        chat.requestEditorAction(task, lines: lines, workspace: workspace, settings: settings)
+                    } : nil
                 )
             } else {
                 ContentUnavailableView {

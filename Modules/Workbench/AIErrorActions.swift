@@ -18,6 +18,29 @@ extension AIChatModel {
                 promptKey: "ai.lesson.error.prompt", displayKey: "ai.lesson.error.display")
     }
 
+    /// Action du menu clic droit de l'éditeur, sur la sélection (`lines`) ou tout le fichier.
+    func requestEditorAction(_ task: AITask, lines: ClosedRange<Int>?, workspace: WorkspaceSession, settings: AppSettings) {
+        guard !isGenerating, isAvailable, let keys = Self.editorActionKeys(task, hasSelection: lines != nil) else { return }
+        syncContext(workspace: workspace, settings: settings)
+        selectedLines = lines
+        Task { await ask(task, question: L(dynamic: keys.prompt), display: L(dynamic: keys.display)) }
+    }
+
+    /// Clés de traduction (consigne, texte affiché) d'une action du menu.
+    static func editorActionKeys(_ task: AITask, hasSelection: Bool) -> (prompt: String, display: String)? {
+        let name: String
+        switch task {
+        case .explain: name = "explain"
+        case .fixError: name = "fix"
+        case .improve: name = "improve"
+        case .comment: name = "comment"
+        case .writeTests: name = "tests"
+        default: return nil
+        }
+        let scope = hasSelection ? "selection" : "file"
+        return ("ai.menu.\(name).prompt.\(scope)", "ai.menu.\(name).display.\(scope)")
+    }
+
     private func request(_ task: AITask, error: String, workspace: WorkspaceSession, settings: AppSettings,
                          promptKey: String, displayKey: String) {
         guard !isGenerating, isAvailable else { return }

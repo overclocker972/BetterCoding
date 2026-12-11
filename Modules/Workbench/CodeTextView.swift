@@ -3,6 +3,7 @@ import AppKit
 import Execution
 import Core
 import LivePreview
+import AIEngine
 
 /// Éditeur de code (NSTextView) : numéros de ligne, coloration syntaxique
 /// incrémentale (analyseur maison de Core, une quinzaine de langages),
@@ -23,6 +24,8 @@ struct CodeTextView: NSViewRepresentable {
     let onTextChange: (String) -> Void
     /// (ligne, causé par une frappe)
     let onCursorLine: (Int, Bool) -> Void
+    /// Menu clic droit « IA » : tâche demandée et lignes sélectionnées (nil = tout le fichier).
+    var onAIAction: ((AITask, ClosedRange<Int>?) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -209,6 +212,50 @@ struct CodeTextView: NSViewRepresentable {
             let line = ruler?.lineNumber(at: textView.selectedRange().location) ?? 1
             ruler?.currentLine = line
             parent.onCursorLine(line, isEditing)
+        }
+
+        // MARK: Menu clic droit « IA »
+
+        /// Actions IA proposées en tête du menu contextuel, dans cet ordre.
+        static let aiMenuTasks: [(task: AITask, key: String, symbol: String)] = [
+            (.explain, "ai.menu.explain", "questionmark.bubble"),
+            (.fixError, "ai.menu.fix", "wrench.and.screwdriver"),
+            (.improve, "ai.menu.improve", "wand.and.stars"),
+            (.comment, "ai.menu.comment", "text.bubble"),
+            (.writeTests, "ai.menu.tests", "checkmark.seal"),
+        ]
+
+        func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+            guard parent.onAIAction != nil else { return menu }
+            let submenu = NSMenu(title: L("ai.menu.title"))
+            for entry in Self.aiMenuTasks {
+                let item = NSMenuItem(title: L(dynamic: entry.key), action: #selector(runAIAction(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = entry.task.rawValue
+                item.image = NSImage(systemSymbolName: entry.symbol, accessibilityDescription: nil)
+                submenu.addItem(item)
+            }
+            let root = NSMenuItem(title: L("ai.menu.title"), action: nil, keyEquivalent: "")
+            root.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
+            root.submenu = submenu
+            menu.insertItem(root, at: 0)
+            menu.insertItem(.separator(), at: 1)
+            return menu
+        }
+
+        @objc private func runAIAction(_ sender: NSMenuItem) {
+            guard let raw = sender.representedObject as? String, let task = AITask(rawValue: raw) else { return }
+            parent.onAIAction?(task, selectedLines())
+        }
+
+        /// Lignes couvertes par la sélection (nil si rien n'est sélectionné).
+        func selectedLines() -> ClosedRange<Int>? {
+            guard let textView, let ruler else { return nil }
+            let range = textView.selectedRange()
+            guard range.length > 0 else { return nil }
+            let first = ruler.lineNumber(at: range.location)
+            let last = ruler.lineNumber(at: max(range.location, NSMaxRange(range) - 1))
+            return first...max(first, last)
         }
     }
 }

@@ -169,6 +169,7 @@ extension AIChatModel {
         codeFileName = document?.name ?? ""
         codeDocumentID = document?.id
         errorOutput = nil
+        selectedLines = nil
         codeContext = document?.text ?? ""
         let language = SyntaxLanguage(fileName: codeFileName)
         codeLanguage = language == .plain ? "" : language.rawValue
