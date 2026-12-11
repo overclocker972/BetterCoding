@@ -249,3 +249,37 @@
 "menu.cursors.allOccurrences" = "Sélectionner toutes les occurrences";
 "menu.cursors.addAbove" = "Ajouter un curseur au-dessus";
 "menu.cursors.addBelow" = "Ajouter un curseur en dessous";
+
+/* Moniteur de ressources */
+"monitor.title" = "Moniteur de ressources";
+"monitor.help" = "CPU, mémoire et énergie de BetterCoding et de ton code";
+"monitor.cpu" = "CPU";
+"monitor.ram" = "Mémoire";
+"monitor.gpu" = "GPU";
+"monitor.ane" = "Moteur neuronal";
+"monitor.ane.active" = "Actif";
+"monitor.ane.inactive" = "Inactif";
+"monitor.ane.unknown" = "–";
+"monitor.thermal" = "Thermique";
+"monitor.thermal.nominal" = "Normal";
+"monitor.thermal.fair" = "Tiède";
+"monitor.thermal.serious" = "Chaud";
+"monitor.thermal.critical" = "Critique";
+"monitor.pressure" = "Pression";
+"monitor.pressure.normal" = "Normale";
+"monitor.pressure.warning" = "Avertissement";
+"monitor.pressure.critical" = "Critique";
+"monitor.app" = "Application";
+"monitor.code" = "Code";
+"monitor.byProcess" = "Par processus";
+"monitor.tokens" = "Jetons IA";
+"monitor.tokens.unit" = "jet/s";
+"monitor.paused" = "Mesures en pause (moniteur désactivé ou app en arrière-plan).";
+"monitor.waiting" = "Première mesure…";
+"settings.monitor.enabled" = "Activer le moniteur de ressources";
+"settings.monitor.enabled.help" = "Mesure le CPU, la mémoire, le GPU, le moteur neuronal et l'énergie de BetterCoding et de ton code.";
+"settings.monitor.interval" = "Intervalle entre deux mesures";
+"settings.monitor.interval.value %lld" = "%lld s";
+"settings.monitor.showInToolbar" = "Afficher dans la barre d'outils";
+"settings.monitor.showInToolbar.help" = "Indicateurs CPU et mémoire en haut à droite de la fenêtre.";
+"settings.monitor.privacy" = "Toutes les mesures sont locales : aucune donnée n'est envoyée.";

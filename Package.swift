@@ -68,6 +68,14 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
 
+        // Mesures système : processeur, mémoire, GPU, énergie, thermique (moniteur).
+        .target(
+            name: "SystemMonitor",
+            dependencies: ["Core"],
+            path: "Modules/SystemMonitor",
+            swiftSettings: swiftSettings
+        ),
+
         // Terminal intégré (SwiftTerm).
         .target(
             name: "TerminalKit",
@@ -79,7 +87,7 @@ let package = Package(
         // Fenêtre principale, panneaux, barre d'outils, menus, fenêtre de réglages.
         .target(
             name: "Workbench",
-            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit"],
+            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor"],
             path: "Modules/Workbench",
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
@@ -96,6 +104,7 @@ let package = Package(
         .testTarget(name: "ExecutionTests", dependencies: ["Execution"], path: "Tests/ExecutionTests"),
         .testTarget(name: "LivePreviewTests", dependencies: ["LivePreview", "Execution"], path: "Tests/LivePreviewTests"),
         .testTarget(name: "CoreTests", dependencies: ["Core"], path: "Tests/CoreTests"),
+        .testTarget(name: "SystemMonitorTests", dependencies: ["SystemMonitor", "Core"], path: "Tests/SystemMonitorTests"),
         .testTarget(
             name: "SettingsStoreTests",
             dependencies: ["SettingsStore", "Core"],

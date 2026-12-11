@@ -249,3 +249,37 @@
 "menu.cursors.allOccurrences" = "Select All Occurrences";
 "menu.cursors.addAbove" = "Add Cursor Above";
 "menu.cursors.addBelow" = "Add Cursor Below";
+
+/* Resource monitor */
+"monitor.title" = "Resource Monitor";
+"monitor.help" = "CPU, memory and energy for BetterCoding and your code";
+"monitor.cpu" = "CPU";
+"monitor.ram" = "Memory";
+"monitor.gpu" = "GPU";
+"monitor.ane" = "Neural Engine";
+"monitor.ane.active" = "Active";
+"monitor.ane.inactive" = "Inactive";
+"monitor.ane.unknown" = "–";
+"monitor.thermal" = "Thermal";
+"monitor.thermal.nominal" = "Nominal";
+"monitor.thermal.fair" = "Fair";
+"monitor.thermal.serious" = "Hot";
+"monitor.thermal.critical" = "Critical";
+"monitor.pressure" = "Pressure";
+"monitor.pressure.normal" = "Normal";
+"monitor.pressure.warning" = "Warning";
+"monitor.pressure.critical" = "Critical";
+"monitor.app" = "App";
+"monitor.code" = "Code";
+"monitor.byProcess" = "By process";
+"monitor.tokens" = "AI tokens";
+"monitor.tokens.unit" = "tok/s";
+"monitor.paused" = "Measurements paused (monitor off or app in background).";
+"monitor.waiting" = "First measurement…";
+"settings.monitor.enabled" = "Enable resource monitor";
+"settings.monitor.enabled.help" = "Measures CPU, memory, GPU, neural engine and energy for BetterCoding and your code.";
+"settings.monitor.interval" = "Interval between measurements";
+"settings.monitor.interval.value %lld" = "%lld s";
+"settings.monitor.showInToolbar" = "Show in toolbar";
+"settings.monitor.showInToolbar.help" = "CPU and memory indicators in the top-right of the window.";
+"settings.monitor.privacy" = "All measurements stay local: no data is sent.";

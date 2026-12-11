@@ -14,6 +14,8 @@ public enum LayoutLimits {
     public static let liveDebounceMilliseconds: ClosedRange<Int> = 50...2000
     /// Temps maximal d'une exécution en mode Live (secondes).
     public static let liveTimeoutSeconds: ClosedRange<Int> = 1...60
+    /// Intervalle entre deux mesures du moniteur de ressources (secondes).
+    public static let monitorIntervalSeconds: ClosedRange<Int> = 1...10
 
     /// En dessous de cette largeur de fenêtre, le panneau IA passe en superposition.
     public static let aiInlineMinimumWindowWidth: Double = 1500

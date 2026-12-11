@@ -33,17 +33,3 @@ struct RunControls: View {
     }
 }
 
-/// Emplacement du moniteur de ressources (indicateurs réels à l'étape 14).
-struct MonitorWidgetPlaceholder: View {
-    var body: some View {
-        HStack(spacing: 10) {
-            Label { Text(verbatim: "CPU –") } icon: { Image(systemName: "cpu") }
-            Label { Text(verbatim: "RAM –") } icon: { Image(systemName: "memorychip") }
-        }
-        .labelStyle(.titleAndIcon)
-        .font(.caption.monospacedDigit())
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 6)
-        .help(L("monitor.placeholder"))
-    }
-}

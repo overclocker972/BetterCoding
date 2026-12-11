@@ -79,7 +79,7 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 | 1 | Fonds d'écran (image, vidéo, galerie), voile réglable, mode économie, onboarding | ✅ |
 | 2 | Éditeur complet (coloration maison incrémentale, minimap, multi-curseurs, repli), explorateur de projets | ✅ |
 | 3 | Python embarqué, bac à sable système, réserve de processus chauds, valeurs inline | ✅ |
-| 4 | Moniteur de ressources | ⏳ |
+| 4 | Moniteur de ressources (CPU, mémoire, GPU, moteur neuronal, thermique, énergie, par processus) | ✅ |
 | 5 | Aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI | ⏳ |
 | 6–9 | IA locale : Apple Intelligence, MLX, llama.cpp, diff, débogage, autocomplétion | ⏳ |
 | 10–19 | LSP, Git, débogueur, musique, leçons, autres langages, notebooks | ⏳ |

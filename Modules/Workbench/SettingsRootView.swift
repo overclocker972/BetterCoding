@@ -141,7 +141,10 @@ public struct SettingsRootView: View {
                 layoutStore.layout = WorkspaceLayout()
             } label: { Text(l: "settings.reset") }
 
-        case .ai, .monitor, .music, .shortcuts:
+        case .monitor:
+            MonitorSettingsView()
+
+        case .ai, .music, .shortcuts:
             Text(l: "settings.comingSoon").foregroundStyle(.secondary)
         }
     }

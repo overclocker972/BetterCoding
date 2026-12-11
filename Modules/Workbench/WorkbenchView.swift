@@ -149,8 +149,10 @@ public struct WorkbenchView: View {
         ToolbarItem(placement: .principal) {
             RunControls()
         }
-        ToolbarItem(placement: .primaryAction) {
-            MonitorWidgetPlaceholder()
+        if settings.values.monitorShowInToolbar {
+            ToolbarItem(placement: .primaryAction) {
+                MonitorWidget()
+            }
         }
         ToolbarItem(placement: .primaryAction) {
             Button { layoutStore.layout.showPreview.toggle() } label: {

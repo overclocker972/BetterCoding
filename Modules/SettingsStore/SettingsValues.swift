@@ -78,6 +78,14 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var editorShowInlineValues = true
     public var editorFontSize: Double = 13
 
+    // Moniteur de ressources
+    /// Mesures du processeur, de la mémoire et de l'énergie activées.
+    public var monitorEnabled = true
+    /// Intervalle entre deux mesures, en secondes.
+    public var monitorIntervalSeconds = 1
+    /// Afficher les indicateurs CPU/RAM dans la barre d'outils.
+    public var monitorShowInToolbar = true
+
     public init() {}
 
     /// Copie dont toutes les valeurs numériques sont ramenées dans leurs bornes.
@@ -87,6 +95,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         copy.liveDebounceMilliseconds = liveDebounceMilliseconds.clamped(to: LayoutLimits.liveDebounceMilliseconds)
         copy.liveTimeoutSeconds = liveTimeoutSeconds.clamped(to: LayoutLimits.liveTimeoutSeconds)
         copy.editorFontSize = editorFontSize.clamped(to: 9...32)
+        copy.monitorIntervalSeconds = monitorIntervalSeconds.clamped(to: LayoutLimits.monitorIntervalSeconds)
         copy.veilOpacity = veilOpacity.clamped(to: AppearanceLimits.veilOpacity)
         copy.wallpaperBlur = wallpaperBlur.clamped(to: AppearanceLimits.wallpaperBlur)
         copy.recentWallpapers = Array(recentWallpapers.filter { !$0.isEmpty }.prefix(AppearanceLimits.recentWallpapers))
@@ -125,6 +134,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
         case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorFontSize
+        case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
     }
 
     public init(from decoder: any Decoder) throws {
@@ -161,5 +171,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         editorShowMinimap = value(.editorShowMinimap, defaults.editorShowMinimap)
         editorShowInlineValues = value(.editorShowInlineValues, defaults.editorShowInlineValues)
         editorFontSize = value(.editorFontSize, defaults.editorFontSize)
+        monitorEnabled = value(.monitorEnabled, defaults.monitorEnabled)
+        monitorIntervalSeconds = value(.monitorIntervalSeconds, defaults.monitorIntervalSeconds)
+        monitorShowInToolbar = value(.monitorShowInToolbar, defaults.monitorShowInToolbar)
     }
 }

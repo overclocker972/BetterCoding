@@ -3,6 +3,7 @@ public import SettingsStore
 public import LivePreview
 public import TerminalKit
 import DesignSystem
+import SystemMonitor
 import AppKit
 
 /// Racine de l'état de l'app : créée une fois, partagée par toutes les fenêtres.
@@ -14,6 +15,7 @@ public final class AppModel {
     public let preview: PreviewSession
     public let terminals: TerminalSessions
     let live: LiveCoordinator
+    let monitor: MonitorModel
 
     public init() {
         settings = AppSettings()
@@ -22,9 +24,12 @@ public final class AppModel {
         preview = PreviewSession()
         terminals = TerminalSessions()
         live = LiveCoordinator(settings: settings, workspace: workspace, preview: preview)
+        monitor = MonitorModel(settings: settings)
 
         // Aperçu → code : un clic sur un élément place le curseur sur sa ligne.
         preview.onSelectLine = { [workspace] line in workspace.reveal(line: line) }
+
+        monitor.start()
 
         // Rien ne se perd en quittant : les frappes pas encore enregistrées partent tout de suite.
         NotificationCenter.default.addObserver(
@@ -45,6 +50,7 @@ public extension View {
             .environment(model.preview)
             .environment(model.terminals)
             .environment(model.live)
+            .environment(model.monitor)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

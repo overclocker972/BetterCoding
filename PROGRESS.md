@@ -2,8 +2,8 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 3 — exécution Live de Python (Python embarqué, valeurs inline, bac à sable)
-**Sous-tâche en cours :** aucune — fond d'écran amélioré et livré ; prochaine : étape 4 (moniteur), en attente du feu vert
+**Étape actuelle :** 5 — aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI
+**Sous-tâche en cours :** aucune — étape 4 (moniteur de ressources) terminée et livrée
 **Dernier fichier modifié :** PROGRESS.md
 
 ## Tableau des étapes
@@ -13,7 +13,7 @@
 | 1. Squelette, layout, Liquid Glass, fonds | ✅ | Fenêtre, Liquid Glass, fonds image/vidéo, voile, économie, accueil, icône |
 | 2. Éditeur + Python embarqué | ✅ | Explorateur, coloration complète, repli, multi-curseurs, minimap · Python 3.13 embarqué (numpy, matplotlib) livré à l’étape 3a |
 | 3. Exécution Live | ✅ | Live, processus séparé, délai, mode sûr, ▶ ⌘R, valeurs inline, bac à sable système, processus chauds |
-| 4. Moniteur | ⬜ | |
+| 4. Moniteur | ✅ | Moteur Mach/IOKit + UI + réglages + 17 tests |
 | 5. Apple Intelligence | ⬜ | Détection de disponibilité seulement |
 | 6. Modèles locaux | ⬜ | |
 | 7. Musique | ⬜ | |
@@ -50,6 +50,15 @@
 - [x] 3b. Valeurs inline : la valeur des variables affichée en gris au bout de chaque ligne exécutée (`bc_inline.py` + `InlineValuesDrawing.swift`, ×N si la ligne a tourné plusieurs fois, atténuées quand le code a changé, réglage Éditeur)
 - [x] 3c. Bac à sable du système (`sandbox-exec`) en mode Live : pas de réseau, écriture seulement dans le dossier temporaire (`SystemSandbox.swift`, aussi pas de sous-processus ; testé avec une écriture via ctypes qui contourne Python)
 - [x] 3d. Réserve de processus chauds : un Python déjà prêt (numpy + matplotlib préchargés) attend le prochain lancement, un par mode (sûr / normal) ; reçoit le code par stdin, puis stdin est fermé ; relancé en arrière-plan après chaque exécution (`WarmPool.swift`, 4 tests)
+- [x] Livraison : app sur le disque SATA + push GitHub
+
+## Étape 4 — sous-tâches
+
+- [x] 4a. Moteur : `SystemProbe` (CPU ticks, RAM, pression, GPU `IOAccelerator`, ANE `H11ANEIn`, thermique, `proc_pid_rusage`, descendants), `ResourceSampler` (CPU/énergie par groupe), `MetricsSnapshot`, `MetricsHistory` (anneau), `TokenRateMeter` (débit IA) — 17 tests
+- [x] 4b. Intégration : module `SystemMonitor` dans `Package.swift`, cible de tests `SystemMonitorTests`
+- [x] 4c. Modèle d'observation `MonitorModel` (timer configurable, pause si moniteur coupé ou app en arrière-plan)
+- [x] 4d. Interface : widget CPU/RAM dans la barre d'outils + détail avec courbes (Canvas), tuiles GPU/ANE/thermique/pression, app vs code, jetons IA
+- [x] 4e. Réglages > Moniteur : activation, intervalle 1–10 s, affichage dans la barre ; localisation FR/EN
 - [x] Livraison : app sur le disque SATA + push GitHub
 
 ## Notes
