@@ -35,6 +35,14 @@
 "ai.rate %lld" = "%lld tokens/s";
 "ai.copy" = "Copy";
 "ai.copied" = "Copied";
+"ai.proposal.title" = "Proposed change";
+"ai.proposal.lines %lld %lld" = "lines %1$lld–%2$lld";
+"ai.proposal.noChange" = "No difference with the current code.";
+"ai.proposal.stale" = "The file changed since the request, so it can’t be applied safely. Ask the AI again.";
+"ai.apply" = "Apply";
+"ai.reject" = "Reject";
+"ai.applied" = "Change applied (⌘Z to undo)";
+"ai.rejected" = "Proposal rejected";
 "ai.suggest.explain" = "Explain this file";
 "ai.suggest.explain.prompt" = "Explain what this code does, step by step.";
 "ai.suggest.improve" = "How can I improve it?";

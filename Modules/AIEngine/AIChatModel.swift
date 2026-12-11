@@ -12,12 +12,49 @@ public final class AIChatModel {
 
     /// Ce qu'une réponse propose de modifier dans l'éditeur.
     public struct EditTarget: Equatable, Sendable {
+        /// Document de l'éditeur visé (onglet), s'il est connu.
+        public var documentID: UUID?
         public var fileName: String
         /// Texte du fichier au moment de la demande.
         public var originalText: String
         /// Lignes envoyées à l'IA ; `nil` = tout le fichier.
         public var lines: ClosedRange<Int>?
+
+        public init(documentID: UUID? = nil, fileName: String, originalText: String, lines: ClosedRange<Int>? = nil) {
+            self.documentID = documentID
+            self.fileName = fileName
+            self.originalText = originalText
+            self.lines = lines
+        }
+
+        /// Partie du fichier que la proposition remplace (pour le diff).
+        public var excerpt: String {
+            CodePatch.original(of: originalText, lines: lines)
+        }
+
+        /// Texte du fichier une fois `code` appliqué à `current` (le texte actuel de l'éditeur),
+        /// ou `nil` si le fichier a trop changé depuis la demande pour appliquer sans risque.
+        public func applying(_ code: String, to current: String) -> String? {
+            if current == originalText {
+                return CodePatch.apply(replacement: code, to: current, lines: lines)
+            }
+            // Fichier modifié entre-temps : on remplace l'extrait d'origine s'il est encore là, une seule fois.
+            guard lines != nil else { return nil }
+            let old = excerpt
+            guard !old.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  let range = current.range(of: old),
+                  current.range(of: old, range: range.upperBound..<current.endIndex) == nil
+            else { return nil }
+            var cleaned = code
+            while cleaned.hasSuffix("\n") { cleaned.removeLast() }
+            var result = current
+            result.replaceSubrange(range, with: cleaned)
+            return result
+        }
     }
+
+    /// Ce que l'utilisateur a fait d'une proposition de code.
+    public enum Resolution: Equatable, Sendable { case applied, rejected }
 
     public struct Message: Identifiable, Equatable, Sendable {
         public let id: UUID
@@ -31,6 +68,8 @@ public final class AIChatModel {
         public var isError: Bool
         /// Pour une réponse qui modifie le code : ce qu'elle remplace.
         public var editTarget: EditTarget?
+        /// Proposition traitée (le diff n'est plus affiché).
+        public var resolution: Resolution?
 
         public init(
             id: UUID = UUID(),
@@ -54,6 +93,13 @@ public final class AIChatModel {
         public var proposedCode: String? {
             CodeBlock.extract(from: text).first?.code
         }
+
+        /// Proposition encore en attente (cible et code), s'il y en a une.
+        public var pendingProposal: (target: EditTarget, code: String)? {
+            guard !isStreaming, !isError, resolution == nil,
+                  let target = editTarget, let code = proposedCode else { return nil }
+            return (target, code)
+        }
     }
 
     public private(set) var messages: [Message] = []
@@ -65,6 +111,8 @@ public final class AIChatModel {
     // Contexte de l'éditeur, mis à jour par l'interface.
     public var codeContext: String = ""
     public var codeFileName: String = ""
+    /// Onglet d'où vient `codeContext` (pour appliquer une proposition au bon document).
+    public var codeDocumentID: UUID?
     public var codeLanguage: String = ""
     public var cursorLine: Int?
     public var selectedLines: ClosedRange<Int>?
@@ -112,6 +160,7 @@ public final class AIChatModel {
         var target: EditTarget?
         if task.editsCode {
             target = EditTarget(
+                documentID: codeDocumentID,
                 fileName: codeFileName,
                 originalText: codeContext,
                 lines: plan.sentWholeFile ? nil : plan.codeLines
@@ -155,9 +204,14 @@ public final class AIChatModel {
     }
 
     /// Marque une proposition comme traitée (appliquée ou refusée).
-    public func dismissProposal(_ id: Message.ID) {
-        update(id) { $0.editTarget = nil }
+    public func resolveProposal(_ id: Message.ID, as resolution: Resolution) {
+        update(id) { message in
+            guard message.editTarget != nil else { return }
+            message.editTarget = nil
+            message.resolution = resolution
+        }
     }
+
 
     // MARK: - Interne
 

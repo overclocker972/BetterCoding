@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 5 — Apple Intelligence (chat, écriture de code en diff, débogage, leçons, clic droit)
-**Sous-tâche en cours :** 5c — écriture de code en diff (Appliquer / Refuser)
-**Dernier fichier modifié :** Modules/Workbench/AIPanel.swift (5b)
+**Sous-tâche en cours :** 5d — « Corriger avec l'IA » + leçons selon le niveau
+**Dernier fichier modifié :** Modules/Workbench/AIPanel.swift (5c)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -17,7 +17,7 @@
 | 2. Éditeur + Python embarqué | ✅ | Explorateur, coloration complète, repli, multi-curseurs, minimap · Python 3.13 embarqué (numpy, matplotlib) livré à l’étape 3a |
 | 3. Exécution Live | ✅ | Live, processus séparé, délai, mode sûr, ▶ ⌘R, valeurs inline, bac à sable système, processus chauds |
 | 4. Moniteur | ✅ | Moteur Mach/IOKit + UI + réglages + 19 tests ; mesures hors du fil principal |
-| 5. Apple Intelligence | 🟡 | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c → 5g en cours |
+| 5. Apple Intelligence | 🟡 | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d → 5g en cours |
 | 6. Modèles locaux | ⬜ | |
 | 7. Musique | ⬜ | |
 | 8. Fonctions IDE | 🟡 | Terminal ✅ · LSP, Git, débogueur, palette ⬜ |
@@ -68,7 +68,7 @@
 
 - [x] 5a. Couche IA : protocole `AIProvider`, fournisseur Apple Intelligence (FoundationModels, réponse en flux), construction du contexte avec budget (fenêtre de 4 096 jetons), outils limités au dossier du projet (`ProjectSandbox`, lecture seule), diff ligne à ligne (`CodeDiff`), `AIChatModel` réécrit ; 19 tests (`AIEngineTests`)
 - [x] 5b. Chat à droite : réponse en flux, blocs de code (copier), arrêt, effacer, jetons/s ; une seule conversation partagée (`AppModel.ai`)
-- [ ] 5c. Écriture de code en direct : proposition affichée en diff, Appliquer / Refuser
+- [x] 5c. Écriture de code en direct : proposition affichée en diff, Appliquer / Refuser (⌘Z annule ; extrait retrouvé si le fichier a changé ailleurs, sinon refus sûr)
 - [ ] 5d. Débogage (« Corriger avec l'IA » sur une erreur) + leçons adaptées au niveau choisi à l'accueil
 - [ ] 5e. Actions au clic droit dans l'éditeur : expliquer, corriger, améliorer, commenter, écrire des tests
 - [ ] 5f. Réglages > IA : chaque fonction désactivable

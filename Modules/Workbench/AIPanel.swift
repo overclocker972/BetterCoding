@@ -164,6 +164,7 @@ extension AIChatModel {
     func syncContext(workspace: WorkspaceSession, settings: AppSettings) {
         let document = workspace.selected
         codeFileName = document?.name ?? ""
+        codeDocumentID = document?.id
         codeContext = document?.text ?? ""
         let language = SyntaxLanguage(fileName: codeFileName)
         codeLanguage = language == .plain ? "" : language.rawValue
@@ -206,7 +207,14 @@ private struct MessageRow: View {
                     Text(l: "ai.thinking").foregroundStyle(.secondary)
                 }
             } else {
-                AssistantReply(text: message.text)
+                VStack(alignment: .leading, spacing: 10) {
+                    AssistantReply(text: message.text)
+                    if let proposal = message.pendingProposal {
+                        ProposalView(messageID: message.id, target: proposal.target, code: proposal.code)
+                    } else if let resolution = message.resolution {
+                        ResolutionLabel(resolution: resolution)
+                    }
+                }
             }
         case .system:
             Text(message.text)
@@ -241,6 +249,180 @@ private struct AssistantReply: View {
             markdown: text,
             options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         )) ?? AttributedString(text)
+    }
+}
+
+// MARK: - Proposition de code (diff)
+
+/// Diff de la modification proposée, avec Appliquer / Refuser.
+private struct ProposalView: View {
+    let messageID: AIChatModel.Message.ID
+    let target: AIChatModel.EditTarget
+    let code: String
+    @Environment(AIChatModel.self) private var chat
+    @Environment(WorkspaceSession.self) private var workspace
+    @ViewState private var diff: LineDiff?
+    @ViewState private var isStale = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "pencil.and.list.clipboard")
+                    .foregroundStyle(.secondary)
+                Text(target.fileName.isEmpty ? L("ai.proposal.title") : target.fileName)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if let lines = target.lines {
+                    Text(L("ai.proposal.lines \(lines.lowerBound) \(lines.upperBound)"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if let diff {
+                    Text("+\(diff.addedCount)").foregroundStyle(.green)
+                    Text("−\(diff.removedCount)").foregroundStyle(.red)
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.quaternary.opacity(0.5))
+
+            if let diff {
+                if diff.hasChanges {
+                    DiffLines(diff: diff)
+                } else {
+                    Text(l: "ai.proposal.noChange")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(10)
+                }
+            } else {
+                ProgressView().controlSize(.small).padding(10)
+            }
+
+            Divider()
+            VStack(alignment: .leading, spacing: 6) {
+                if isStale {
+                    Label(L("ai.proposal.stale"), systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Spacer()
+                    Button(L("ai.reject")) {
+                        chat.resolveProposal(messageID, as: .rejected)
+                    }
+                    Button(L("ai.apply"), action: apply)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isStale || diff?.hasChanges == false)
+                }
+                .controlSize(.small)
+            }
+            .padding(8)
+        }
+        .background(.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.separator))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .task(id: code) {
+            let old = target.excerpt
+            var new = code
+            while new.hasSuffix("\n") { new.removeLast() }
+            let computed = await Task.detached(priority: .userInitiated) {
+                LineDiff(old: old, new: new)
+            }.value
+            diff = computed
+        }
+    }
+
+    /// Document visé : l'onglet d'origine, sinon un onglet du même nom.
+    private var document: EditorDocument? {
+        if let id = target.documentID, let document = workspace.documents.first(where: { $0.id == id }) {
+            return document
+        }
+        return workspace.documents.first { $0.name == target.fileName }
+    }
+
+    private func apply() {
+        guard let document, let result = target.applying(code, to: document.text) else {
+            isStale = true
+            return
+        }
+        workspace.select(document.id)
+        workspace.updateText(result, for: document.id)
+        if let first = target.lines?.lowerBound {
+            workspace.reveal(line: first)
+        }
+        chat.resolveProposal(messageID, as: .applied)
+    }
+}
+
+/// Lignes d'un diff : numéros, fond vert (ajout) ou rouge (suppression).
+private struct DiffLines: View {
+    let diff: LineDiff
+
+    var body: some View {
+        ScrollView([.vertical, .horizontal]) {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(diff.lines.enumerated()), id: \.offset) { _, line in
+                    HStack(spacing: 0) {
+                        Text(line.oldNumber.map(String.init) ?? "")
+                            .frame(width: 30, alignment: .trailing)
+                        Text(line.newNumber.map(String.init) ?? "")
+                            .frame(width: 30, alignment: .trailing)
+                        Text(Self.marker(line.kind))
+                            .frame(width: 18)
+                            .foregroundStyle(Self.color(line.kind) ?? .secondary)
+                        Text(line.text.isEmpty ? " " : line.text)
+                            .foregroundStyle(line.kind == .same ? .secondary : .primary)
+                            .fixedSize()
+                            .padding(.trailing, 8)
+                    }
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Self.color(line.kind)?.opacity(0.14) ?? .clear)
+                }
+            }
+            .font(.system(size: 11, design: .monospaced))
+            .textSelection(.enabled)
+            .padding(.vertical, 4)
+        }
+        .frame(maxHeight: 280)
+    }
+
+    static func marker(_ kind: LineDiff.Kind) -> String {
+        switch kind {
+        case .same: " "
+        case .added: "+"
+        case .removed: "−"
+        }
+    }
+
+    static func color(_ kind: LineDiff.Kind) -> Color? {
+        switch kind {
+        case .same: nil
+        case .added: .green
+        case .removed: .red
+        }
+    }
+}
+
+private struct ResolutionLabel: View {
+    let resolution: AIChatModel.Resolution
+
+    var body: some View {
+        switch resolution {
+        case .applied:
+            Label(L("ai.applied"), systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .font(.caption)
+        case .rejected:
+            Label(L("ai.rejected"), systemImage: "xmark.circle")
+                .foregroundStyle(.secondary)
+                .font(.caption)
+        }
     }
 }
 

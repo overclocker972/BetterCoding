@@ -118,10 +118,9 @@ struct CodeTextView: NSViewRepresentable {
                 textView.invalidateFoldRegions()
                 ruler?.invalidateLineStarts()
             } else if textView.string != view.text {
-                // Modification externe (IA…) : on garde la sélection si possible.
-                let selection = textView.selectedRange()
-                textView.string = view.text
-                textView.setSelectedRange(NSRange(location: min(selection.location, (view.text as NSString).length), length: 0))
+                // Modification externe (IA…) : seule la partie changée est remplacée,
+                // comme une frappe, pour que ⌘Z l'annule.
+                replaceChangedRange(of: textView, with: view.text)
                 textView.invalidateFoldRegions()
                 ruler?.invalidateLineStarts()
             }
@@ -132,6 +131,31 @@ struct CodeTextView: NSViewRepresentable {
                 lastRevealID = request.id
                 reveal(line: request.line, in: textView)
             }
+        }
+
+        private func replaceChangedRange(of textView: NSTextView, with text: String) {
+            let old = textView.string as NSString
+            let new = text as NSString
+            var prefix = 0
+            let shortest = min(old.length, new.length)
+            while prefix < shortest, old.character(at: prefix) == new.character(at: prefix) { prefix += 1 }
+            var suffix = 0
+            while suffix < shortest - prefix,
+                  old.character(at: old.length - 1 - suffix) == new.character(at: new.length - 1 - suffix) { suffix += 1 }
+            // Ne pas couper une paire UTF-16 (émoji…) : les deux bords sont communs aux deux textes.
+            if prefix > 0, CFStringIsSurrogateHighCharacter(old.character(at: prefix - 1)) { prefix -= 1 }
+            if suffix > 0, CFStringIsSurrogateLowCharacter(old.character(at: old.length - suffix)) { suffix -= 1 }
+            let range = NSRange(location: prefix, length: old.length - prefix - suffix)
+            let replacement = new.substring(with: NSRange(location: prefix, length: new.length - prefix - suffix))
+            let selection = textView.selectedRange()
+            if textView.shouldChangeText(in: range, replacementString: replacement) {
+                textView.textStorage?.replaceCharacters(in: range, with: replacement)
+                textView.didChangeText()
+            } else {
+                textView.string = text
+            }
+            let length = (textView.string as NSString).length
+            textView.setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
         }
 
         private func configureWrapping(_ textView: NSTextView, wrap: Bool) {

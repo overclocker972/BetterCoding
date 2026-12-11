@@ -35,6 +35,14 @@
 "ai.rate %lld" = "%lld jetons/s";
 "ai.copy" = "Copier";
 "ai.copied" = "Copié";
+"ai.proposal.title" = "Modification proposée";
+"ai.proposal.lines %lld %lld" = "lignes %1$lld–%2$lld";
+"ai.proposal.noChange" = "Aucune différence avec le code actuel.";
+"ai.proposal.stale" = "Le fichier a changé depuis la demande : impossible d’appliquer sans risque. Redemande à l’IA.";
+"ai.apply" = "Appliquer";
+"ai.reject" = "Refuser";
+"ai.applied" = "Modification appliquée (⌘Z pour annuler)";
+"ai.rejected" = "Proposition refusée";
 "ai.suggest.explain" = "Expliquer ce fichier";
 "ai.suggest.explain.prompt" = "Explique ce que fait ce code, étape par étape.";
 "ai.suggest.improve" = "Comment l'améliorer ?";
