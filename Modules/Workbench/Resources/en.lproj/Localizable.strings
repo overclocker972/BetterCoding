@@ -167,3 +167,31 @@
 "energy.paused.lowPowerMode" = "Paused: Low Power Mode is on.";
 "energy.paused.thermalPressure" = "Paused: the Mac is running hot.";
 "energy.paused.batteryPower" = "Paused: the Mac is on battery.";
+
+/* Welcome (first launch) */
+"settings.onboarding" = "Welcome";
+"settings.onboarding.help" = "Opens the welcome screens again in the main window.";
+"settings.onboarding.show" = "Show Welcome Again";
+"onboarding.welcome.title" = "Welcome to BetterCoding";
+"onboarding.welcome.body" = "Write code and see the result live, as you type. A few quick questions to get you set up.";
+"onboarding.language.title" = "What would you like to start with?";
+"onboarding.language.body" = "You can use both at any time.";
+"onboarding.language.python" = "Calculations, text, small games in the terminal.";
+"onboarding.language.web" = "Web pages with a live preview.";
+"onboarding.level.title" = "How much coding have you done?";
+"onboarding.level.body" = "The AI will adapt its explanations to your level.";
+"onboarding.level.beginner" = "Beginner";
+"onboarding.level.beginner.help" = "I'm just getting started.";
+"onboarding.level.intermediate" = "Intermediate";
+"onboarding.level.intermediate.help" = "I've written a few programs.";
+"onboarding.level.advanced" = "Advanced";
+"onboarding.level.advanced.help" = "I code regularly.";
+"onboarding.wallpaper.title" = "Pick your wallpaper";
+"onboarding.wallpaper.body" = "You can use an image or a video in Settings > Appearance.";
+"onboarding.done.title" = "You're all set!";
+"onboarding.done.body" = "You can change these choices anytime in Settings (⌘,).";
+"onboarding.back" = "Back";
+"onboarding.next" = "Continue";
+"onboarding.skip" = "Skip";
+"onboarding.start" = "Get Started";
+"onboarding.progress %lld %lld" = "Step %1$lld of %2$lld";

@@ -94,6 +94,12 @@ public struct WorkbenchView: View {
         .onChange(of: settings.values.liveModeEnabled) { live.refresh() }
         .onChange(of: settings.values.livePreviewEnabled) { live.refresh() }
         .onChange(of: settings.values.previewUpdatesLive) { live.refresh() }
+        .sheet(isPresented: Binding(
+            get: { !settings.values.hasCompletedOnboarding },
+            set: { if !$0 { settings.values.hasCompletedOnboarding = true } }
+        )) {
+            OnboardingView()
+        }
         .alert(
             Text(l: "unsafe.title"),
             isPresented: Binding(get: { live.unsafeRunRequest != nil }, set: { if !$0 { live.unsafeRunRequest = nil } }),

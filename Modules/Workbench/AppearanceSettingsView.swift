@@ -189,8 +189,8 @@ enum WallpaperFile {
 
 // MARK: - Vignettes
 
-/// Une vignette de la galerie : aperçu 16:10, titre, contour quand elle est choisie.
-private struct WallpaperTile<Preview: View>: View {
+/// Une vignette de la galerie (réglages et accueil) : aperçu 16:10, titre, contour quand elle est choisie.
+struct WallpaperTile<Preview: View>: View {
     let title: Text
     let isSelected: Bool
     var badge: String?

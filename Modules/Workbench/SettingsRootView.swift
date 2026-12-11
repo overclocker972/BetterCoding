@@ -72,6 +72,14 @@ public struct SettingsRootView: View {
                 Text(verbatim: "English").tag(InterfaceLanguage.english)
             } label: { Text(l: "settings.language") }
             Text(l: "settings.language.restart").font(.caption).foregroundStyle(.secondary)
+            LabeledContent {
+                Button { settings.values.hasCompletedOnboarding = false } label: {
+                    Text(l: "settings.onboarding.show")
+                }
+            } label: {
+                Text(l: "settings.onboarding")
+                Text(l: "settings.onboarding.help")
+            }
 
         case .editor:
             Toggle(isOn: $settings.values.editorSoftWrap) { Text(l: "settings.softWrap") }
