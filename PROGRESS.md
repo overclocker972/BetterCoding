@@ -2,16 +2,16 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 2 — éditeur complet et explorateur de projets
-**Sous-tâche en cours :** aucune — étape 2 livrée, en attente du feu vert pour la suite
-**Dernier fichier modifié :** README.md
+**Étape actuelle :** 3 — exécution Live de Python (Python embarqué, valeurs inline, bac à sable)
+**Sous-tâche en cours :** 3b. Valeurs inline
+**Dernier fichier modifié :** Tests/ExecutionTests/PythonRunnerTests.swift
 
 ## Tableau des étapes
 
 | Étape | Statut | Détail |
 |---|---|---|
 | 1. Squelette, layout, Liquid Glass, fonds | ✅ | Fenêtre, Liquid Glass, fonds image/vidéo, voile, économie, accueil, icône |
-| 2. Éditeur + Python embarqué | 🟡 | Explorateur, coloration complète, repli, multi-curseurs, minimap ✅ · Python.framework ⬜ (prévu avec l'exécution) |
+| 2. Éditeur + Python embarqué | ✅ | Explorateur, coloration complète, repli, multi-curseurs, minimap · Python 3.13 embarqué (numpy, matplotlib) livré à l’étape 3a |
 | 3. Exécution Live | 🟡 | Live, processus séparé, délai, mode sûr, ▶ ⌘R ✅ · valeurs inline, bac à sable système ⬜ |
 | 4. Moniteur | ⬜ | |
 | 5. Apple Intelligence | ⬜ | Détection de disponibilité seulement |
@@ -42,6 +42,14 @@
 - [x] 2d. Multi-curseurs (⌥-clic, ⌘D occurrence suivante, ⇧⌘L toutes, ⌥⌘↑/↓ curseur au-dessus/en dessous, copier/coller par curseur)
 - [x] 2e. Minimap : à droite de l'éditeur, couleurs du texte, lignes repliées sautées, cadre de la zone visible ; clic = aller à cet endroit, glisser = défiler ; masquée si l'éditeur est trop étroit ; réglage Éditeur > « Afficher la minimap »
 - [x] Livraison : app sur le disque SATA + push GitHub
+
+## Étape 3 — sous-tâches
+
+- [x] 3a. Python embarqué : `scripts/fetch-python.sh` (CPython 3.13 autonome + numpy + matplotlib dans `Vendor/python`, non versionné), copié dans l'app par `build-app.sh` — 188 Mo, signé, testé (graphique matplotlib en 1,4 s)
+- [ ] 3b. Valeurs inline : la valeur des variables affichée en gris au bout de chaque ligne exécutée
+- [ ] 3c. Bac à sable du système (`sandbox-exec`) en mode Live : pas de réseau, écriture seulement dans le dossier temporaire
+- [ ] 3d. Réserve de processus chauds : un Python déjà prêt (matplotlib préchargé) attend le prochain lancement
+- [ ] Livraison : app sur le disque SATA + push GitHub
 
 ## Notes
 

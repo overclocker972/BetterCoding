@@ -32,6 +32,22 @@ find "$BIN" -maxdepth 1 -name "*.bundle" -exec cp -R {} "$APP/Contents/Resources
 # Déclare les langues au niveau de l'app pour que macOS active la traduction anglaise.
 mkdir -p "$APP/Contents/Resources/fr.lproj" "$APP/Contents/Resources/en.lproj"
 
+# Python embarqué (préparé par scripts/fetch-python.sh). Sans lui, l'app se rabat
+# sur le Python du Mac.
+if [[ -x "$ROOT/Vendor/python/bin/python3" ]]; then
+  ditto "$ROOT/Vendor/python" "$APP/Contents/Resources/python"
+  rm -f "$APP/Contents/Resources/python/.bettercoding-"*
+  # Chaque binaire (exécutables, .dylib, .so) est signé avant l'app elle-même.
+  find "$APP/Contents/Resources/python" -type f \( -perm -u+x -o -name "*.so" -o -name "*.dylib" \) -print0 |
+    while IFS= read -r -d '' file; do
+      if file -b "$file" | grep -q "Mach-O"; then
+        codesign --force --sign - "$file" 2>/dev/null
+      fi
+    done
+else
+  echo "⚠️  Python embarqué absent : lance ./scripts/fetch-python.sh (l'app utilisera le Python du Mac)." >&2
+fi
+
 codesign --force --deep --sign - "$APP"
 echo "✅ $APP"
 

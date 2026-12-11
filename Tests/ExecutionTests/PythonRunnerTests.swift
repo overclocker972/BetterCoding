@@ -95,6 +95,24 @@ struct PythonRunnerTests {
         #expect(output.exception == nil)
     }
 
+    /// Ne tourne que si matplotlib est installé (Python embarqué : BC_PYTHON=Vendor/python/bin/python3).
+    @Test func matplotlibFigureIsCapturedInSafeMode() async {
+        let probe = await run("import matplotlib")
+        guard probe.exception == nil else { return }
+        // Le premier import peut construire le cache des polices : délai large.
+        let output = await run("""
+        import numpy as np
+        import matplotlib.pyplot as plt
+        x = np.linspace(0, 6.28, 50)
+        plt.plot(x, np.sin(x))
+        plt.show()
+        """, timeout: .seconds(60))
+        #expect(output.exception == nil)
+        #expect(output.blockedActions.isEmpty)
+        #expect(output.images.count == 1)
+        #expect(output.images.first?.data.isEmpty == false)
+    }
+
     @Test func excessiveOutputIsStopped() async {
         var limited = runner
         limited.maxOutputBytes = 50_000
