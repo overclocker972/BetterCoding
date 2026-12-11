@@ -17,14 +17,28 @@
 
 /* AI */
 "ai.title" = "AI Assistant";
-"ai.empty.title" = "Chat coming soon";
-"ai.empty.message" = "Everything will run on your Mac: no data is sent online.";
+"ai.empty.title" = "Ask a question";
+"ai.empty.message" = "Everything runs on your Mac: no data is sent online.";
 "ai.input.placeholder" = "Ask anything…";
+"ai.input.placeholder.code" = "Describe the change to the file…";
 "ai.status.available" = "Apple Intelligence is available on this Mac.";
-"ai.status.notEligible" = "This Mac doesn't support Apple Intelligence.";
-"ai.status.notEnabled" = "Turn on Apple Intelligence in System Settings.";
-"ai.status.notReady" = "The Apple Intelligence model is getting ready…";
-"ai.status.unavailable" = "Apple Intelligence is unavailable.";
+"ai.unavailable.title" = "AI unavailable";
+"ai.unavailable.device" = "This Mac doesn't support Apple Intelligence.";
+"ai.unavailable.disabled" = "Turn on Apple Intelligence in System Settings.";
+"ai.unavailable.notReady" = "The Apple Intelligence model is getting ready… Try again in a few minutes.";
+"ai.unavailable.other" = "Apple Intelligence isn't available right now.";
+"ai.codingMode.help" = "Code mode: the AI proposes a change to the open file.";
+"ai.clear" = "Clear conversation";
+"ai.stop" = "Stop the reply";
+"ai.send" = "Send";
+"ai.thinking" = "Thinking…";
+"ai.rate %lld" = "%lld tokens/s";
+"ai.copy" = "Copy";
+"ai.copied" = "Copied";
+"ai.suggest.explain" = "Explain this file";
+"ai.suggest.explain.prompt" = "Explain what this code does, step by step.";
+"ai.suggest.improve" = "How can I improve it?";
+"ai.suggest.improve.prompt" = "How can I improve this code? Give the most useful ideas.";
 
 /* Toolbar and menus */
 "toolbar.sidebar" = "Sidebar";

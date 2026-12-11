@@ -17,14 +17,28 @@
 
 /* IA */
 "ai.title" = "Assistant IA";
-"ai.empty.title" = "Conversation bientôt disponible";
-"ai.empty.message" = "Tout fonctionnera sur ton Mac : aucune donnée n'est envoyée en ligne.";
+"ai.empty.title" = "Pose une question";
+"ai.empty.message" = "Tout tourne sur ton Mac : aucune donnée n'est envoyée en ligne.";
 "ai.input.placeholder" = "Demande quelque chose…";
+"ai.input.placeholder.code" = "Décris la modification du fichier…";
 "ai.status.available" = "Apple Intelligence est disponible sur ce Mac.";
-"ai.status.notEligible" = "Ce Mac n'est pas compatible avec Apple Intelligence.";
-"ai.status.notEnabled" = "Active Apple Intelligence dans Réglages Système.";
-"ai.status.notReady" = "Le modèle Apple Intelligence est en cours de préparation…";
-"ai.status.unavailable" = "Apple Intelligence est indisponible.";
+"ai.unavailable.title" = "IA indisponible";
+"ai.unavailable.device" = "Ce Mac ne prend pas en charge Apple Intelligence.";
+"ai.unavailable.disabled" = "Active Apple Intelligence dans les Réglages Système.";
+"ai.unavailable.notReady" = "Le modèle d'Apple Intelligence se prépare… Réessaie dans quelques minutes.";
+"ai.unavailable.other" = "Apple Intelligence n'est pas disponible pour le moment.";
+"ai.codingMode.help" = "Mode code : l'IA propose une modification du fichier ouvert.";
+"ai.clear" = "Effacer la conversation";
+"ai.stop" = "Arrêter la réponse";
+"ai.send" = "Envoyer";
+"ai.thinking" = "Réflexion…";
+"ai.rate %lld" = "%lld jetons/s";
+"ai.copy" = "Copier";
+"ai.copied" = "Copié";
+"ai.suggest.explain" = "Expliquer ce fichier";
+"ai.suggest.explain.prompt" = "Explique ce que fait ce code, étape par étape.";
+"ai.suggest.improve" = "Comment l'améliorer ?";
+"ai.suggest.improve.prompt" = "Comment puis-je améliorer ce code ? Donne les idées les plus utiles.";
 
 /* Barre d'outils et menus */
 "toolbar.sidebar" = "Barre latérale";

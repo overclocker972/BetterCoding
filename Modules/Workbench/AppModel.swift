@@ -4,6 +4,7 @@ public import LivePreview
 public import TerminalKit
 import DesignSystem
 import SystemMonitor
+import AIEngine
 import AppKit
 
 /// Racine de l'état de l'app : créée une fois, partagée par toutes les fenêtres.
@@ -16,6 +17,8 @@ public final class AppModel {
     public let terminals: TerminalSessions
     let live: LiveCoordinator
     let monitor: MonitorModel
+    /// Conversation avec l'IA : une seule, partagée par le panneau et les menus de l'éditeur.
+    let ai: AIChatModel
 
     public init() {
         settings = AppSettings()
@@ -25,6 +28,7 @@ public final class AppModel {
         terminals = TerminalSessions()
         live = LiveCoordinator(settings: settings, workspace: workspace, preview: preview)
         monitor = MonitorModel(settings: settings)
+        ai = AIChatModel()
 
         // Aperçu → code : un clic sur un élément place le curseur sur sa ligne.
         preview.onSelectLine = { [workspace] line in workspace.reveal(line: line) }
@@ -55,6 +59,7 @@ public extension View {
             .environment(model.terminals)
             .environment(model.live)
             .environment(model.monitor)
+            .environment(model.ai)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

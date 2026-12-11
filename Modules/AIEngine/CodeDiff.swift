@@ -35,6 +35,43 @@ public struct CodeBlock: Equatable, Sendable {
         return blocks
     }
 
+    /// Le texte découpé dans l'ordre : explications et blocs de code alternés.
+    /// Un bloc non fermé (réponse en cours) est inclus ; les morceaux de texte vides sont omis.
+    public static func segments(in text: String) -> [ReplySegment] {
+        var segments: [ReplySegment] = []
+        var prose: [Substring] = []
+        var current: (language: String, lines: [Substring])?
+
+        func flushProse() {
+            let joined = prose.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !joined.isEmpty { segments.append(.prose(joined)) }
+            prose.removeAll()
+        }
+
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("```") {
+                if let open = current {
+                    segments.append(.code(CodeBlock(language: open.language, code: open.lines.joined(separator: "\n"))))
+                    current = nil
+                } else {
+                    flushProse()
+                    current = (trimmed.dropFirst(3).trimmingCharacters(in: .whitespaces), [])
+                }
+            } else if current != nil {
+                current?.lines.append(line)
+            } else {
+                prose.append(line)
+            }
+        }
+        if let open = current {
+            segments.append(.code(CodeBlock(language: open.language, code: open.lines.joined(separator: "\n"))))
+        } else {
+            flushProse()
+        }
+        return segments
+    }
+
     /// Le texte hors des blocs de code (explications de l'IA).
     public static func prose(in text: String) -> String {
         var inside = false
@@ -48,6 +85,12 @@ public struct CodeBlock: Equatable, Sendable {
         }
         return kept.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
+}
+
+/// Morceau d'une réponse : du texte, ou un bloc de code.
+public enum ReplySegment: Equatable, Sendable {
+    case prose(String)
+    case code(CodeBlock)
 }
 
 /// Différence ligne à ligne entre deux textes.

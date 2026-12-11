@@ -14,3 +14,8 @@ extension Text {
 func L(_ key: String.LocalizationValue) -> String {
     String(localized: key, bundle: .module)
 }
+
+/// Chaîne localisée dont la clé est calculée à l'exécution (clé venant d'un autre module…).
+func L(dynamic key: String) -> String {
+    Bundle.module.localizedString(forKey: key, value: nil, table: nil)
+}

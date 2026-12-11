@@ -22,6 +22,18 @@ struct CodeDiffTests {
         #expect(CodeBlock.prose(in: reply) == "Voici la correction :\nEt un second :")
     }
 
+    @Test func segmentsKeepOrderAndOpenBlock() {
+        let text = "Voici :\n```python\nprint(1)\n```\nEnsuite\n\n```js\nlet a"
+        let segments = CodeBlock.segments(in: text)
+        #expect(segments == [
+            .prose("Voici :"),
+            .code(CodeBlock(language: "python", code: "print(1)")),
+            .prose("Ensuite"),
+            .code(CodeBlock(language: "js", code: "let a")),
+        ])
+        #expect(CodeBlock.segments(in: "  \n").isEmpty)
+    }
+
     @Test func identicalTextsHaveNoChanges() {
         let diff = LineDiff(old: "a\nb\n", new: "a\nb\n")
         #expect(!diff.hasChanges)
