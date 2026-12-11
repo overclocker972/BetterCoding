@@ -3,14 +3,14 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 1 — fonds d'écran, voile, mode économie, onboarding
-**Sous-tâche en cours :** logo / icône de l'app
-**Dernier fichier modifié :** Modules/Workbench/OnboardingView.swift
+**Sous-tâche en cours :** livraison (app sur le disque SATA + push GitHub)
+**Dernier fichier modifié :** scripts/build-app.sh
 
 ## Tableau des étapes
 
 | Étape | Statut | Détail |
 |---|---|---|
-| 1. Squelette, layout, Liquid Glass, fonds | 🟡 | Fenêtre + Liquid Glass ✅ · fonds image/vidéo, voile, économie, onboarding en cours |
+| 1. Squelette, layout, Liquid Glass, fonds | ✅ | Fenêtre, Liquid Glass, fonds image/vidéo, voile, économie, accueil, icône |
 | 2. Éditeur + Python embarqué | 🟡 | Éditeur provisoire ✅ · tree-sitter, Python.framework ⬜ |
 | 3. Exécution Live | 🟡 | Live, processus séparé, délai, mode sûr, ▶ ⌘R ✅ · valeurs inline, bac à sable système ⬜ |
 | 4. Moniteur | ⬜ | |
@@ -31,7 +31,7 @@
 - [x] 1b. Fond vidéo en boucle + mode économie (batterie, chaleur, Économie d'énergie, fenêtre inactive, Réduire les animations)
 - [x] 1c. Galerie + réglages dans Apparence (dégradés, images et vidéos récentes, voile, flou, économie d'énergie)
 - [x] 1d. Onboarding (langage, niveau, fond d'écran) — OnboardingView, bouton « Revoir l'accueil » dans Réglages > Général
-- [ ] Logo / icône de l'app
+- [x] Logo / icône de l'app — `scripts/make-icon.sh` → `Support/AppIcon.icns`
 - [ ] Livraison : app sur le disque SATA + push GitHub
 
 ## Notes
