@@ -9,6 +9,7 @@ import SettingsStore
 /// Section « Apparence » des réglages : galerie de fonds, voile, économie d'énergie, verre.
 struct AppearanceSettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @ViewState private var importing = false
 
     private let grid = [GridItem(.adaptive(minimum: 104, maximum: 140), spacing: 10)]
 
@@ -32,14 +33,7 @@ struct AppearanceSettingsView: View {
             }
             .padding(.vertical, 4)
 
-            HStack {
-                Button { choose(.image) } label: {
-                    Label { Text(l: "wallpaper.chooseImage") } icon: { Image(systemName: "photo") }
-                }
-                Button { choose(.video) } label: {
-                    Label { Text(l: "wallpaper.chooseVideo") } icon: { Image(systemName: "film") }
-                }
-            }
+            WallpaperImportButtons(importing: $importing)
         } header: {
             Text(l: "wallpaper.title")
         } footer: {
@@ -120,7 +114,7 @@ struct AppearanceSettingsView: View {
             FileThumbnail(path: path, kind: kind)
         } action: {
             guard FileManager.default.fileExists(atPath: path) else {
-                settings.values.forgetWallpaperFile(path)
+                WallpaperImport.forget(path, in: settings)
                 return
             }
             settings.values.useWallpaperFile(path, kind: kind)
@@ -130,7 +124,7 @@ struct AppearanceSettingsView: View {
             Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) } label: {
                 Text(l: "wallpaper.showInFinder")
             }
-            Button(role: .destructive) { settings.values.forgetWallpaperFile(path) } label: {
+            Button(role: .destructive) { WallpaperImport.forget(path, in: settings) } label: {
                 Text(l: "wallpaper.forget")
             }
         }
@@ -148,15 +142,6 @@ struct AppearanceSettingsView: View {
         }
     }
 
-    private func choose(_ kind: WallpaperKind) {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = kind == .video ? [.movie] : [.image]
-        panel.message = kind == .video ? L("wallpaper.chooseVideo") : L("wallpaper.chooseImage")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        settings.values.useWallpaperFile(url.path, kind: kind)
-    }
 
     // MARK: - Économie d'énergie
 
@@ -184,6 +169,71 @@ enum WallpaperFile {
             return .video
         }
         return .image
+    }
+}
+
+// MARK: - Import
+
+/// Choisir une image ou une vidéo : l'app en garde une copie (`WallpaperLibrary`),
+/// pour que le fond survive si le fichier d'origine est déplacé ou supprimé.
+@MainActor
+enum WallpaperImport {
+    static func choose(_ kind: WallpaperKind, in settings: AppSettings) async {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = kind == .video ? [.movie] : [.image]
+        panel.message = kind == .video ? L("wallpaper.chooseVideo") : L("wallpaper.chooseImage")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        // La copie d'une grosse vidéo peut prendre du temps : hors du fil principal.
+        // Si elle échoue (disque plein…), on garde le fichier d'origine.
+        let library = WallpaperLibrary.shared
+        let path = (try? await Task.detached { try library.importFile(at: url) }.value) ?? url.path
+        settings.values.useWallpaperFile(path, kind: kind)
+        prune(settings)
+    }
+
+    /// Retire un fichier des récents et supprime la copie de l'app si plus rien ne l'utilise.
+    static func forget(_ path: String, in settings: AppSettings) {
+        settings.values.forgetWallpaperFile(path)
+        prune(settings)
+    }
+
+    private static func prune(_ settings: AppSettings) {
+        let inUse = settings.values.wallpaperFilesInUse
+        let library = WallpaperLibrary.shared
+        Task.detached(priority: .utility) { library.prune(keeping: inUse) }
+    }
+}
+
+/// Les deux boutons « Choisir une image… » et « Choisir une vidéo… » (réglages et accueil).
+struct WallpaperImportButtons: View {
+    @Environment(AppSettings.self) private var settings
+    @Binding var importing: Bool
+
+    var body: some View {
+        HStack {
+            Button { run(.image) } label: {
+                Label { Text(l: "wallpaper.chooseImage") } icon: { Image(systemName: "photo") }
+            }
+            Button { run(.video) } label: {
+                Label { Text(l: "wallpaper.chooseVideo") } icon: { Image(systemName: "film") }
+            }
+            if importing {
+                ProgressView().controlSize(.small)
+                Text(l: "wallpaper.importing").foregroundStyle(.secondary)
+            }
+        }
+        .disabled(importing)
+    }
+
+    private func run(_ kind: WallpaperKind) {
+        importing = true
+        Task {
+            await WallpaperImport.choose(kind, in: settings)
+            importing = false
+        }
     }
 }
 
@@ -242,7 +292,7 @@ struct WallpaperTile<Preview: View>: View {
 }
 
 /// Vignette d'une image ou de la première image d'une vidéo, chargée hors du fil principal.
-private struct FileThumbnail: View {
+struct FileThumbnail: View {
     let path: String
     let kind: WallpaperKind
     @ViewState private var image: CGImage?

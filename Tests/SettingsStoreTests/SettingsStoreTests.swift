@@ -185,3 +185,73 @@ struct AppSettingsTests {
         #expect(defaults.persistentDomain(forName: name)?["AppleLanguages"] == nil)
     }
 }
+
+@Suite("Copie des fonds d'écran")
+struct WallpaperLibraryTests {
+    private func makeTemp() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "bc-wall-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    @Test func importedFileSurvivesWhenOriginalIsDeleted() throws {
+        let root = try makeTemp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = WallpaperLibrary(directory: root.appending(path: "Wallpapers"))
+        let original = root.appending(path: "plage.jpg")
+        try Data("photo".utf8).write(to: original)
+
+        let copy = try library.importFile(at: original)
+        #expect(copy != original.path)
+        #expect(library.contains(copy))
+        #expect(URL(fileURLWithPath: copy).lastPathComponent == "plage.jpg")
+
+        try FileManager.default.removeItem(at: original)
+        #expect(try Data(contentsOf: URL(fileURLWithPath: copy)) == Data("photo".utf8))
+    }
+
+    @Test func sameFileIsNotCopiedTwiceButSameNameIsKeptApart() throws {
+        let root = try makeTemp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = WallpaperLibrary(directory: root.appending(path: "Wallpapers"))
+        let first = root.appending(path: "a/fond.mov")
+        let other = root.appending(path: "b/fond.mov")
+        for (url, text) in [(first, "un"), (other, "deux")] {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
+
+        let copyA = try library.importFile(at: first)
+        #expect(try library.importFile(at: first) == copyA)
+        #expect(try library.importFile(at: URL(fileURLWithPath: copyA)) == copyA)
+        let copyB = try library.importFile(at: other)
+        #expect(copyB != copyA)
+        #expect(URL(fileURLWithPath: copyB).lastPathComponent == "fond 2.mov")
+    }
+
+    @Test func pruneRemovesOnlyUnusedCopies() throws {
+        let root = try makeTemp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = WallpaperLibrary(directory: root.appending(path: "Wallpapers"))
+        let outside = root.appending(path: "dehors.png")
+        try Data("x".utf8).write(to: outside)
+        var paths: [String] = []
+        for name in ["1.png", "2.png"] {
+            let url = root.appending(path: name)
+            try Data(name.utf8).write(to: url)
+            paths.append(try library.importFile(at: url))
+        }
+
+        var values = SettingsValues()
+        values.useWallpaperFile(paths[0], kind: .image)
+        values.useWallpaperFile(paths[1], kind: .image)
+        values.useWallpaperFile(outside.path, kind: .image)
+        values.forgetWallpaperFile(paths[0])
+
+        let removed = library.prune(keeping: values.wallpaperFilesInUse)
+        #expect(removed.count == 1)
+        #expect(!FileManager.default.fileExists(atPath: paths[0]))
+        #expect(FileManager.default.fileExists(atPath: paths[1]))
+        #expect(FileManager.default.fileExists(atPath: outside.path))
+    }
+}

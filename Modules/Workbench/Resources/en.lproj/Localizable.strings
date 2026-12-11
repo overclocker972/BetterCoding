@@ -144,7 +144,8 @@
 "wallpaper.preset.graphite" = "Graphite";
 "wallpaper.chooseImage" = "Choose an Image…";
 "wallpaper.chooseVideo" = "Choose a Video…";
-"wallpaper.recent.help" = "Your recent images and videos appear after the gradients. Right-click to remove them from the list.";
+"wallpaper.importing" = "Copying…";
+"wallpaper.recent.help" = "Your recent images and videos appear after the gradients. Right-click to remove them from the list. The app keeps its own copy, so you can move or delete the original.";
 "wallpaper.showInFinder" = "Show in Finder";
 "wallpaper.forget" = "Remove from List";
 "wallpaper.blur" = "Blur";
@@ -190,7 +191,7 @@
 "onboarding.level.advanced" = "Advanced";
 "onboarding.level.advanced.help" = "I code regularly.";
 "onboarding.wallpaper.title" = "Pick your wallpaper";
-"onboarding.wallpaper.body" = "You can use an image or a video in Settings > Appearance.";
+"onboarding.wallpaper.body" = "A gradient, or your own image or video. You can change it in Settings > Appearance.";
 "onboarding.done.title" = "You're all set!";
 "onboarding.done.body" = "You can change these choices anytime in Settings (⌘,).";
 "onboarding.back" = "Back";

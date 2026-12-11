@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 3 — exécution Live de Python (Python embarqué, valeurs inline, bac à sable)
-**Sous-tâche en cours :** aucune — étape 3 livrée ; prochaine : étape 4 (moniteur), en attente du feu vert
-**Dernier fichier modifié :** README.md
+**Sous-tâche en cours :** aucune — fond d'écran amélioré et livré ; prochaine : étape 4 (moniteur), en attente du feu vert
+**Dernier fichier modifié :** PROGRESS.md
 
 ## Tableau des étapes
 
@@ -31,6 +31,7 @@
 - [x] 1b. Fond vidéo en boucle + mode économie (batterie, chaleur, Économie d'énergie, fenêtre inactive, Réduire les animations)
 - [x] 1c. Galerie + réglages dans Apparence (dégradés, images et vidéos récentes, voile, flou, économie d'énergie)
 - [x] 1d. Onboarding (langage, niveau, fond d'écran) — OnboardingView, bouton « Revoir l'accueil » dans Réglages > Général
+- [x] 1e. Fond d'écran : import d'image ou de vidéo dans l'accueil ; copie dans ~/Library/Application Support/BetterCoding/Wallpapers (WallpaperLibrary), copies inutilisées supprimées ; 3 tests
 - [x] Logo / icône de l'app — `scripts/make-icon.sh` → `Support/AppIcon.icns`
 - [x] Livraison : app sur le disque SATA + push GitHub
 

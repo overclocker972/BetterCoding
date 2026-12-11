@@ -15,6 +15,7 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var step: Step = .welcome
     @ViewState private var forward = true
+    @ViewState private var importing = false
 
     private let grid = [GridItem(.adaptive(minimum: 120, maximum: 160), spacing: 12)]
 
@@ -95,7 +96,16 @@ struct OnboardingView: View {
                             settings.values.wallpaperKind = .gradient
                         }
                     }
+                    if let path = currentFile {
+                        let kind = WallpaperFile.kind(of: path)
+                        WallpaperTile(title: Text(verbatim: URL(fileURLWithPath: path)
+                                          .deletingPathExtension().lastPathComponent),
+                                      isSelected: true, badge: kind == .video ? "play.fill" : nil) {
+                            FileThumbnail(path: path, kind: kind)
+                        } action: {}
+                    }
                 }
+                WallpaperImportButtons(importing: $importing)
             }
 
         case .done:
@@ -124,6 +134,15 @@ struct OnboardingView: View {
             }
             content()
             Spacer(minLength: 0)
+        }
+    }
+
+    /// L'image ou la vidéo choisie pendant l'accueil, montrée après les dégradés.
+    private var currentFile: String? {
+        switch settings.values.wallpaperKind {
+        case .gradient: nil
+        case .image: settings.values.wallpaperImagePath.isEmpty ? nil : settings.values.wallpaperImagePath
+        case .video: settings.values.wallpaperVideoPath.isEmpty ? nil : settings.values.wallpaperVideoPath
         }
     }
 

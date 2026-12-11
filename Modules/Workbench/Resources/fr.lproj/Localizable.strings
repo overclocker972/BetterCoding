@@ -144,7 +144,8 @@
 "wallpaper.preset.graphite" = "Graphite";
 "wallpaper.chooseImage" = "Choisir une image…";
 "wallpaper.chooseVideo" = "Choisir une vidéo…";
-"wallpaper.recent.help" = "Tes images et vidéos récentes apparaissent après les dégradés. Clic droit pour les retirer de la liste.";
+"wallpaper.importing" = "Copie en cours…";
+"wallpaper.recent.help" = "Tes images et vidéos récentes apparaissent après les dégradés. Clic droit pour les retirer de la liste. L'app en garde une copie : tu peux déplacer ou supprimer l'original.";
 "wallpaper.showInFinder" = "Afficher dans le Finder";
 "wallpaper.forget" = "Retirer de la liste";
 "wallpaper.blur" = "Flou";
@@ -190,7 +191,7 @@
 "onboarding.level.advanced" = "Avancé";
 "onboarding.level.advanced.help" = "Je code régulièrement.";
 "onboarding.wallpaper.title" = "Choisis ton fond d'écran";
-"onboarding.wallpaper.body" = "Tu pourras mettre une image ou une vidéo dans Réglages > Apparence.";
+"onboarding.wallpaper.body" = "Un dégradé, ou ta propre image ou vidéo. Tu pourras changer dans Réglages > Apparence.";
 "onboarding.done.title" = "Tout est prêt !";
 "onboarding.done.body" = "Tu peux changer ces choix quand tu veux dans les Réglages (⌘,).";
 "onboarding.back" = "Retour";

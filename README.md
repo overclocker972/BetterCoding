@@ -23,10 +23,10 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Liquid Glass** sur la barre d'outils, la barre latérale, le panneau IA et le contour de l'aperçu, au-dessus d'un fond animé. La zone de code et le rendu de l'aperçu restent **opaques et immobiles**. Le verre peut être désactivé et respecte « Réduire la transparence » et « Réduire les animations ».
 
 ### Fonds d'écran et accueil
-- **Fond d'écran** au choix : 6 dégradés animés, une **image** ou une **vidéo en boucle** (galerie dans Réglages > Apparence, avec les fichiers récents).
+- **Fond d'écran** au choix : 6 dégradés animés, une **image** ou une **vidéo en boucle** (galerie dans Réglages > Apparence, avec les fichiers récents). L'app garde sa **propre copie** du fichier importé : le fond reste en place même si l'original est déplacé ou supprimé.
 - **Voile** translucide par-dessus : teinte, opacité et flou réglables, pour garder le code lisible.
 - **Mode économie** : le fond animé ou la vidéo se met en pause sur batterie, quand le Mac chauffe, en mode Économie d'énergie, quand la fenêtre est inactive ou si « Réduire les animations » est actif.
-- **Accueil au premier lancement** : langage préféré (Python ou web), niveau, fond d'écran. Il peut être rouvert depuis Réglages > Général.
+- **Accueil au premier lancement** : langage préféré (Python ou web), niveau, fond d'écran (dégradé, image ou vidéo). Il peut être rouvert depuis Réglages > Général.
 - Icône de l'app générée par `scripts/make-icon.sh`.
 
 ### Éditeur et projets
