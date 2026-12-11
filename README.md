@@ -29,6 +29,13 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Accueil au premier lancement** : langage préféré (Python ou web), niveau, fond d'écran. Il peut être rouvert depuis Réglages > Général.
 - Icône de l'app générée par `scripts/make-icon.sh`.
 
+### Éditeur et projets
+- **Explorateur de projets** : ouvrir un dossier (⇧⌘O) ou des fichiers (⌘O), arborescence, créer, renommer, mettre à la corbeille, projets récents. Les fichiers s'ouvrent en **onglets** (fermer : ⌥⌘W). **Enregistrement automatique** après 0,8 s, et ⌘S.
+- **Coloration syntaxique** par un analyseur maison incrémental (seules les lignes modifiées sont réanalysées) : Python, HTML, CSS, JavaScript, TypeScript, JSON, Swift, C, C++, Java/Kotlin, Rust, Go, shell, Markdown.
+- **Repli de code** : chevrons dans la marge, pastille « ⋯ » cliquable, ⌥⌘← / ⌥⌘→ (tout : ⌥⇧⌘← / ⌥⇧⌘→). Le texte replié se rouvre tout seul quand on le modifie ou qu'une recherche y mène.
+- **Multi-curseurs** : ⌥-clic pour ajouter un curseur, ⌘D occurrence suivante, ⇧⌘L toutes les occurrences, ⌥⌘↑ / ⌥⌘↓ curseur au-dessus ou en dessous. Copier/coller garde un morceau par curseur.
+- **Minimap** à droite : vue d'ensemble en couleurs, cadre de la zone visible ; cliquer pour y aller, glisser pour défiler. Masquable dans Réglages > Éditeur.
+
 ### Aperçu en direct
 - **HTML/CSS/JS** : rendu WebKit dans un **processus séparé**. Le hot reload passe par du *DOM morphing*, ce qui conserve l'état des champs et le défilement. Un rechargement complet n'a lieu que si les scripts changent, avec un fondu sans clignotement.
 - **Python** : dessins **turtle** (module compatible, rendu en SVG, sans fenêtre Tk), **figures matplotlib**, sortie console, erreurs et **variables**.
@@ -66,7 +73,7 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 | 0 | Socle, réglages, Liquid Glass, fenêtre | ✅ |
 | — | Nouvelle disposition et aperçu en direct (HTML, Python, lien code ↔ aperçu, préréglages) | ✅ |
 | 1 | Fonds d'écran (image, vidéo, galerie), voile réglable, mode économie, onboarding | ✅ |
-| 2 | Éditeur complet (tree-sitter, minimap, multi-curseurs, repli), explorateur de projets | ⏳ |
+| 2 | Éditeur complet (coloration maison incrémentale, minimap, multi-curseurs, repli), explorateur de projets | ✅ |
 | 3–4 | Python embarqué (Python.framework), bac à sable système, réserve de processus chauds, valeurs inline | ⏳ |
 | 5 | Aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI | ⏳ |
 | 6–9 | IA locale : Apple Intelligence, MLX, llama.cpp, diff, débogage, autocomplétion | ⏳ |

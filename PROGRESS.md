@@ -3,15 +3,15 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 2 — éditeur complet et explorateur de projets
-**Sous-tâche en cours :** livraison de l'étape 2
-**Dernier fichier modifié :** Modules/Workbench/Minimap.swift
+**Sous-tâche en cours :** aucune — étape 2 livrée, en attente du feu vert pour la suite
+**Dernier fichier modifié :** README.md
 
 ## Tableau des étapes
 
 | Étape | Statut | Détail |
 |---|---|---|
 | 1. Squelette, layout, Liquid Glass, fonds | ✅ | Fenêtre, Liquid Glass, fonds image/vidéo, voile, économie, accueil, icône |
-| 2. Éditeur + Python embarqué | 🟡 | Explorateur, coloration complète, repli ✅ · multi-curseurs, minimap, Python.framework ⬜ |
+| 2. Éditeur + Python embarqué | 🟡 | Explorateur, coloration complète, repli, multi-curseurs, minimap ✅ · Python.framework ⬜ (prévu avec l'exécution) |
 | 3. Exécution Live | 🟡 | Live, processus séparé, délai, mode sûr, ▶ ⌘R ✅ · valeurs inline, bac à sable système ⬜ |
 | 4. Moniteur | ⬜ | |
 | 5. Apple Intelligence | ⬜ | Détection de disponibilité seulement |
@@ -41,7 +41,7 @@
 - [x] 2c. Repli de code : zones calculées par l'indentation (accolades et Python), chevrons dans la marge (▸ replié, ▾ au survol), pastille « ⋯ » cliquable, menu Édition > Repli de code (⌥⌘← / ⌥⌘→, ⌥⇧⌘← / ⌥⇧⌘→) ; le texte replié se déplie tout seul si on le modifie, le sélectionne en partie ou y va par recherche ; 5 tests
 - [x] 2d. Multi-curseurs (⌥-clic, ⌘D occurrence suivante, ⇧⌘L toutes, ⌥⌘↑/↓ curseur au-dessus/en dessous, copier/coller par curseur)
 - [x] 2e. Minimap : à droite de l'éditeur, couleurs du texte, lignes repliées sautées, cadre de la zone visible ; clic = aller à cet endroit, glisser = défiler ; masquée si l'éditeur est trop étroit ; réglage Éditeur > « Afficher la minimap »
-- [ ] Livraison : app sur le disque SATA + push GitHub
+- [x] Livraison : app sur le disque SATA + push GitHub
 
 ## Notes
 
