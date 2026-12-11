@@ -1,170 +1,227 @@
 public import Foundation
 public import Observation
-import FoundationModels
 
+/// Conversation avec l'IA locale, en flux.
+///
+/// Chaque envoi construit une demande autonome (consignes, historique résumé, code)
+/// qui tient dans la fenêtre de contexte du modèle : voir `PromptBuilder`.
 @MainActor
 @Observable
 public final class AIChatModel {
     public enum Role: Equatable, Sendable { case user, assistant, system }
 
+    /// Ce qu'une réponse propose de modifier dans l'éditeur.
+    public struct EditTarget: Equatable, Sendable {
+        public var fileName: String
+        /// Texte du fichier au moment de la demande.
+        public var originalText: String
+        /// Lignes envoyées à l'IA ; `nil` = tout le fichier.
+        public var lines: ClosedRange<Int>?
+    }
+
     public struct Message: Identifiable, Equatable, Sendable {
         public let id: UUID
         public let role: Role
         public var text: String
-        public init(id: UUID = UUID(), role: Role, text: String) {
+        /// Tâche demandée (pour les messages de l'utilisateur et leurs réponses).
+        public var task: AITask
+        /// Réponse en cours d'écriture.
+        public var isStreaming: Bool
+        /// Message d'erreur (affiché autrement, jamais renvoyé au modèle).
+        public var isError: Bool
+        /// Pour une réponse qui modifie le code : ce qu'elle remplace.
+        public var editTarget: EditTarget?
+
+        public init(
+            id: UUID = UUID(),
+            role: Role,
+            text: String,
+            task: AITask = .chat,
+            isStreaming: Bool = false,
+            isError: Bool = false,
+            editTarget: EditTarget? = nil
+        ) {
             self.id = id
             self.role = role
             self.text = text
+            self.task = task
+            self.isStreaming = isStreaming
+            self.isError = isError
+            self.editTarget = editTarget
+        }
+
+        /// Premier bloc de code de la réponse (la proposition), s'il y en a un.
+        public var proposedCode: String? {
+            CodeBlock.extract(from: text).first?.code
         }
     }
 
     public private(set) var messages: [Message] = []
     public var draft: String = ""
     public private(set) var isGenerating: Bool = false
+    /// Mode « code » : les envois demandent une modification du fichier actif.
     public var codingMode: Bool = false
-    /// Contenu du fichier actuellement édité (contexte pour l'IA).
+
+    // Contexte de l'éditeur, mis à jour par l'interface.
     public var codeContext: String = ""
     public var codeFileName: String = ""
+    public var codeLanguage: String = ""
+    public var cursorLine: Int?
+    public var selectedLines: ClosedRange<Int>?
+    public var errorOutput: String?
+    /// Dossier du projet : l'IA peut y lire des fichiers (jamais en dehors).
+    public var projectRoot: URL?
 
-    private var session: LanguageModelSession?
-    private var sessionCodingMode: Bool?
-    private var sessionContext: String = ""
-    private let actionsText: String
-    private let lessonsText: String
+    // Réglages.
+    public var level: AILevel = .beginner
+    public var languageCode: String = "fr"
 
-    public init() {
-        self.actionsText = Self.loadActionsText()
-        self.lessonsText = Self.loadLessonsText()
+    public let provider: any AIProvider
+    private var generation: Task<Void, Never>?
+
+    public init(provider: any AIProvider = AppleIntelligenceProvider()) {
+        self.provider = provider
     }
 
-    public var isAvailable: Bool {
-        AppleIntelligenceStatus.current() == .available
-    }
+    public var availability: AIAvailability { provider.availability() }
+    public var isAvailable: Bool { availability.isAvailable }
 
+    /// Envoie le brouillon (question libre, ou demande de code en mode code).
     public func send() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isGenerating else { return }
         draft = ""
-        messages.append(Message(role: .user, text: text))
-        isGenerating = true
-        defer { isGenerating = false }
-
-        await runTurn(prompt: text)
+        await ask(codingMode ? .writeCode : .chat, question: text)
     }
 
+    /// Lance une tâche précise (expliquer, corriger…) sur le code de l'éditeur.
+    public func ask(_ task: AITask, question: String, display: String? = nil) async {
+        guard !isGenerating else { return }
+        let history = conversationHistory()
+        messages.append(Message(role: .user, text: display ?? question, task: task))
+
+        let code = currentCode(for: task)
+        let builder = PromptBuilder(
+            contextSize: provider.contextSize,
+            responseReserve: task.editsCode ? 1400 : 1000,
+            level: level,
+            languageCode: languageCode
+        )
+        let plan = builder.plan(task: task, question: question, code: code, history: history, projectRoot: projectRoot)
+
+        var target: EditTarget?
+        if task.editsCode {
+            target = EditTarget(
+                fileName: codeFileName,
+                originalText: codeContext,
+                lines: plan.sentWholeFile ? nil : plan.codeLines
+            )
+        }
+        let reply = Message(role: .assistant, text: "", task: task, isStreaming: true, editTarget: target)
+        messages.append(reply)
+        let replyID = reply.id
+
+        isGenerating = true
+        let provider = provider
+        let request = plan.request
+        let french = languageCode.hasPrefix("fr")
+        let task = Task { @MainActor [weak self] in
+            do {
+                for try await text in provider.stream(request) {
+                    self?.update(replyID) { $0.text = text }
+                }
+            } catch {
+                self?.update(replyID) { message in
+                    message.isError = true
+                    message.editTarget = nil
+                    message.text = AIChatModel.describe(error, french: french)
+                }
+            }
+        }
+        generation = task
+        await task.value
+        finish(replyID)
+    }
+
+    /// Arrête la réponse en cours (le texte déjà écrit est gardé).
+    public func stop() {
+        generation?.cancel()
+    }
+
+    /// Efface la conversation.
     public func reset() {
-        session = nil
-        sessionCodingMode = nil
+        stop()
         messages.removeAll()
     }
 
-    // MARK: - Tour de conversation
+    /// Marque une proposition comme traitée (appliquée ou refusée).
+    public func dismissProposal(_ id: Message.ID) {
+        update(id) { $0.editTarget = nil }
+    }
 
-    private func runTurn(prompt: String) async {
-        do {
-            let session = ensureSession()
-            let response = try await session.respond(to: prompt)
-            var reply = response.content
+    // MARK: - Interne
 
-            // Exécution d'une action si le modèle en demande une.
-            if let action = Self.parseAction(reply) {
-                let result = execute(action: action.name, args: action.args)
-                messages.append(Message(role: .assistant, text: reply))
-                messages.append(Message(role: .system, text: "Résultat de \(action.name) :\n\(result)"))
-                let followup = "Voici le résultat de l'action \(action.name) :\n\(result)\nFormule maintenant la réponse finale pour l'utilisateur."
-                let finalResponse = try await session.respond(to: followup)
-                reply = finalResponse.content
+    private func update(_ id: Message.ID, _ change: (inout Message) -> Void) {
+        guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        change(&messages[index])
+    }
+
+    private func finish(_ id: Message.ID) {
+        update(id) { message in
+            message.isStreaming = false
+            if message.text.isEmpty && !message.isError {
+                message.text = "…"
             }
+            // Pas de bloc de code : rien à appliquer.
+            if message.editTarget != nil && message.proposedCode == nil {
+                message.editTarget = nil
+            }
+        }
+        generation = nil
+        isGenerating = false
+    }
 
-            messages.append(Message(role: .assistant, text: reply))
-        } catch {
-            messages.append(Message(role: .assistant, text: "Erreur : \(error.localizedDescription)"))
+    private func conversationHistory() -> [AITurn] {
+        messages.compactMap { message in
+            guard !message.isError, !message.text.isEmpty else { return nil }
+            switch message.role {
+            case .user: return AITurn(.user, message.text)
+            case .assistant: return AITurn(.assistant, message.text)
+            case .system: return nil
+            }
         }
     }
 
-    private func ensureSession() -> LanguageModelSession {
-        let contextKey = codeFileName + "\n" + codeContext
-        if let session, sessionCodingMode == codingMode, sessionContext == contextKey {
-            return session
-        }
-        let instructions = Self.instructions(coding: codingMode, actions: actionsText, lessons: lessonsText, fileName: codeFileName, code: codeContext)
-        let newSession = LanguageModelSession(instructions: instructions)
-        session = newSession
-        sessionCodingMode = codingMode
-        sessionContext = contextKey
-        return newSession
+    private func currentCode(for task: AITask) -> AICodeContext? {
+        guard !codeContext.isEmpty else { return nil }
+        return AICodeContext(
+            fileName: codeFileName.isEmpty ? "main" : codeFileName,
+            language: codeLanguage,
+            text: codeContext,
+            cursorLine: cursorLine,
+            focusLines: selectedLines,
+            errorOutput: task == .fixError ? errorOutput : nil
+        )
     }
 
-    // MARK: - Actions
-
-    private func execute(action: String, args: [String: Any]) -> String {
-        switch action {
-        case "read_file":
-            let path = (args["path"] as? String) ?? ""
-            let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appending(path: path)
-            return (try? String(contentsOf: url, encoding: .utf8)) ?? "Fichier introuvable : \(path)"
-        case "list_files":
-            let directory = (args["directory"] as? String) ?? ""
-            let base = FileManager.default.currentDirectoryPath
-            let dir = directory.isEmpty ? base : URL(fileURLWithPath: base).appending(path: directory).path
-            let items = (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []
-            return items.isEmpty ? "(dossier vide ou introuvable)" : items.joined(separator: "\n")
-        case "explain_code":
-            let code = (args["code"] as? String) ?? ""
-            return "Code reçu (\(code.count) caractères)."
-        case "write_file":
-            let path = (args["path"] as? String) ?? ""
-            return "Proposition d'écriture pour \(path) (non appliquée automatiquement)."
-        default:
-            return "Action inconnue : \(action)"
+    static func describe(_ error: any Error, french: Bool) -> String {
+        switch error as? AIProviderError {
+        case .unavailable:
+            return french ? "Apple Intelligence n'est pas disponible sur ce Mac pour le moment."
+                : "Apple Intelligence is not available on this Mac right now."
+        case .contextTooLarge:
+            return french ? "La demande est trop longue pour le modèle. Sélectionnez moins de code ou effacez la conversation."
+                : "The request is too long for the model. Select less code or clear the conversation."
+        case .refused:
+            return french ? "Le modèle a refusé de répondre à cette demande."
+                : "The model declined to answer this request."
+        case .unsupportedLanguage:
+            return french ? "Cette langue n'est pas prise en charge par le modèle."
+                : "This language is not supported by the model."
+        case .other(let message):
+            return (french ? "Erreur : " : "Error: ") + message
+        case nil:
+            return (french ? "Erreur : " : "Error: ") + error.localizedDescription
         }
-    }
-
-    // MARK: - Parsing
-
-    private static func parseAction(_ text: String) -> (name: String, args: [String: Any])? {
-        guard let start = text.firstIndex(of: "{"),
-              let end = text.lastIndex(of: "}") else { return nil }
-        let json = String(text[start...end])
-        guard let data = json.data(using: .utf8),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let name = obj["action"] as? String else { return nil }
-        let args = obj["args"] as? [String: Any] ?? [:]
-        return (name, args)
-    }
-
-    // MARK: - Instructions & actions
-
-    private static func instructions(coding: Bool, actions: String, lessons: String, fileName: String, code: String) -> String {
-        let base = coding
-            ? "Tu es un assistant spécialisé en développement logiciel. Tu aides à écrire, expliquer, refactoriser et déboguer du code. Réponds de façon concise et technique."
-            : "Tu es un assistant pour l'IDE BetterCoding. Réponds de façon utile et concise."
-        var text = base
-        if coding {
-            text += "\n\n" + lessons
-        }
-        if !fileName.isEmpty || !code.isEmpty {
-            text += "\n\nFichier actif : \(fileName)\nCode actuel :\n```\n\(code)\n```\n"
-        }
-        text += "\n\nActions disponibles (utilise un bloc JSON si nécessaire) :\n" + actions
-        return text
-    }
-
-    private static func loadActionsText() -> String {
-        if let url = Bundle.module.url(forResource: "ai_actions", withExtension: "json"),
-           let data = try? Data(contentsOf: url),
-           let text = String(data: data, encoding: .utf8) {
-            return text
-        }
-        return "{}"
-    }
-
-    private static func loadLessonsText() -> String {
-        if let url = Bundle.module.url(forResource: "coding_lessons", withExtension: "txt"),
-           let data = try? Data(contentsOf: url),
-           let text = String(data: data, encoding: .utf8) {
-            return text
-        }
-        return ""
     }
 }

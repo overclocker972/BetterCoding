@@ -42,12 +42,11 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
 
-        // Moteurs IA (étape 0 : uniquement la disponibilité d'Apple Intelligence).
+        // IA locale : abstraction AIProvider, Apple Intelligence, prompts, diff, accès au projet.
         .target(
             name: "AIEngine",
             dependencies: ["Core"],
             path: "Modules/AIEngine",
-            resources: [.process("Resources")],
             swiftSettings: swiftSettings
         ),
 
@@ -104,6 +103,7 @@ let package = Package(
 
         .testTarget(name: "ExecutionTests", dependencies: ["Execution"], path: "Tests/ExecutionTests"),
         .testTarget(name: "LivePreviewTests", dependencies: ["LivePreview", "Execution"], path: "Tests/LivePreviewTests"),
+        .testTarget(name: "AIEngineTests", dependencies: ["AIEngine", "Core"], path: "Tests/AIEngineTests"),
         .testTarget(name: "CoreTests", dependencies: ["Core"], path: "Tests/CoreTests"),
         .testTarget(name: "SystemMonitorTests", dependencies: ["SystemMonitor", "Core"], path: "Tests/SystemMonitorTests"),
         .testTarget(
