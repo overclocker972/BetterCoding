@@ -3,15 +3,15 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 2 — éditeur complet et explorateur de projets
-**Sous-tâche en cours :** 2c — repli de code
-**Dernier fichier modifié :** Modules/Workbench/CodePane.swift
+**Sous-tâche en cours :** 2d — multi-curseurs
+**Dernier fichier modifié :** Modules/Workbench/WorkbenchCommands.swift
 
 ## Tableau des étapes
 
 | Étape | Statut | Détail |
 |---|---|---|
 | 1. Squelette, layout, Liquid Glass, fonds | ✅ | Fenêtre, Liquid Glass, fonds image/vidéo, voile, économie, accueil, icône |
-| 2. Éditeur + Python embarqué | 🟡 | Explorateur de projets ✅ · coloration complète, repli, multi-curseurs, minimap, Python.framework ⬜ |
+| 2. Éditeur + Python embarqué | 🟡 | Explorateur, coloration complète, repli ✅ · multi-curseurs, minimap, Python.framework ⬜ |
 | 3. Exécution Live | 🟡 | Live, processus séparé, délai, mode sûr, ▶ ⌘R ✅ · valeurs inline, bac à sable système ⬜ |
 | 4. Moniteur | ⬜ | |
 | 5. Apple Intelligence | ⬜ | Détection de disponibilité seulement |
@@ -38,7 +38,7 @@
 
 - [x] 2a. Explorateur de projets : ouvrir un dossier (⇧⌘O) ou des fichiers (⌘O), arborescence, créer/renommer/corbeille, onglets (fermer ⌥⌘W), enregistrement auto (0,8 s) + ⌘S, projets récents, 5 tests
 - [x] 2b. Coloration syntaxique complète : analyseur maison incrémental dans Core (Modules/Core/Syntax) — Python, HTML (+ script/style), CSS, JavaScript, TypeScript, JSON, Swift, C, C++, Java/Kotlin, Rust, Go, shell, Markdown ; chaînes et commentaires multi-lignes ; seules les lignes touchées sont réanalysées ; 14 tests (dont modifications aléatoires comparées à une analyse complète). Tree-sitter abandonné : téléchargement trop lent et un gros paquet par langage.
-- [ ] 2c. Repli de code (flèches dans la marge)
+- [x] 2c. Repli de code : zones calculées par l'indentation (accolades et Python), chevrons dans la marge (▸ replié, ▾ au survol), pastille « ⋯ » cliquable, menu Édition > Repli de code (⌥⌘← / ⌥⌘→, ⌥⇧⌘← / ⌥⇧⌘→) ; le texte replié se déplie tout seul si on le modifie, le sélectionne en partie ou y va par recherche ; 5 tests
 - [ ] 2d. Multi-curseurs (⌥-clic, ⌘D sélection suivante)
 - [ ] 2e. Minimap
 - [ ] Livraison : app sur le disque SATA + push GitHub

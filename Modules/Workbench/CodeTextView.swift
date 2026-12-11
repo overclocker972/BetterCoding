@@ -5,7 +5,8 @@ import LivePreview
 
 /// Éditeur de code (NSTextView) : numéros de ligne, coloration syntaxique
 /// incrémentale (analyseur maison de Core, une quinzaine de langages),
-/// indentation automatique, retour à la ligne optionnel, navigation vers une ligne.
+/// repli de code, indentation automatique, retour à la ligne optionnel,
+/// navigation vers une ligne.
 struct CodeTextView: NSViewRepresentable {
     let documentID: UUID
     let text: String
@@ -37,6 +38,7 @@ struct CodeTextView: NSViewRepresentable {
         textView.isVerticallyResizable = true
         textView.autoresizingMask = [.width]
         textView.textStorage?.delegate = context.coordinator.highlighter
+        textView.layoutManager?.delegate = textView.foldingDelegate
 
         let scrollView = NSScrollView()
         scrollView.drawsBackground = false
@@ -103,12 +105,14 @@ struct CodeTextView: NSViewRepresentable {
                 textView.undoManager?.removeAllActions()
                 textView.setSelectedRange(NSRange(location: 0, length: 0))
                 textView.scroll(.zero)
+                textView.invalidateFoldRegions()
                 ruler?.invalidateLineStarts()
             } else if textView.string != view.text {
                 // Modification externe (IA…) : on garde la sélection si possible.
                 let selection = textView.selectedRange()
                 textView.string = view.text
                 textView.setSelectedRange(NSRange(location: min(selection.location, (view.text as NSString).length), length: 0))
+                textView.invalidateFoldRegions()
                 ruler?.invalidateLineStarts()
             }
             // Langage changé sans modification du texte (fichier renommé…).
@@ -159,6 +163,7 @@ struct CodeTextView: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView, !isApplying else { return }
             isEditing = true
+            textView.invalidateFoldRegions()
             ruler?.invalidateLineStarts()
             parent.onTextChange(textView.string)
             DispatchQueue.main.async { [weak self] in self?.isEditing = false }
@@ -173,8 +178,45 @@ struct CodeTextView: NSViewRepresentable {
     }
 }
 
-/// NSTextView avec indentation adaptée au code (4 espaces, reprise de l'indentation).
+/// NSTextView avec indentation adaptée au code (4 espaces, reprise de l'indentation)
+/// et repli de code (voir CodeFolding.swift).
 final class CodeNSTextView: NSTextView {
+    let foldingDelegate = FoldingLayoutDelegate()
+    var foldRegionCache: [FoldRegion]?
+    var foldRegionsByLine: [Int: FoldRegion] = [:]
+
+    override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
+        guard super.shouldChangeText(in: affectedCharRange, replacementString: replacementString) else { return false }
+        unfoldRuns(affectedBy: affectedCharRange)
+        return true
+    }
+
+    override func shouldChangeText(inRanges affectedRanges: [NSValue], replacementStrings: [String]?) -> Bool {
+        guard super.shouldChangeText(inRanges: affectedRanges, replacementStrings: replacementStrings) else { return false }
+        for value in affectedRanges { unfoldRuns(affectedBy: value.rangeValue) }
+        return true
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        let adjusted = textStorage == nil ? ranges : adjustedForFolds(ranges, previous: selectedRange())
+        super.setSelectedRanges(adjusted, affinity: affinity, stillSelecting: stillSelecting)
+        if !stillSelecting, textStorage != nil { unfoldPartiallySelectedRuns() }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        drawFoldPills(in: dirtyRect)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        if let pill = foldPills(in: visibleRect).first(where: { $0.rect.contains(point) }) {
+            unfold(run: pill.run)
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
     override func insertTab(_ sender: Any?) {
         insertText("    ", replacementRange: selectedRange())
     }
@@ -200,12 +242,16 @@ final class LineNumberRuler: NSRulerView {
     private weak var textView: NSTextView?
     private var lineStarts: [Int] = [0]
     private var lineStartsValid = false
+    /// Colonne des chevrons de repli, à droite des numéros.
+    private let foldColumn: CGFloat = 14
+    /// Les chevrons ▾ (dépliés) ne s'affichent qu'au survol de la marge.
+    private var isHovering = false { didSet { if oldValue != isHovering { needsDisplay = true } } }
 
     init(textView: NSTextView, scrollView: NSScrollView) {
         self.textView = textView
         super.init(scrollView: scrollView, orientation: .verticalRuler)
         clientView = textView
-        ruleThickness = 44
+        ruleThickness = 52
         NotificationCenter.default.addObserver(
             self, selector: #selector(boundsChanged), name: NSView.boundsDidChangeNotification, object: scrollView.contentView
         )
@@ -216,6 +262,31 @@ final class LineNumberRuler: NSRulerView {
     required init(coder: NSCoder) { fatalError("init(coder:) indisponible") }
 
     @objc private func boundsChanged() { needsDisplay = true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+
+    override func mouseEntered(with event: NSEvent) { isHovering = true }
+    override func mouseExited(with event: NSEvent) { isHovering = false }
+
+    /// Clic sur un chevron : replie ou déplie la zone qui commence à cette ligne.
+    override func mouseDown(with event: NSEvent) {
+        guard let textView = textView as? CodeNSTextView, let layoutManager = textView.layoutManager,
+              let container = textView.textContainer else { return super.mouseDown(with: event) }
+        let local = convert(event.locationInWindow, from: nil)
+        guard local.x >= ruleThickness - foldColumn - 6 else { return super.mouseDown(with: event) }
+        let point = textView.convert(local, from: self)
+        let y = point.y - textView.textContainerOrigin.y
+        guard (textView.string as NSString).length > 0 else { return }
+        let glyph = layoutManager.glyphIndex(for: NSPoint(x: 0, y: y), in: container)
+        let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        guard y >= fragment.minY, y < fragment.maxY else { return }
+        let line = lineNumber(at: layoutManager.characterIndexForGlyph(at: glyph)) - 1
+        if let region = textView.foldRegion(headerLine: line) { textView.toggleFold(region) }
+    }
 
     func invalidateLineStarts() {
         lineStartsValid = false
@@ -235,7 +306,7 @@ final class LineNumberRuler: NSRulerView {
         lineStarts = starts
         lineStartsValid = true
         let digits = max(2, String(starts.count).count)
-        let needed = CGFloat(digits) * font.maximumAdvancement.width + 22
+        let needed = CGFloat(digits) * font.maximumAdvancement.width + 16 + foldColumn
         if abs(needed - ruleThickness) > 1 { ruleThickness = needed }
     }
 
@@ -259,6 +330,19 @@ final class LineNumberRuler: NSRulerView {
         let charRange = layoutManager.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
         let origin = textView.textContainerOrigin
         let length = (textView.string as NSString).length
+        let codeView = textView as? CodeNSTextView
+        let storage = textView.textStorage
+
+        func drawChevron(folded: Bool, y: CGFloat, height: CGFloat) {
+            let name = folded ? "chevron.right" : "chevron.down"
+            let config = NSImage.SymbolConfiguration(pointSize: 8, weight: .bold)
+                .applying(.init(hierarchicalColor: folded ? .controlAccentColor : .secondaryLabelColor))
+            guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config) else { return }
+            let point = convert(NSPoint(x: 0, y: y + origin.y), from: textView)
+            let size = image.size
+            let x = ruleThickness - foldColumn + (foldColumn - size.width) / 2 - 2
+            image.draw(in: NSRect(x: x, y: point.y + (height - size.height) / 2, width: size.width, height: size.height))
+        }
 
         func draw(_ number: Int, y: CGFloat, height: CGFloat) {
             let isCurrent = number == currentLine
@@ -269,7 +353,7 @@ final class LineNumberRuler: NSRulerView {
             let label = NSAttributedString(string: "\(number)", attributes: attributes)
             let size = label.size()
             let point = convert(NSPoint(x: 0, y: y + origin.y), from: textView)
-            label.draw(at: NSPoint(x: ruleThickness - size.width - 10, y: point.y + (height - size.height) / 2))
+            label.draw(at: NSPoint(x: ruleThickness - foldColumn - size.width - 4, y: point.y + (height - size.height) / 2))
         }
 
         var lineIndex = lineNumber(at: charRange.location) - 1
@@ -282,9 +366,20 @@ final class LineNumberRuler: NSRulerView {
                 if extra.height > 0 { draw(lineIndex + 1, y: extra.minY, height: extra.height) }
                 break
             }
+            // Ligne masquée par un repli : on saute tout le texte replié d'un coup.
+            if start > 0, let storage, storage.attribute(.codeFolded, at: start - 1, effectiveRange: nil) != nil {
+                var run = NSRange()
+                _ = storage.attribute(.codeFolded, at: start - 1, longestEffectiveRange: &run, in: NSRange(location: 0, length: length))
+                lineIndex = max(lineIndex + 1, lineNumber(at: NSMaxRange(run)))
+                continue
+            }
             let glyph = layoutManager.glyphIndexForCharacter(at: start)
             let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
             draw(lineIndex + 1, y: fragment.minY, height: fragment.height)
+            if let codeView, let region = codeView.foldRegion(headerLine: lineIndex) {
+                let folded = codeView.isFolded(region)
+                if folded || isHovering { drawChevron(folded: folded, y: fragment.minY, height: fragment.height) }
+            }
             lineIndex += 1
         }
     }

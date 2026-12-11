@@ -235,3 +235,8 @@
 "common.cancel" = "Cancel";
 "a11y.expanded" = "expanded";
 "a11y.collapsed" = "collapsed";
+"menu.fold" = "Code Folding";
+"menu.fold.fold" = "Fold";
+"menu.fold.unfold" = "Unfold";
+"menu.fold.foldAll" = "Fold All";
+"menu.fold.unfoldAll" = "Unfold All";

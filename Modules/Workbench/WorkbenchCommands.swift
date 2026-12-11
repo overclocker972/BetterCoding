@@ -1,4 +1,5 @@
 public import SwiftUI
+import AppKit
 import SettingsStore
 
 /// Menus de l'application et raccourcis clavier.
@@ -28,6 +29,16 @@ public struct WorkbenchCommands: Commands {
             } label: { Text(l: "tab.close") }
             .keyboardShortcut("w", modifiers: [.command, .option])
             .disabled(model.workspace.selectedID == nil)
+        }
+
+        CommandGroup(after: .textEditing) {
+            Menu {
+                foldButton("menu.fold.fold", #selector(CodeNSTextView.foldAtCursor(_:)), .leftArrow, [.command, .option])
+                foldButton("menu.fold.unfold", #selector(CodeNSTextView.unfoldAtCursor(_:)), .rightArrow, [.command, .option])
+                Divider()
+                foldButton("menu.fold.foldAll", #selector(CodeNSTextView.foldAll(_:)), .leftArrow, [.command, .option, .shift])
+                foldButton("menu.fold.unfoldAll", #selector(CodeNSTextView.unfoldAll(_:)), .rightArrow, [.command, .option, .shift])
+            } label: { Text(l: "menu.fold") }
         }
 
         CommandGroup(before: .sidebar) {
@@ -62,6 +73,12 @@ public struct WorkbenchCommands: Commands {
             Button { model.live.stop() } label: { Text(l: "run.stop") }
                 .keyboardShortcut(".", modifiers: .command)
         }
+    }
+
+    /// Action de repli envoyée à l'éditeur qui a le focus.
+    private func foldButton(_ key: LocalizedStringKey, _ action: Selector, _ arrow: KeyEquivalent, _ modifiers: EventModifiers) -> some View {
+        Button { NSApp.sendAction(action, to: nil, from: nil) } label: { Text(l: key) }
+            .keyboardShortcut(arrow, modifiers: modifiers)
     }
 
     private func layoutBinding(_ keyPath: WritableKeyPath<WorkspaceLayout, Bool>) -> Binding<Bool> {

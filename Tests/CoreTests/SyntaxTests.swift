@@ -165,3 +165,41 @@ struct SyntaxTests {
         #expect(syntax.lineStarts == [0, 6, 13, 19])
     }
 }
+
+// MARK: - Repli de code
+
+@Suite struct FoldRangesTests {
+    private func spans(_ text: String) -> [String] {
+        FoldRanges.regions(in: text as NSString).map { "\($0.startLine)-\($0.endLine)" }
+    }
+
+    @Test func bracesHideBodyButKeepClosingLine() {
+        let text = "func a() {\n    let x = 1\n    if x {\n        y()\n    }\n}\n"
+        #expect(spans(text) == ["0-4", "2-3"])
+        let region = FoldRanges.regions(in: text as NSString)[0]
+        let hidden = (text as NSString).substring(with: region.hiddenRange)
+        #expect(hidden == "\n    let x = 1\n    if x {\n        y()\n    }")
+    }
+
+    @Test func pythonTrailingBlankLinesStayVisible() {
+        let text = "def f():\n    a = 1\n\n    b = 2\n\n\ndef g():\n    pass"
+        #expect(spans(text) == ["0-3", "6-7"])
+        let last = FoldRanges.regions(in: text as NSString)[1]
+        #expect(NSMaxRange(last.hiddenRange) == (text as NSString).length)
+    }
+
+    @Test func flatTextHasNoRegions() {
+        #expect(spans("a\nb\n\nc\n").isEmpty)
+        #expect(spans("").isEmpty)
+    }
+
+    @Test func tabsCountAsIndentation() {
+        #expect(spans("<ul>\n\t<li>x</li>\n</ul>") == ["0-1"])
+    }
+
+    @Test func windowsLineEndings() {
+        let text = "if a:\r\n    b\r\nc\r\n"
+        let region = FoldRanges.regions(in: text as NSString)[0]
+        #expect((text as NSString).substring(with: region.hiddenRange) == "\r\n    b")
+    }
+}

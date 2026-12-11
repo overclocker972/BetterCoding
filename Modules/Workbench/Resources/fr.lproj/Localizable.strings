@@ -235,3 +235,8 @@
 "common.cancel" = "Annuler";
 "a11y.expanded" = "déplié";
 "a11y.collapsed" = "replié";
+"menu.fold" = "Repli de code";
+"menu.fold.fold" = "Replier";
+"menu.fold.unfold" = "Déplier";
+"menu.fold.foldAll" = "Tout replier";
+"menu.fold.unfoldAll" = "Tout déplier";

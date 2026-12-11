@@ -43,7 +43,11 @@ final class SyntaxHighlighter: NSObject, @MainActor NSTextStorageDelegate {
             return
         }
         textStorage.beginEditing()
-        if editedRange.length > 0 { textStorage.addAttribute(.font, value: font, range: editedRange) }
+        if editedRange.length > 0 {
+            textStorage.addAttribute(.font, value: font, range: editedRange)
+            // Un texte tapé ou rétabli (annuler) ne doit jamais naître replié.
+            textStorage.removeAttribute(.codeFolded, range: editedRange)
+        }
         syntax.edit(text: textStorage.string as NSString, editedRange: editedRange, delta: delta) { start, length, tokens in
             Self.paint(textStorage, start: start, length: length, tokens: tokens)
         }
