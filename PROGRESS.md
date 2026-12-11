@@ -85,7 +85,7 @@ Machine de test : M1, 8 Go de RAM. Xcode est installé mais sa licence n'est pas
 - [x] 6d. Gestionnaire de modèles dans Réglages > IA (télécharger, importer, supprimer, RAM, alerte si RAM insuffisante)
 - [x] 6e. Paramètres : température, contexte, prompt système ; modèle différent par usage (chat / autocomplétion / débogage / leçons)
 - [ ] 6f. MLX Swift (dès que le compilateur Metal est disponible)
-- [ ] Livraison : app sur le disque SATA + push GitHub
+- [x] Livraison : app sur le disque SATA + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)
 

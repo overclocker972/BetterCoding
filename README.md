@@ -75,6 +75,15 @@ Tout tourne sur le Mac, rien n'est envoyé sur Internet.
 - **Autocomplétion inline** : une suggestion grise apparaît en fin de ligne ; **Tab** l'accepte, **Échap** l'ignore.
 - **Réglages > IA** : chaque fonction peut être désactivée.
 
+### Modèles locaux (llama.cpp)
+Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une fois le modèle téléchargé.
+- **Catalogue de modèles conseillés** (format GGUF) avec taille, mémoire estimée et alerte si le Mac n'a pas assez de RAM.
+- **Téléchargement depuis Hugging Face** avec progression, annulation et reprise ; ou **import** d'un fichier `.gguf` déjà présent.
+- **llama.cpp embarqué** avec accélération Metal.
+- **Réglages** : créativité (précis, équilibré, créatif), taille du contexte, consigne personnelle ajoutée à chaque demande.
+- **Un modèle par usage** : un modèle pour le chat, un autre (plus petit et plus rapide) pour l'autocomplétion, le débogage ou les leçons. Les modèles inutilisés sont retirés de la mémoire.
+- MLX viendra plus tard (il demande la licence Xcode acceptée sur la machine de compilation).
+
 ### Reste de l'interface
 - Éditeur provisoire : numéros de ligne, coloration légère (Python, HTML), indentation automatique, retour à la ligne optionnel.
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
@@ -93,7 +102,8 @@ Tout tourne sur le Mac, rien n'est envoyé sur Internet.
 | 4 | Moniteur de ressources (CPU, mémoire, GPU, moteur neuronal, thermique, énergie, par processus) | ✅ |
 | 5 | Aperçu des frameworks web : serveur de dev ✅, Flask/Streamlit ✅ ; pygame, tkinter/PyQt, SwiftUI ⬜ | 🟡 |
 | 6 | IA Apple Intelligence : chat, diff Appliquer/Refuser, débogage, clic droit, autocomplétion, réglages | ✅ |
-| 7–9 | Modèles locaux (MLX, llama.cpp), musique | ⏳ |
+| 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, réglages, modèle par usage (MLX ⬜) | 🟡 |
+| 7 | Musique | ⏳ |
 | 10–19 | LSP, Git, débogueur, musique, leçons, autres langages, notebooks | ⏳ |
 
 **Limites actuelles, en toute transparence :**
