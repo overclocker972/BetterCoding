@@ -216,3 +216,86 @@ struct UTF8ChunkDecoderTests {
         #expect(text == "é🙂")
     }
 }
+
+/// Réserve de processus chauds : même comportement qu'à froid, démarrage préparé.
+@Suite("Processus chauds", .enabled(if: PythonLocator.defaultInterpreter() != nil, "Python introuvable"))
+struct WarmPoolTests {
+    let pool = WarmPool()
+    var runner: PythonRunner { PythonRunner(interpreter: PythonLocator.defaultInterpreter()!, warmPool: pool) }
+    let workDir = URL(filePath: FileManager.default.temporaryDirectory.path).resolvingSymlinksInPath()
+
+    func run(_ code: String, safeMode: Bool = true, timeout: Duration = .seconds(5)) async -> PythonRunOutput {
+        var output = PythonRunOutput()
+        let request = PythonRunRequest(code: code, safeMode: safeMode, timeout: timeout, workingDirectory: workDir)
+        for await event in runner.run(request) { output.apply(event) }
+        return output
+    }
+
+    /// Attend qu'un processus chaud soit prêt dans la réserve.
+    func waitForWarm() async throws {
+        for _ in 0..<100 where pool.count == 0 {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try #require(pool.count == 1)
+    }
+
+    /// Code qui dit s'il tourne dans un processus chaud (BC_OPTIONS n'y est pas défini).
+    static let probe = """
+        import os, sys
+        warm = os.environ.get('BC_OPTIONS') is None
+        print('chaud' if warm else 'froid', os.path.realpath(os.getcwd()))
+        try:
+            input()
+        except EOFError:
+            print('stdin fermé')
+        """
+
+    @Test func successiveRunsUseWarmProcesses() async throws {
+        runner.prewarm(safeMode: true)
+        try await waitForWarm()
+        let first = await run(Self.probe)
+        // realpath donne /private/var/… alors que Foundation garde /var/… : on compare la fin.
+        #expect(first.stdout.hasPrefix("chaud /"))
+        #expect(first.stdout.hasSuffix("/\(workDir.lastPathComponent)\nstdin fermé\n"))
+        #expect(first.exit == .exited(0))
+        #expect(first.variables.contains { $0.name == "warm" && $0.repr == "True" })
+
+        // L'exécution a relancé un processus chaud pour la suivante.
+        try await waitForWarm()
+        let second = await run("import sys\nx = 1\nprint('matplotlib.pyplot' in sys.modules)")
+        #expect(second.stdout == "True\n", "numpy et matplotlib déjà chargés")
+        #expect(second.inlineValues.contains { $0.line == 2 && $0.text == "x = 1" })
+    }
+
+    @Test func firstRunWithoutWarmProcessIsColdThenPoolFills() async throws {
+        let output = await run(Self.probe)
+        #expect(output.stdout.hasPrefix("froid "))
+        try await waitForWarm()
+    }
+
+    @Test func warmProcessKeepsSafeModeAndTimeout() async throws {
+        runner.prewarm(safeMode: true)
+        try await waitForWarm()
+        let target = FileManager.default.temporaryDirectory.appending(path: "bc-test-\(UUID()).txt")
+        let write = await run("open(\(String(reflecting: target.path)), 'w').write('x')")
+        #expect(write.blockedActions == ["écriture de fichier"])
+        #expect(!FileManager.default.fileExists(atPath: target.path))
+
+        try await waitForWarm()
+        let loop = await run("while True:\n    pass", timeout: .milliseconds(600))
+        #expect(loop.exit == .timedOut)
+    }
+
+    @Test func manualAndLiveRunsHaveSeparateWarmProcesses() async throws {
+        runner.prewarm(safeMode: true)
+        try await waitForWarm()
+        // Mode sûr désactivé (⌘R) : ne prend pas le processus du mode sûr.
+        let manual = await run(Self.probe, safeMode: false)
+        #expect(manual.stdout.hasPrefix("froid "))
+        for _ in 0..<100 where pool.count < 2 {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(pool.count == 2)
+    }
+}
+

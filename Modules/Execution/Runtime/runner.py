@@ -1,6 +1,11 @@
 """BetterCoding — exécuteur Python lancé dans un processus séparé.
 
 Usage : python3 -u -E -B runner.py <fichier_de_code>
+        python3 -u -E -B runner.py --warm
+
+En mode --warm (processus « chaud » préparé à l'avance), numpy et matplotlib sont
+importés tout de suite, puis le runner attend sur stdin une ligne JSON
+{"code_path", "options", "cwd"} avant d'exécuter le code.
 
 Le résultat structuré (erreurs, images, variables…) est envoyé en JSON, une ligne
 par message, sur le descripteur 3. stdout et stderr restent ceux du programme.
@@ -27,12 +32,19 @@ import bc_inline  # noqa: E402
 # ---------------------------------------------------------------------------
 
 def install_cpu_limit(seconds):
-    """Limite le temps CPU (filet de sécurité en plus du délai côté app)."""
+    """Limite le temps CPU (filet de sécurité en plus du délai côté app).
+
+    La limite porte sur tout le processus : le temps déjà consommé (préchargement
+    d'un processus chaud) est ajouté pour laisser `seconds` au code de l'utilisateur.
+    """
     if not seconds:
         return
     try:
+        import math
         import resource
-        resource.setrlimit(resource.RLIMIT_CPU, (int(seconds), int(seconds) + 1))
+        usage = resource.getrusage(resource.RUSAGE_SELF)
+        limit = int(seconds) + math.ceil(usage.ru_utime + usage.ru_stime)
+        resource.setrlimit(resource.RLIMIT_CPU, (limit, limit + 1))
     except (ImportError, ValueError, OSError):
         pass
 
@@ -182,10 +194,9 @@ def report_exception(error, file_name):
 # Exécution
 # ---------------------------------------------------------------------------
 
-def main():
-    options = json.loads(os.environ.get("BC_OPTIONS") or "{}")
+def main(code_path, options):
     file_name = options.get("file_name") or "main.py"
-    with open(sys.argv[1], encoding="utf-8") as handle:
+    with open(code_path, encoding="utf-8") as handle:
         source = handle.read()
     linecache.cache[file_name] = (len(source), None, source.splitlines(True), file_name)
 
@@ -242,5 +253,52 @@ def main():
     return status
 
 
+# ---------------------------------------------------------------------------
+# Processus chaud
+# ---------------------------------------------------------------------------
+
+PRELOADED = ("numpy", "matplotlib", "matplotlib.pyplot")
+
+
+def preload():
+    """Importe les bibliothèques lourdes, sorties coupées : rien ne doit fuiter
+    dans la sortie de la future exécution (ex. construction du cache de polices)."""
+    saved = os.dup(1), os.dup(2)
+    null = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(null, 1)
+    os.dup2(null, 2)
+    try:
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            for name in PRELOADED:
+                try:
+                    __import__(name)
+                except Exception:
+                    break
+    finally:
+        os.dup2(saved[0], 1)
+        os.dup2(saved[1], 2)
+        for fd in (null, *saved):
+            os.close(fd)
+
+
+def wait_for_work():
+    """Attend l'ordre de l'app. Fin de stdin (app fermée) : on s'arrête sans rien faire."""
+    line = sys.stdin.buffer.readline()
+    if not line.strip():
+        sys.exit(0)
+    order = json.loads(line)
+    # Le code ne doit jamais pouvoir lire stdin (pas d'input() bloquant en Live).
+    null = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null, 0)
+    os.close(null)
+    os.chdir(order["cwd"])
+    return order["code_path"], order.get("options") or {}
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    if sys.argv[1:] == ["--warm"]:
+        preload()
+        sys.exit(main(*wait_for_work()))
+    sys.exit(main(sys.argv[1], json.loads(os.environ.get("BC_OPTIONS") or "{}")))

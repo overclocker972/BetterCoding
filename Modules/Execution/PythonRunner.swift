@@ -66,9 +66,12 @@ public enum PythonRunEvent: Sendable, Equatable {
 public struct PythonRunner: Sendable {
     public let interpreter: URL
     public var maxOutputBytes = 2_000_000
+    /// Réserve de processus préparés à l'avance (mode Live). `nil` : toujours à froid.
+    public var warmPool: WarmPool?
 
-    public init(interpreter: URL) {
+    public init(interpreter: URL, warmPool: WarmPool? = nil) {
         self.interpreter = interpreter
+        self.warmPool = warmPool
     }
 
     /// Dossier du runtime Python (runner.py + shims) embarqué dans le module.
@@ -95,52 +98,33 @@ public struct PythonRunner: Sendable {
         job: Job,
         continuation: AsyncStream<PythonRunEvent>.Continuation
     ) throws {
-        let scratch = FileManager.default.temporaryDirectory
-            .appending(path: "BetterCoding/run-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-        let codeFile = scratch.appending(path: "code.py")
-        try request.code.write(to: codeFile, atomically: false, encoding: .utf8)
-
         let options: [String: Any] = [
             "safe_mode": request.safeMode,
             "file_name": request.fileName,
             "inline_values": request.inlineValues,
             "cpu_seconds": max(1, Int(request.timeout.components.seconds) + 1),
         ]
-        let optionsJSON = String(decoding: try JSONSerialization.data(withJSONObject: options), as: UTF8.self)
-
-        // Caches persistants (police matplotlib…) : sinon reconstruits à chaque exécution.
-        let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appending(path: "BetterCoding/python", directoryHint: .isDirectory)
-        try? FileManager.default.createDirectory(at: cache.appending(path: "matplotlib"), withIntermediateDirectories: true)
-
-        let environment = [
-            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin",
-            "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
-            "LANG": "en_US.UTF-8",
-            "TMPDIR": scratch.path,
-            "BC_SCRATCH": scratch.path,
-            "BC_OPTIONS": optionsJSON,
-            "MPLBACKEND": "module://bc_matplotlib",
-            "BC_CACHE": cache.path,
-            "MPLCONFIGDIR": cache.appending(path: "matplotlib").path,
-        ]
-
-        // -u : sorties non tamponnées ; -E : ignore PYTHONPATH & co ; -B : pas de .pyc.
-        var executable = interpreter.path
-        var arguments = ["-u", "-E", "-B", Self.runtimeDirectory.appending(path: "runner.py").path, codeFile.path]
-        if request.safeMode, let sandbox = SystemSandbox.wrap(
-            executable: executable, arguments: arguments, writable: [scratch, cache]
-        ) {
-            (executable, arguments) = sandbox
+        let key = WarmPool.Key(interpreter: interpreter.path, safeMode: request.safeMode)
+        let launched: (process: SpawnedProcess, scratch: URL)
+        if let warm = warmPool?.take(key), dispatch(request, options: options, to: warm) {
+            launched = (warm.process, warm.scratch)
+        } else {
+            let scratch = try Self.makeScratch()
+            let codeFile = scratch.appending(path: "code.py")
+            try request.code.write(to: codeFile, atomically: false, encoding: .utf8)
+            let optionsJSON = String(decoding: try JSONSerialization.data(withJSONObject: options), as: UTF8.self)
+            let process = try spawn(
+                scratch: scratch,
+                safeMode: request.safeMode,
+                mode: .cold(codeFile: codeFile, options: optionsJSON),
+                workingDirectory: request.workingDirectory.path
+            )
+            launched = (process, scratch)
         }
+        let process = launched.process
+        let scratch = launched.scratch
+        refill(key)
 
-        let process = try ProcessSpawner.spawn(
-            executable: executable,
-            arguments: arguments,
-            environment: environment,
-            workingDirectory: request.workingDirectory.path
-        )
         job.attach(pid: process.pid)
 
         let readers = DispatchGroup()
@@ -210,6 +194,132 @@ public struct PythonRunner: Sendable {
             continuation.yield(.finished(exit))
             continuation.finish()
         }
+    }
+}
+
+// MARK: - Lancement
+
+extension PythonRunner {
+    enum LaunchMode {
+        /// Exécute directement ce fichier avec ces options (JSON).
+        case cold(codeFile: URL, options: String)
+        /// Précharge numpy/matplotlib puis attend son ordre sur stdin.
+        case warm
+    }
+
+    /// Dossier temporaire propre à un processus (son TMPDIR).
+    static func makeScratch() throws -> URL {
+        let scratch = FileManager.default.temporaryDirectory
+            .appending(path: "BetterCoding/run-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        return scratch
+    }
+
+    /// Caches persistants (police matplotlib…) : sinon reconstruits à chaque exécution.
+    static var cacheDirectory: URL {
+        let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appending(path: "BetterCoding/python", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: cache.appending(path: "matplotlib"), withIntermediateDirectories: true)
+        return cache
+    }
+
+    func spawn(scratch: URL, safeMode: Bool, mode: LaunchMode, workingDirectory: String) throws -> SpawnedProcess {
+        let cache = Self.cacheDirectory
+        var environment = [
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin",
+            "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
+            "LANG": "en_US.UTF-8",
+            "TMPDIR": scratch.path,
+            "BC_SCRATCH": scratch.path,
+            "MPLBACKEND": "module://bc_matplotlib",
+            "BC_CACHE": cache.path,
+            "MPLCONFIGDIR": cache.appending(path: "matplotlib").path,
+        ]
+
+        // -u : sorties non tamponnées ; -E : ignore PYTHONPATH & co ; -B : pas de .pyc.
+        var executable = interpreter.path
+        var arguments = ["-u", "-E", "-B", Self.runtimeDirectory.appending(path: "runner.py").path]
+        switch mode {
+        case .cold(let codeFile, let options):
+            arguments.append(codeFile.path)
+            environment["BC_OPTIONS"] = options
+        case .warm:
+            arguments.append("--warm")
+        }
+        if safeMode, let sandbox = SystemSandbox.wrap(
+            executable: executable, arguments: arguments, writable: [scratch, cache]
+        ) {
+            (executable, arguments) = sandbox
+        }
+
+        return try ProcessSpawner.spawn(
+            executable: executable,
+            arguments: arguments,
+            environment: environment,
+            workingDirectory: workingDirectory,
+            stdinPipe: mode.isWarm
+        )
+    }
+
+    /// Confie le code à un processus chaud. `false` : il faut repartir à froid.
+    func dispatch(_ request: PythonRunRequest, options: [String: Any], to warm: WarmPool.Idle) -> Bool {
+        let codeFile = warm.scratch.appending(path: "code.py")
+        let order: [String: Any] = [
+            "code_path": codeFile.path,
+            "options": options,
+            "cwd": request.workingDirectory.path,
+        ]
+        guard let stdin = warm.process.stdin,
+              (try? request.code.write(to: codeFile, atomically: false, encoding: .utf8)) != nil,
+              var line = try? JSONSerialization.data(withJSONObject: order)
+        else {
+            WarmPool.discard(warm)
+            return false
+        }
+        line.append(0x0A)
+        let written = line.withUnsafeBytes { buffer -> Bool in
+            var offset = 0
+            while offset < buffer.count {
+                let count = write(stdin, buffer.baseAddress! + offset, buffer.count - offset)
+                if count > 0 { offset += count } else if count == -1 && errno == EINTR { continue } else { return false }
+            }
+            return true
+        }
+        guard written else {
+            WarmPool.discard(warm)
+            return false
+        }
+        close(stdin)
+        return true
+    }
+
+    /// Prépare dès maintenant un processus chaud (ouverture d'un projet en mode Live).
+    public func prewarm(safeMode: Bool) {
+        refill(WarmPool.Key(interpreter: interpreter.path, safeMode: safeMode))
+    }
+
+    /// Prépare en arrière-plan le processus de la prochaine exécution.
+    func refill(_ key: WarmPool.Key) {
+        guard let pool = warmPool, pool.isEmpty(key) else { return }
+        let runner = self
+        DispatchQueue.global(qos: .utility).async {
+            guard pool.isEmpty(key), let scratch = try? Self.makeScratch() else { return }
+            do {
+                let process = try runner.spawn(
+                    scratch: scratch, safeMode: key.safeMode, mode: .warm, workingDirectory: scratch.path
+                )
+                pool.put(key, WarmPool.Idle(process: process, scratch: scratch))
+            } catch {
+                try? FileManager.default.removeItem(at: scratch)
+                Log.app.error("Processus Python chaud impossible : \(String(describing: error))")
+            }
+        }
+    }
+}
+
+extension PythonRunner.LaunchMode {
+    var isWarm: Bool {
+        if case .warm = self { true } else { false }
     }
 }
 

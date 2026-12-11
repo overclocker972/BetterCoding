@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 3 — exécution Live de Python (Python embarqué, valeurs inline, bac à sable)
-**Sous-tâche en cours :** 3d. Réserve de processus chauds
-**Dernier fichier modifié :** Modules/Execution/SystemSandbox.swift
+**Sous-tâche en cours :** livraison de l'étape 3 (ensuite : étape 4 — moniteur)
+**Dernier fichier modifié :** Modules/Execution/WarmPool.swift, Modules/Execution/PythonRunner.swift
 
 ## Tableau des étapes
 
@@ -12,7 +12,7 @@
 |---|---|---|
 | 1. Squelette, layout, Liquid Glass, fonds | ✅ | Fenêtre, Liquid Glass, fonds image/vidéo, voile, économie, accueil, icône |
 | 2. Éditeur + Python embarqué | ✅ | Explorateur, coloration complète, repli, multi-curseurs, minimap · Python 3.13 embarqué (numpy, matplotlib) livré à l’étape 3a |
-| 3. Exécution Live | 🟡 | Live, processus séparé, délai, mode sûr, ▶ ⌘R ✅ · valeurs inline, bac à sable système ⬜ |
+| 3. Exécution Live | ✅ | Live, processus séparé, délai, mode sûr, ▶ ⌘R, valeurs inline, bac à sable système, processus chauds |
 | 4. Moniteur | ⬜ | |
 | 5. Apple Intelligence | ⬜ | Détection de disponibilité seulement |
 | 6. Modèles locaux | ⬜ | |
@@ -48,7 +48,7 @@
 - [x] 3a. Python embarqué : `scripts/fetch-python.sh` (CPython 3.13 autonome + numpy + matplotlib dans `Vendor/python`, non versionné), copié dans l'app par `build-app.sh` — 188 Mo, signé, testé (graphique matplotlib en 1,4 s)
 - [x] 3b. Valeurs inline : la valeur des variables affichée en gris au bout de chaque ligne exécutée (`bc_inline.py` + `InlineValuesDrawing.swift`, ×N si la ligne a tourné plusieurs fois, atténuées quand le code a changé, réglage Éditeur)
 - [x] 3c. Bac à sable du système (`sandbox-exec`) en mode Live : pas de réseau, écriture seulement dans le dossier temporaire (`SystemSandbox.swift`, aussi pas de sous-processus ; testé avec une écriture via ctypes qui contourne Python)
-- [ ] 3d. Réserve de processus chauds : un Python déjà prêt (matplotlib préchargé) attend le prochain lancement
+- [x] 3d. Réserve de processus chauds : un Python déjà prêt (numpy + matplotlib préchargés) attend le prochain lancement, un par mode (sûr / normal) ; reçoit le code par stdin, puis stdin est fermé ; relancé en arrière-plan après chaque exécution (`WarmPool.swift`, 4 tests)
 - [ ] Livraison : app sur le disque SATA + push GitHub
 
 ## Notes

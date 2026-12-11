@@ -53,8 +53,12 @@ final class LiveCoordinator {
         self.settings = settings
         self.workspace = workspace
         self.preview = preview
-        runner = PythonLocator.defaultInterpreter().map { PythonRunner(interpreter: $0) }
+        // Réserve de processus chauds : numpy/matplotlib déjà importés à chaque rendu Live.
+        runner = PythonLocator.defaultInterpreter().map { PythonRunner(interpreter: $0, warmPool: WarmPool()) }
         pythonUnavailable = runner == nil
+        if settings.values.liveModeEnabled {
+            runner?.prewarm(safeMode: settings.values.safeModeEnabled)
+        }
     }
 
     // MARK: Déclencheurs
