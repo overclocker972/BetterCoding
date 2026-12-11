@@ -15,6 +15,7 @@
 	<key>LSMinimumSystemVersion</key><string>26.0</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
 	<key>NSHighResolutionCapable</key><true/>
+	<key>NSAppleEventsUsageDescription</key><string>BetterCoding pilote Musique et Spotify pour afficher le morceau en cours et contrôler la lecture.</string>
 	<key>NSSupportsAutomaticTermination</key><false/>
 </dict>
 </plist>

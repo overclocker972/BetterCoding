@@ -56,6 +56,22 @@ struct SettingsValuesTests {
         #expect(decoded == values)
     }
 
+    @Test func musicSettingsDefaultAndPersist() throws {
+        let old = try JSONDecoder().decode(SettingsValues.self, from: Data(#"{"glassEnabled": true}"#.utf8))
+        #expect(old.musicEnabled)
+        #expect(old.musicSource == "auto")
+        #expect(old.musicShowInToolbar)
+        #expect(old.musicShowArtwork)
+
+        var values = SettingsValues()
+        values.musicEnabled = false
+        values.musicSource = "spotify"
+        values.musicShowInToolbar = false
+        values.musicShowArtwork = false
+        let decoded = try JSONDecoder().decode(SettingsValues.self, from: JSONEncoder().encode(values))
+        #expect(decoded == values)
+    }
+
     @Test func missingKeysFallBackToDefaults() throws {
         let json = Data(#"{"glassEnabled": false}"#.utf8)
         let decoded = try JSONDecoder().decode(SettingsValues.self, from: json)

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Synchronization
 import Testing
@@ -7,9 +8,17 @@ import Testing
 final class FakeMusicBackend: MusicBackend {
     let statuses: Mutex<[MusicSource: MusicStatus]>
     let commands = Mutex<[(MusicCommand, MusicSource)]>([])
+    let artworkRequests = Mutex(0)
+    let artworkData: Data?
 
-    init(_ statuses: [MusicSource: MusicStatus]) {
+    init(_ statuses: [MusicSource: MusicStatus], artwork: Data? = nil) {
         self.statuses = Mutex(statuses)
+        self.artworkData = artwork
+    }
+
+    func artwork(of source: MusicSource) async -> Data? {
+        artworkRequests.withLock { $0 += 1 }
+        return artworkData
     }
 
     func isRunning(_ source: MusicSource) -> Bool {
@@ -26,9 +35,18 @@ final class FakeMusicBackend: MusicBackend {
     }
 }
 
-private func track(_ source: MusicSource, _ state: PlaybackState, title: String = "Titre") -> MusicStatus {
+private func track(_ source: MusicSource, _ state: PlaybackState, title: String = "Titre",
+                   id: String = "1") -> MusicStatus {
     .track(NowPlaying(source: source, state: state, title: title, artist: "Artiste",
-                      duration: 200, position: 10, volume: 50, trackID: "1"))
+                      duration: 200, position: 10, volume: 50, trackID: id))
+}
+
+/// Petite image PNG valide.
+private func pngData() -> Data {
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2, bitsPerSample: 8,
+                               samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                               colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    return rep.representation(using: .png, properties: [:])!
 }
 
 @Suite("Scripts des lecteurs")
@@ -161,5 +179,41 @@ struct MusicPlayerModelTests {
         backend.statuses.withLock { $0[.appleMusic] = track(.appleMusic, .paused) }
         await model.refresh()
         #expect(model.position(at: model.updatedAt.addingTimeInterval(5)) == 10)
+    }
+
+    @Test func artworkIsLoadedOncePerTrack() async {
+        let backend = FakeMusicBackend([.spotify: track(.spotify, .playing)], artwork: pngData())
+        let model = MusicPlayerModel(backend: backend)
+        await model.refresh()
+        await model.refresh()
+        #expect(model.artwork != nil)
+        #expect(backend.artworkRequests.withLock { $0 } == 1)
+
+        backend.statuses.withLock { $0[.spotify] = track(.spotify, .playing, id: "2") }
+        await model.refresh()
+        #expect(backend.artworkRequests.withLock { $0 } == 2)
+
+        backend.statuses.withLock { $0[.spotify] = .stopped }
+        await model.refresh()
+        #expect(model.artwork == nil)
+    }
+
+    @Test func artworkCanBeTurnedOff() async {
+        let backend = FakeMusicBackend([.appleMusic: track(.appleMusic, .playing)], artwork: pngData())
+        let model = MusicPlayerModel(backend: backend)
+        model.loadsArtwork = false
+        await model.refresh()
+        #expect(model.artwork == nil)
+        #expect(backend.artworkRequests.withLock { $0 } == 0)
+    }
+
+    @Test func pollingWaitsWhileNotAllowed() async throws {
+        let backend = FakeMusicBackend([.appleMusic: track(.appleMusic, .playing)])
+        let model = MusicPlayerModel(backend: backend)
+        model.shouldPoll = { false }
+        model.start(interval: .milliseconds(10))
+        try await Task.sleep(for: .milliseconds(80))
+        model.stop()
+        #expect(model.nowPlaying == nil)
     }
 }

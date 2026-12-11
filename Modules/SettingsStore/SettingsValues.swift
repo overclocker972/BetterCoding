@@ -133,6 +133,16 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     /// Afficher les indicateurs CPU/RAM dans la barre d'outils.
     public var monitorShowInToolbar = true
 
+    // Mini-lecteur de musique
+    /// Suivre le morceau en cours dans Musique ou Spotify.
+    public var musicEnabled = true
+    /// Lecteur suivi : "auto", "appleMusic" ou "spotify".
+    public var musicSource = "auto"
+    /// Afficher le mini-lecteur dans la barre d'outils.
+    public var musicShowInToolbar = true
+    /// Afficher la pochette de l'album.
+    public var musicShowArtwork = true
+
     public init() {}
 
     /// Copie dont toutes les valeurs numériques sont ramenées dans leurs bornes.
@@ -182,6 +192,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
         case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorFontSize
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
+        case musicEnabled, musicSource, musicShowInToolbar, musicShowArtwork
         case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
         case aiAutoOpenPanel, aiReadsProjectFiles, aiProviderID
         case aiUseProviderIDs, aiCreativity, aiContextSize, aiCustomInstructions
@@ -224,6 +235,10 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         monitorEnabled = value(.monitorEnabled, defaults.monitorEnabled)
         monitorIntervalSeconds = value(.monitorIntervalSeconds, defaults.monitorIntervalSeconds)
         monitorShowInToolbar = value(.monitorShowInToolbar, defaults.monitorShowInToolbar)
+        musicEnabled = value(.musicEnabled, defaults.musicEnabled)
+        musicSource = value(.musicSource, defaults.musicSource)
+        musicShowInToolbar = value(.musicShowInToolbar, defaults.musicShowInToolbar)
+        musicShowArtwork = value(.musicShowArtwork, defaults.musicShowArtwork)
         aiEnabled = value(.aiEnabled, defaults.aiEnabled)
         aiEditorMenuEnabled = value(.aiEditorMenuEnabled, defaults.aiEditorMenuEnabled)
         aiErrorHelpEnabled = value(.aiErrorHelpEnabled, defaults.aiErrorHelpEnabled)

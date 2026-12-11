@@ -4,6 +4,7 @@ import DesignSystem
 import SettingsStore
 import LivePreview
 import AIEngine
+import MusicControl
 
 /// Fenêtre principale.
 ///
@@ -19,6 +20,7 @@ public struct WorkbenchView: View {
     @Environment(LiveCoordinator.self) private var live
     @Environment(WorkspaceSession.self) private var workspace
     @Environment(AIChatModel.self) private var chat
+    @Environment(MusicPlayerModel.self) private var music
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var windowWidth: Double = 1440
@@ -160,6 +162,13 @@ public struct WorkbenchView: View {
         }
         ToolbarItem(placement: .principal) {
             RunControls()
+        }
+        // Le mini-lecteur n'apparaît que si Musique ou Spotify est ouvert.
+        if settings.values.musicEnabled, settings.values.musicShowInToolbar,
+           music.activeSource != nil || music.unauthorizedSource != nil {
+            ToolbarItem(placement: .primaryAction) {
+                MusicWidget()
+            }
         }
         if settings.values.monitorShowInToolbar {
             ToolbarItem(placement: .primaryAction) {

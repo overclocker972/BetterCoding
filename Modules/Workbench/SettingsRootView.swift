@@ -147,7 +147,10 @@ public struct SettingsRootView: View {
         case .ai:
             AISettingsView()
 
-        case .music, .shortcuts:
+        case .music:
+            MusicSettingsView()
+
+        case .shortcuts:
             Text(l: "settings.comingSoon").foregroundStyle(.secondary)
         }
     }

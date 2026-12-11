@@ -5,6 +5,7 @@ public import TerminalKit
 import DesignSystem
 import SystemMonitor
 import AIEngine
+import MusicControl
 import AppKit
 
 /// Racine de l'état de l'app : créée une fois, partagée par toutes les fenêtres.
@@ -21,6 +22,8 @@ public final class AppModel {
     let ai: AIChatModel
     /// Modèles locaux (téléchargements, choix du moteur d'IA).
     let models: LocalModelsModel
+    /// Mini-lecteur (Musique, Spotify).
+    let music: MusicPlayerModel
 
     public init() {
         settings = AppSettings()
@@ -32,11 +35,25 @@ public final class AppModel {
         monitor = MonitorModel(settings: settings)
         ai = AIChatModel()
         models = LocalModelsModel(settings: settings, chat: ai)
+        music = MusicPlayerModel()
 
         // Aperçu → code : un clic sur un élément place le curseur sur sa ligne.
         preview.onSelectLine = { [workspace] line in workspace.reveal(line: line) }
 
         monitor.start()
+
+        // Le mini-lecteur ne sonde les lecteurs que si l'app est au premier plan,
+        // et se met à jour dès qu'on y revient.
+        music.shouldPoll = { NSApplication.shared.isActive }
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [music] _ in
+            MainActor.assumeIsolated {
+                guard music.isRunning else { return }
+                Task { await music.refresh() }
+            }
+        }
+        syncMusic()
 
         // Rien ne se perd en quittant : les frappes pas encore enregistrées partent tout de suite.
         NotificationCenter.default.addObserver(
@@ -48,6 +65,20 @@ public final class AppModel {
                 live.stopWebApp()
             }
         }
+    }
+
+    /// Applique les réglages Musique au mini-lecteur, puis recommence à chaque changement.
+    private func syncMusic() {
+        let values = withObservationTracking {
+            settings.values
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.syncMusic() }
+        }
+        let source = MusicSource(rawValue: values.musicSource)
+        // N'écrire que ce qui change : chaque écriture relance un rafraîchissement.
+        if music.preferredSource != source { music.preferredSource = source }
+        if music.loadsArtwork != values.musicShowArtwork { music.loadsArtwork = values.musicShowArtwork }
+        if values.musicEnabled { music.start() } else { music.stop() }
     }
 }
 
@@ -64,6 +95,7 @@ public extension View {
             .environment(model.monitor)
             .environment(model.ai)
             .environment(model.models)
+            .environment(model.music)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

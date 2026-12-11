@@ -84,6 +84,12 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - **Un modèle par usage** : un modèle pour le chat, un autre (plus petit et plus rapide) pour l'autocomplétion, le débogage ou les leçons. Les modèles inutilisés sont retirés de la mémoire.
 - MLX viendra plus tard (il demande la licence Xcode acceptée sur la machine de compilation).
 
+### Mini-lecteur de musique
+- Le morceau en cours de **Musique** ou **Spotify** s'affiche dans la barre d'outils, avec lecture / pause.
+- Un clic ouvre le lecteur : pochette, titre, artiste, album, progression (on peut se déplacer dans le morceau), volume, précédent / suivant.
+- **Réglages > Musique** : activer, choisir le lecteur (automatique, Musique ou Spotify), afficher dans la barre, afficher la pochette.
+- Pilotage par AppleScript : la première fois, macOS demande l'autorisation (Réglages Système > Confidentialité et sécurité > Automatisation). Un lecteur fermé n'est jamais lancé. Rien n'est interrogé quand l'app n'est pas au premier plan.
+
 ### Reste de l'interface
 - Éditeur provisoire : numéros de ligne, coloration légère (Python, HTML), indentation automatique, retour à la ligne optionnel.
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
@@ -103,8 +109,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 5 | Aperçu des frameworks web : serveur de dev ✅, Flask/Streamlit ✅ ; pygame, tkinter/PyQt, SwiftUI ⬜ | 🟡 |
 | 6 | IA Apple Intelligence : chat, diff Appliquer/Refuser, débogage, clic droit, autocomplétion, réglages | ✅ |
 | 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, réglages, modèle par usage (MLX ⬜) | 🟡 |
-| 7 | Musique | ⏳ |
-| 10–19 | LSP, Git, débogueur, musique, leçons, autres langages, notebooks | ⏳ |
+| 7 | Mini-lecteur de musique (Musique, Spotify) | ✅ |
+| 10–19 | LSP, Git, débogueur, leçons, autres langages, notebooks | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).

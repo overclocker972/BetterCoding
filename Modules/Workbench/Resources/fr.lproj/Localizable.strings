@@ -429,3 +429,30 @@
 "settings.ai.use.completion" = "Suggestions pendant la frappe";
 "settings.ai.use.debugging" = "Corriger les erreurs";
 "settings.ai.use.lessons" = "Leçons";
+
+/* Mini-lecteur de musique */
+"music.help" = "Morceau en cours — cliquer pour les commandes";
+"music.play" = "Lecture";
+"music.pause" = "Pause";
+"music.previous" = "Morceau précédent";
+"music.next" = "Morceau suivant";
+"music.position" = "Position dans le morceau";
+"music.volume" = "Volume";
+"music.nothingPlaying" = "Aucun morceau en cours.";
+"music.notAuthorized.title" = "Accès refusé";
+"music.notAuthorized.body %@" = "BetterCoding n'a pas le droit de piloter %@. Autorise-le dans Réglages Système > Confidentialité et sécurité > Automatisation.";
+"music.notAuthorized.open" = "Ouvrir les réglages d'Automatisation";
+"settings.music.enabled" = "Mini-lecteur de musique";
+"settings.music.enabled.help" = "Affiche le morceau en cours de Musique ou Spotify et permet de le contrôler.";
+"settings.music.source" = "Lecteur suivi";
+"settings.music.source.help" = "Automatique : celui qui joue en ce moment.";
+"settings.music.source.auto" = "Automatique";
+"settings.music.showInToolbar" = "Afficher dans la barre d'outils";
+"settings.music.showInToolbar.help" = "Le mini-lecteur apparaît seulement quand Musique ou Spotify est ouvert.";
+"settings.music.artwork" = "Afficher la pochette";
+"settings.music.access" = "Accès aux lecteurs";
+"settings.music.status" = "État";
+"settings.music.status.off" = "Désactivé";
+"settings.music.status.none" = "Aucun lecteur ouvert";
+"settings.music.status.blocked %@" = "%@ : accès refusé";
+"settings.music.permission" = "La première fois, macOS demande l'autorisation de piloter Musique ou Spotify. Si tu as refusé, tu peux changer d'avis dans les réglages d'Automatisation.";

@@ -26,6 +26,26 @@ enum MusicScripts {
         """
     }
 
+    /// Pochette du morceau en cours : octets de l'image (Musique) ou adresse web (Spotify).
+    static func artwork(for source: MusicSource) -> String {
+        let body = switch source {
+        case .spotify: "return artwork url of current track"
+        case .appleMusic: """
+            set t to current track
+            if (count of artworks of t) is 0 then return ""
+            return raw data of artwork 1 of t
+            """
+        }
+        return """
+        tell application "\(source.applicationName)"
+            with timeout of 3 seconds
+                if player state is stopped then return ""
+                \(body)
+            end timeout
+        end tell
+        """
+    }
+
     static func command(_ command: MusicCommand, for source: MusicSource) -> String {
         let body = switch command {
         case .playPause: "playpause"
