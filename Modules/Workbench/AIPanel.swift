@@ -11,7 +11,12 @@ struct AIPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             PanelHeader(systemImage: "sparkles", title: Text(l: "ai.title")) {
-                ProviderChip(status: status)
+                HStack(spacing: 8) {
+                    Toggle(isOn: $chat.codingMode) { Text("Code") }
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                    ProviderChip(status: status)
+                }
             }
 
             ScrollView {

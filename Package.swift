@@ -47,6 +47,7 @@ let package = Package(
             name: "AIEngine",
             dependencies: ["Core"],
             path: "Modules/AIEngine",
+            resources: [.process("Resources")],
             swiftSettings: swiftSettings
         ),
 

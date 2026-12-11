@@ -1,0 +1,30 @@
+{
+  "assistant": "BetterCoding AI",
+  "modes": {
+    "general": "Assistant général pour l'IDE.",
+    "coding": "Assistant spécialisé en développement : écrit, explique, refactorise et débogue le code."
+  },
+  "actions": [
+    {
+      "name": "read_file",
+      "description": "Lit le contenu d'un fichier du projet (chemin relatif).",
+      "example": "{\"action\":\"read_file\",\"args\":{\"path\":\"README.md\"}}"
+    },
+    {
+      "name": "list_files",
+      "description": "Liste les fichiers d'un dossier (chemin relatif).",
+      "example": "{\"action\":\"list_files\",\"args\":{\"directory\":\"Modules\"}}"
+    },
+    {
+      "name": "explain_code",
+      "description": "Explique un extrait de code fourni par l'utilisateur.",
+      "example": "{\"action\":\"explain_code\",\"args\":{\"code\":\"...\"}}"
+    },
+    {
+      "name": "write_file",
+      "description": "Propose l'écriture d'un fichier (l'utilisateur valide).",
+      "example": "{\"action\":\"write_file\",\"args\":{\"path\":\"foo.swift\",\"content\":\"...\"}}"
+    }
+  ],
+  "response_format": "Quand une action est nécessaire, réponds avec un bloc JSON unique : {\"action\":\"nom\",\"args\":{...}}. Sinon réponds en texte."
+}

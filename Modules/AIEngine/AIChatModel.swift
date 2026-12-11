@@ -2,11 +2,10 @@ public import Foundation
 public import Observation
 import FoundationModels
 
-/// Conversation minimale avec le modèle sur appareil d'Apple Intelligence.
 @MainActor
 @Observable
 public final class AIChatModel {
-    public enum Role: Equatable, Sendable { case user, assistant }
+    public enum Role: Equatable, Sendable { case user, assistant, system }
 
     public struct Message: Identifiable, Equatable, Sendable {
         public let id: UUID
@@ -22,10 +21,15 @@ public final class AIChatModel {
     public private(set) var messages: [Message] = []
     public var draft: String = ""
     public private(set) var isGenerating: Bool = false
+    public var codingMode: Bool = false
 
     private var session: LanguageModelSession?
+    private var sessionCodingMode: Bool?
+    private let actionsText: String
 
-    public init() {}
+    public init() {
+        self.actionsText = Self.loadActionsText()
+    }
 
     public var isAvailable: Bool {
         AppleIntelligenceStatus.current() == .available
@@ -39,17 +43,103 @@ public final class AIChatModel {
         isGenerating = true
         defer { isGenerating = false }
 
+        await runTurn(prompt: text)
+    }
+
+    public func reset() {
+        session = nil
+        sessionCodingMode = nil
+        messages.removeAll()
+    }
+
+    // MARK: - Tour de conversation
+
+    private func runTurn(prompt: String) async {
         do {
-            if session == nil { session = LanguageModelSession() }
-            let response = try await session!.respond(to: text)
-            messages.append(Message(role: .assistant, text: response.content))
+            let session = ensureSession()
+            let response = try await session.respond(to: prompt)
+            var reply = response.content
+
+            // Exécution d'une action si le modèle en demande une.
+            if let action = Self.parseAction(reply) {
+                let result = execute(action: action.name, args: action.args)
+                messages.append(Message(role: .assistant, text: reply))
+                messages.append(Message(role: .system, text: "Résultat de \(action.name) :\n\(result)"))
+                let followup = "Voici le résultat de l'action \(action.name) :\n\(result)\nFormule maintenant la réponse finale pour l'utilisateur."
+                let finalResponse = try await session.respond(to: followup)
+                reply = finalResponse.content
+            }
+
+            messages.append(Message(role: .assistant, text: reply))
         } catch {
             messages.append(Message(role: .assistant, text: "Erreur : \(error.localizedDescription)"))
         }
     }
 
-    public func reset() {
-        session = nil
-        messages.removeAll()
+    private func ensureSession() -> LanguageModelSession {
+        if let session, sessionCodingMode == codingMode {
+            return session
+        }
+        let instructions = Self.instructions(coding: codingMode, actions: actionsText)
+        let newSession = LanguageModelSession(instructions: instructions)
+        session = newSession
+        sessionCodingMode = codingMode
+        return newSession
+    }
+
+    // MARK: - Actions
+
+    private func execute(action: String, args: [String: Any]) -> String {
+        switch action {
+        case "read_file":
+            let path = (args["path"] as? String) ?? ""
+            let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appending(path: path)
+            return (try? String(contentsOf: url, encoding: .utf8)) ?? "Fichier introuvable : \(path)"
+        case "list_files":
+            let directory = (args["directory"] as? String) ?? ""
+            let base = FileManager.default.currentDirectoryPath
+            let dir = directory.isEmpty ? base : URL(fileURLWithPath: base).appending(path: directory).path
+            let items = (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []
+            return items.isEmpty ? "(dossier vide ou introuvable)" : items.joined(separator: "\n")
+        case "explain_code":
+            let code = (args["code"] as? String) ?? ""
+            return "Code reçu (\(code.count) caractères)."
+        case "write_file":
+            let path = (args["path"] as? String) ?? ""
+            return "Proposition d'écriture pour \(path) (non appliquée automatiquement)."
+        default:
+            return "Action inconnue : \(action)"
+        }
+    }
+
+    // MARK: - Parsing
+
+    private static func parseAction(_ text: String) -> (name: String, args: [String: Any])? {
+        guard let start = text.firstIndex(of: "{"),
+              let end = text.lastIndex(of: "}") else { return nil }
+        let json = String(text[start...end])
+        guard let data = json.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let name = obj["action"] as? String else { return nil }
+        let args = obj["args"] as? [String: Any] ?? [:]
+        return (name, args)
+    }
+
+    // MARK: - Instructions & actions
+
+    private static func instructions(coding: Bool, actions: String) -> String {
+        let base = coding
+            ? "Tu es un assistant spécialisé en développement logiciel. Tu aides à écrire, expliquer, refactoriser et déboguer du code. Réponds de façon concise et technique."
+            : "Tu es un assistant pour l'IDE BetterCoding. Réponds de façon utile et concise."
+        return base + "\n\nActions disponibles (utilise un bloc JSON si nécessaire) :\n" + actions
+    }
+
+    private static func loadActionsText() -> String {
+        if let url = Bundle.module.url(forResource: "ai_actions", withExtension: "json"),
+           let data = try? Data(contentsOf: url),
+           let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+        return "{}"
     }
 }
