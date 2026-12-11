@@ -274,8 +274,7 @@ public struct DetachedPreviewWindow: View {
 
     public var body: some View {
         ZStack {
-            DynamicBackground()
-            Veil()
+            WindowBackground()
             PreviewPane(isDetachedWindow: true).padding(10)
         }
         .frame(minWidth: 480, minHeight: 360)

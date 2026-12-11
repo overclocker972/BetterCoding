@@ -1,10 +1,22 @@
-import Core
+public import Core
 
 /// Langue de l'interface. `system` suit la langue de macOS.
 public enum InterfaceLanguage: String, Codable, CaseIterable, Sendable {
     case system
     case french = "fr"
     case english = "en"
+}
+
+/// Langage avec lequel l'utilisateur veut surtout travailler (choisi à l'accueil).
+public enum StarterLanguage: String, Codable, CaseIterable, Sendable {
+    case python
+    /// HTML / CSS / JavaScript.
+    case web
+}
+
+/// Niveau déclaré à l'accueil ; sert à adapter les explications de l'IA.
+public enum ExperienceLevel: String, Codable, CaseIterable, Sendable {
+    case beginner, intermediate, advanced
 }
 
 /// Toutes les valeurs de réglage, sous forme d'un struct simple et `Codable`.
@@ -20,9 +32,31 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     // Général
     public var interfaceLanguage = InterfaceLanguage.system
     public var hasCompletedOnboarding = false
+    /// Langage préféré, choisi à l'accueil (ouvre le bon brouillon au démarrage).
+    public var preferredLanguage = StarterLanguage.python
+    /// Niveau de l'utilisateur, choisi à l'accueil.
+    public var experienceLevel = ExperienceLevel.beginner
 
     // Apparence
     public var glassEnabled = true
+    /// Nature du fond : dégradé intégré, image ou vidéo.
+    public var wallpaperKind = WallpaperKind.gradient
+    /// Dégradé utilisé quand `wallpaperKind == .gradient`.
+    public var gradientPreset = GradientPreset.nebula
+    /// Chemin de l'image de fond (vide = aucune).
+    public var wallpaperImagePath = ""
+    /// Chemin de la vidéo de fond (vide = aucune).
+    public var wallpaperVideoPath = ""
+    /// Derniers fichiers utilisés comme fond (images et vidéos), du plus récent au plus ancien.
+    public var recentWallpapers: [String] = []
+    /// Teinte du voile posé sur le fond.
+    public var veilTint = VeilTint.automatic
+    /// Opacité du voile (0 = invisible).
+    public var veilOpacity = 0.22
+    /// Flou du fond image/vidéo, en points.
+    public var wallpaperBlur: Double = 0
+    /// Quand mettre les fonds animés en pause pour économiser l'énergie.
+    public var energySaver = EnergySaverMode.automatic
 
     // Exécution
     public var liveModeEnabled = true
@@ -50,11 +84,17 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         copy.liveDebounceMilliseconds = liveDebounceMilliseconds.clamped(to: LayoutLimits.liveDebounceMilliseconds)
         copy.liveTimeoutSeconds = liveTimeoutSeconds.clamped(to: LayoutLimits.liveTimeoutSeconds)
         copy.editorFontSize = editorFontSize.clamped(to: 9...32)
+        copy.veilOpacity = veilOpacity.clamped(to: AppearanceLimits.veilOpacity)
+        copy.wallpaperBlur = wallpaperBlur.clamped(to: AppearanceLimits.wallpaperBlur)
+        copy.recentWallpapers = Array(recentWallpapers.filter { !$0.isEmpty }.prefix(AppearanceLimits.recentWallpapers))
         return copy
     }
 
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, interfaceLanguage, hasCompletedOnboarding, glassEnabled
+        case schemaVersion, interfaceLanguage, hasCompletedOnboarding, preferredLanguage, experienceLevel
+        case glassEnabled
+        case wallpaperKind, gradientPreset, wallpaperImagePath, wallpaperVideoPath, recentWallpapers
+        case veilTint, veilOpacity, wallpaperBlur, energySaver
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
         case editorSoftWrap, editorFontSize
@@ -72,7 +112,18 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         schemaVersion = value(.schemaVersion, defaults.schemaVersion)
         interfaceLanguage = value(.interfaceLanguage, defaults.interfaceLanguage)
         hasCompletedOnboarding = value(.hasCompletedOnboarding, defaults.hasCompletedOnboarding)
+        preferredLanguage = value(.preferredLanguage, defaults.preferredLanguage)
+        experienceLevel = value(.experienceLevel, defaults.experienceLevel)
         glassEnabled = value(.glassEnabled, defaults.glassEnabled)
+        wallpaperKind = value(.wallpaperKind, defaults.wallpaperKind)
+        gradientPreset = value(.gradientPreset, defaults.gradientPreset)
+        wallpaperImagePath = value(.wallpaperImagePath, defaults.wallpaperImagePath)
+        wallpaperVideoPath = value(.wallpaperVideoPath, defaults.wallpaperVideoPath)
+        recentWallpapers = value(.recentWallpapers, defaults.recentWallpapers)
+        veilTint = value(.veilTint, defaults.veilTint)
+        veilOpacity = value(.veilOpacity, defaults.veilOpacity)
+        wallpaperBlur = value(.wallpaperBlur, defaults.wallpaperBlur)
+        energySaver = value(.energySaver, defaults.energySaver)
         liveModeEnabled = value(.liveModeEnabled, defaults.liveModeEnabled)
         liveDebounceMilliseconds = value(.liveDebounceMilliseconds, defaults.liveDebounceMilliseconds)
         safeModeEnabled = value(.safeModeEnabled, defaults.safeModeEnabled)

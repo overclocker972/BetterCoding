@@ -32,8 +32,7 @@ public struct WorkbenchView: View {
         let compact = windowWidth < LayoutLimits.splitMinimumWindowWidth && layout.showCode && showPreview
 
         ZStack {
-            DynamicBackground()
-            Veil()
+            WindowBackground()
 
             GlassEffectContainer(spacing: 20) {
                 VStack(spacing: 0) {

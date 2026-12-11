@@ -58,6 +58,64 @@ struct SettingsValuesTests {
     }
 }
 
+@Suite("Réglages d'apparence")
+struct AppearanceSettingsTests {
+    @Test func oldSettingsWithoutAppearanceKeysGetDefaults() throws {
+        let json = Data(#"{"glassEnabled": false, "hasCompletedOnboarding": true}"#.utf8)
+        let decoded = try JSONDecoder().decode(SettingsValues.self, from: json)
+        #expect(decoded.glassEnabled == false)
+        #expect(decoded.wallpaperKind == .gradient)
+        #expect(decoded.gradientPreset == .nebula)
+        #expect(decoded.veilTint == .automatic)
+        #expect(decoded.energySaver == .automatic)
+        #expect(decoded.preferredLanguage == .python)
+        #expect(decoded.experienceLevel == .beginner)
+    }
+
+    @Test func unknownAppearanceValuesFallBackToDefaults() throws {
+        let json = Data(#"""
+        {"wallpaperKind": "hologram", "gradientPreset": 3, "veilTint": "plaid",
+         "energySaver": "turbo", "wallpaperImagePath": "/tmp/a.png", "veilOpacity": "beaucoup"}
+        """#.utf8)
+        let decoded = try JSONDecoder().decode(SettingsValues.self, from: json)
+        #expect(decoded.wallpaperKind == .gradient)
+        #expect(decoded.gradientPreset == .nebula)
+        #expect(decoded.veilTint == .automatic)
+        #expect(decoded.energySaver == .automatic)
+        #expect(decoded.wallpaperImagePath == "/tmp/a.png")
+        #expect(decoded.veilOpacity == 0.22)
+    }
+
+    @Test func normalizationClampsAppearanceValues() {
+        var values = SettingsValues()
+        values.veilOpacity = 2
+        values.wallpaperBlur = -5
+        values.recentWallpapers = [""] + (0..<20).map { "/tmp/\($0).png" }
+        let normalized = values.normalized()
+        #expect(normalized.veilOpacity == AppearanceLimits.veilOpacity.upperBound)
+        #expect(normalized.wallpaperBlur == 0)
+        #expect(normalized.recentWallpapers.count == AppearanceLimits.recentWallpapers)
+        #expect(normalized.recentWallpapers.first == "/tmp/0.png")
+    }
+
+    @Test func gradientPresetsAreThreeByThree() {
+        for preset in GradientPreset.allCases {
+            #expect(preset.colors.count == 9)
+        }
+    }
+
+    @Test func appearanceRoundTrips() throws {
+        var values = SettingsValues()
+        values.wallpaperKind = .video
+        values.wallpaperVideoPath = "/tmp/loop.mov"
+        values.veilTint = .indigo
+        values.energySaver = .never
+        values.experienceLevel = .advanced
+        let data = try JSONEncoder().encode(values)
+        #expect(try JSONDecoder().decode(SettingsValues.self, from: data) == values)
+    }
+}
+
 @MainActor
 @Suite("AppSettings")
 struct AppSettingsTests {
