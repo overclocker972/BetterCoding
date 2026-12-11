@@ -27,6 +27,13 @@
 "ai.unavailable.disabled" = "Turn on Apple Intelligence in System Settings.";
 "ai.unavailable.notReady" = "The Apple Intelligence model is getting ready… Try again in a few minutes.";
 "ai.unavailable.other" = "Apple Intelligence isn't available right now.";
+"llama.unavailable.missing" = "The model file can't be found. Download it again.";
+"llama.unavailable.notGGUF" = "This file isn't a GGUF model: llama.cpp can't open it.";
+"llama.unavailable.tooLarge" = "This model is too large for this Mac's memory.";
+"llama.unavailable.loadFailed" = "The model couldn't be loaded (damaged file or unsupported format).";
+"models.fit.comfortable" = "Runs comfortably on this Mac";
+"models.fit.tight" = "Fits, but close other apps";
+"models.fit.tooLarge" = "Too large for this Mac";
 "ai.codingMode.help" = "Code mode: the AI proposes a change to the open file.";
 "ai.clear" = "Clear conversation";
 "ai.stop" = "Stop the reply";

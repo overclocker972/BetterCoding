@@ -92,10 +92,25 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
 
+        // llama.cpp officiel (XCFramework précompilé : CPU + Metal), version figée.
+        .binaryTarget(
+            name: "llama",
+            url: "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-xcframework.zip",
+            checksum: "63ce4af225bd12da9bfde5afe81bcb4e98c9e18a7d8ca6781e8dbc978870a271"
+        ),
+
+        // Inférence locale : llama.cpp intégré (LlamaProvider).
+        .target(
+            name: "LocalInference",
+            dependencies: ["Core", "AIEngine", "LocalModels", "llama"],
+            path: "Modules/LocalInference",
+            swiftSettings: swiftSettings
+        ),
+
         // Fenêtre principale, panneaux, barre d'outils, menus, fenêtre de réglages.
         .target(
             name: "Workbench",
-            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels"],
+            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels", "LocalInference"],
             path: "Modules/Workbench",
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
@@ -115,6 +130,7 @@ let package = Package(
         .testTarget(name: "CoreTests", dependencies: ["Core"], path: "Tests/CoreTests"),
         .testTarget(name: "SystemMonitorTests", dependencies: ["SystemMonitor", "Core"], path: "Tests/SystemMonitorTests"),
         .testTarget(name: "LocalModelsTests", dependencies: ["LocalModels"], path: "Tests/LocalModelsTests"),
+        .testTarget(name: "LocalInferenceTests", dependencies: ["LocalInference", "AIEngine", "LocalModels"], path: "Tests/LocalInferenceTests"),
         .testTarget(
             name: "SettingsStoreTests",
             dependencies: ["SettingsStore", "Core"],

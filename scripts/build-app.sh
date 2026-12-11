@@ -29,6 +29,18 @@ cp "$ROOT/Support/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/Support/AppIcon.icns" "$APP/Contents/Resources/"
 # Bundles de ressources des modules (traductions…).
 find "$BIN" -maxdepth 1 -name "*.bundle" -exec cp -R {} "$APP/Contents/Resources/" \;
+# llama.cpp (modèles locaux) : le framework part dans Contents/Frameworks et
+# l'exécutable apprend à l'y chercher.
+if [[ -d "$BIN/llama.framework" ]]; then
+  mkdir -p "$APP/Contents/Frameworks"
+  ditto "$BIN/llama.framework" "$APP/Contents/Frameworks/llama.framework"
+  if ! otool -l "$APP/Contents/MacOS/BetterCoding" | grep -q "@executable_path/../Frameworks"; then
+    install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/BetterCoding"
+  fi
+  codesign --force --sign - "$APP/Contents/Frameworks/llama.framework"
+else
+  echo "⚠️  llama.framework introuvable dans $BIN : les modèles locaux ne marcheront pas." >&2
+fi
 # Déclare les langues au niveau de l'app pour que macOS active la traduction anglaise.
 mkdir -p "$APP/Contents/Resources/fr.lproj" "$APP/Contents/Resources/en.lproj"
 

@@ -27,6 +27,13 @@
 "ai.unavailable.disabled" = "Active Apple Intelligence dans les Réglages Système.";
 "ai.unavailable.notReady" = "Le modèle d'Apple Intelligence se prépare… Réessaie dans quelques minutes.";
 "ai.unavailable.other" = "Apple Intelligence n'est pas disponible pour le moment.";
+"llama.unavailable.missing" = "Le fichier du modèle est introuvable. Télécharge-le de nouveau.";
+"llama.unavailable.notGGUF" = "Ce fichier n'est pas un modèle GGUF : llama.cpp ne peut pas l'ouvrir.";
+"llama.unavailable.tooLarge" = "Ce modèle est trop gros pour la mémoire de ce Mac.";
+"llama.unavailable.loadFailed" = "Le modèle n'a pas pu être chargé (fichier abîmé ou format non pris en charge).";
+"models.fit.comfortable" = "Tourne à l'aise sur ce Mac";
+"models.fit.tight" = "Ça passe, mais ferme les autres apps";
+"models.fit.tooLarge" = "Trop gros pour ce Mac";
 "ai.codingMode.help" = "Mode code : l'IA propose une modification du fichier ouvert.";
 "ai.clear" = "Effacer la conversation";
 "ai.stop" = "Arrêter la réponse";
