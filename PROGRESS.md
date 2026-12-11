@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 1 — fonds d'écran, voile, mode économie, onboarding
-**Sous-tâche en cours :** livraison (app sur le disque SATA + push GitHub)
-**Dernier fichier modifié :** scripts/build-app.sh
+**Sous-tâche en cours :** aucune — étape 1 terminée et livrée ; prochaine : étape 2 (éditeur complet)
+**Dernier fichier modifié :** README.md
 
 ## Tableau des étapes
 
@@ -32,7 +32,7 @@
 - [x] 1c. Galerie + réglages dans Apparence (dégradés, images et vidéos récentes, voile, flou, économie d'énergie)
 - [x] 1d. Onboarding (langage, niveau, fond d'écran) — OnboardingView, bouton « Revoir l'accueil » dans Réglages > Général
 - [x] Logo / icône de l'app — `scripts/make-icon.sh` → `Support/AppIcon.icns`
-- [ ] Livraison : app sur le disque SATA + push GitHub
+- [x] Livraison : app sur le disque SATA + push GitHub
 
 ## Notes
 

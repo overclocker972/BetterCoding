@@ -22,6 +22,13 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Fenêtre étroite** (MacBook 13") : le panneau IA s'ouvre en superposition, puis le code et l'aperçu passent en onglets.
 - **Liquid Glass** sur la barre d'outils, la barre latérale, le panneau IA et le contour de l'aperçu, au-dessus d'un fond animé. La zone de code et le rendu de l'aperçu restent **opaques et immobiles**. Le verre peut être désactivé et respecte « Réduire la transparence » et « Réduire les animations ».
 
+### Fonds d'écran et accueil
+- **Fond d'écran** au choix : 6 dégradés animés, une **image** ou une **vidéo en boucle** (galerie dans Réglages > Apparence, avec les fichiers récents).
+- **Voile** translucide par-dessus : teinte, opacité et flou réglables, pour garder le code lisible.
+- **Mode économie** : le fond animé ou la vidéo se met en pause sur batterie, quand le Mac chauffe, en mode Économie d'énergie, quand la fenêtre est inactive ou si « Réduire les animations » est actif.
+- **Accueil au premier lancement** : langage préféré (Python ou web), niveau, fond d'écran. Il peut être rouvert depuis Réglages > Général.
+- Icône de l'app générée par `scripts/make-icon.sh`.
+
 ### Aperçu en direct
 - **HTML/CSS/JS** : rendu WebKit dans un **processus séparé**. Le hot reload passe par du *DOM morphing*, ce qui conserve l'état des champs et le défilement. Un rechargement complet n'a lieu que si les scripts changent, avec un fondu sans clignotement.
 - **Python** : dessins **turtle** (module compatible, rendu en SVG, sans fenêtre Tk), **figures matplotlib**, sortie console, erreurs et **variables**.
@@ -58,7 +65,7 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 |---|---|---|
 | 0 | Socle, réglages, Liquid Glass, fenêtre | ✅ |
 | — | Nouvelle disposition et aperçu en direct (HTML, Python, lien code ↔ aperçu, préréglages) | ✅ |
-| 1 | Fonds d'écran (image, vidéo, galerie), voile réglable, mode économie, onboarding | ⏳ |
+| 1 | Fonds d'écran (image, vidéo, galerie), voile réglable, mode économie, onboarding | ✅ |
 | 2 | Éditeur complet (tree-sitter, minimap, multi-curseurs, repli), explorateur de projets | ⏳ |
 | 3–4 | Python embarqué (Python.framework), bac à sable système, réserve de processus chauds, valeurs inline | ⏳ |
 | 5 | Aperçu des frameworks web (serveur de dev embarqué), pygame, tkinter/PyQt, Streamlit/Flask, SwiftUI | ⏳ |
@@ -96,7 +103,7 @@ Prérequis : macOS 26 ou plus récent, Apple Silicon, Xcode 26+ **ou** les Comma
 ```bash
 git clone https://github.com/overclocker972/BetterCoding.git
 cd BetterCoding
-./scripts/test.sh                 # 40 tests unitaires
+./scripts/test.sh                 # 51 tests unitaires
 ./scripts/build-app.sh debug run  # construit build/BetterCoding.app et le lance
 ./scripts/build-app.sh release    # version optimisée
 ```
