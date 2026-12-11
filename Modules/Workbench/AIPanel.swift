@@ -6,7 +6,7 @@ import AIEngine
 /// l'état d'Apple Intelligence affiché ici est déjà réel.
 struct AIPanel: View {
     @ViewState private var status = AppleIntelligenceStatus.current()
-    @ViewState private var draft = ""
+    @ViewState private var chat = AIChatModel()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,25 +14,43 @@ struct AIPanel: View {
                 ProviderChip(status: status)
             }
 
-            ContentUnavailableView {
-                Label { Text(l: "ai.empty.title") } icon: { Image(systemName: "bubble.left.and.text.bubble.right") }
-            } description: {
-                Text(l: "ai.empty.message")
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    if chat.messages.isEmpty {
+                        ContentUnavailableView {
+                            Label { Text(l: "ai.empty.title") } icon: { Image(systemName: "bubble.left.and.text.bubble.right") }
+                        } description: {
+                            Text(l: "ai.empty.message")
+                        }
+                    } else {
+                        ForEach(chat.messages) { message in
+                            HStack {
+                                if message.role == .assistant { Spacer(minLength: 0) }
+                                Text(message.text)
+                                    .padding(8)
+                                    .background(message.role == .user ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                                if message.role == .user { Spacer(minLength: 0) }
+                            }
+                        }
+                    }
+                }
+                .padding(10)
             }
             .frame(maxHeight: .infinity)
 
             HStack(spacing: 8) {
-                TextField(text: $draft, axis: .vertical) { Text(l: "ai.input.placeholder") }
+                TextField(text: $chat.draft, axis: .vertical) { Text(l: "ai.input.placeholder") }
                     .textFieldStyle(.plain)
                     .lineLimit(1...5)
-                    .disabled(true)
+                    .disabled(!chat.isAvailable || chat.isGenerating)
                 Button {
+                    Task { await chat.send() }
                 } label: {
-                    Image(systemName: "arrow.up").fontWeight(.semibold)
+                    Image(systemName: chat.isGenerating ? "hourglass" : "arrow.up").fontWeight(.semibold)
                 }
                 .adaptiveGlassButtonStyle(prominent: true)
                 .buttonBorderShape(.circle)
-                .disabled(true)
+                .disabled(!chat.isAvailable || chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chat.isGenerating)
             }
             .padding(.leading, 14)
             .padding(.trailing, 6)

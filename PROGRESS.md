@@ -15,7 +15,7 @@
 | 2. Éditeur + Python embarqué | ✅ | Explorateur, coloration complète, repli, multi-curseurs, minimap · Python 3.13 embarqué (numpy, matplotlib) livré à l’étape 3a |
 | 3. Exécution Live | ✅ | Live, processus séparé, délai, mode sûr, ▶ ⌘R, valeurs inline, bac à sable système, processus chauds |
 | 4. Moniteur | ✅ | Moteur Mach/IOKit + UI + réglages + 17 tests |
-| 5. Apple Intelligence | ⬜ | Détection de disponibilité seulement |
+| 5. Apple Intelligence | 🟡 | Détection + conversation de base via FoundationModels |
 | 6. Modèles locaux | ⬜ | |
 | 7. Musique | ⬜ | |
 | 8. Fonctions IDE | 🟡 | Terminal ✅ · LSP, Git, débogueur, palette ⬜ |
