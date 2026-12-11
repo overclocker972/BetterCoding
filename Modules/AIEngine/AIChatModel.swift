@@ -22,13 +22,19 @@ public final class AIChatModel {
     public var draft: String = ""
     public private(set) var isGenerating: Bool = false
     public var codingMode: Bool = false
+    /// Contenu du fichier actuellement édité (contexte pour l'IA).
+    public var codeContext: String = ""
+    public var codeFileName: String = ""
 
     private var session: LanguageModelSession?
     private var sessionCodingMode: Bool?
+    private var sessionContext: String = ""
     private let actionsText: String
+    private let lessonsText: String
 
     public init() {
         self.actionsText = Self.loadActionsText()
+        self.lessonsText = Self.loadLessonsText()
     }
 
     public var isAvailable: Bool {
@@ -77,13 +83,15 @@ public final class AIChatModel {
     }
 
     private func ensureSession() -> LanguageModelSession {
-        if let session, sessionCodingMode == codingMode {
+        let contextKey = codeFileName + "\n" + codeContext
+        if let session, sessionCodingMode == codingMode, sessionContext == contextKey {
             return session
         }
-        let instructions = Self.instructions(coding: codingMode, actions: actionsText)
+        let instructions = Self.instructions(coding: codingMode, actions: actionsText, lessons: lessonsText, fileName: codeFileName, code: codeContext)
         let newSession = LanguageModelSession(instructions: instructions)
         session = newSession
         sessionCodingMode = codingMode
+        sessionContext = contextKey
         return newSession
     }
 
@@ -127,11 +135,19 @@ public final class AIChatModel {
 
     // MARK: - Instructions & actions
 
-    private static func instructions(coding: Bool, actions: String) -> String {
+    private static func instructions(coding: Bool, actions: String, lessons: String, fileName: String, code: String) -> String {
         let base = coding
             ? "Tu es un assistant spécialisé en développement logiciel. Tu aides à écrire, expliquer, refactoriser et déboguer du code. Réponds de façon concise et technique."
             : "Tu es un assistant pour l'IDE BetterCoding. Réponds de façon utile et concise."
-        return base + "\n\nActions disponibles (utilise un bloc JSON si nécessaire) :\n" + actions
+        var text = base
+        if coding {
+            text += "\n\n" + lessons
+        }
+        if !fileName.isEmpty || !code.isEmpty {
+            text += "\n\nFichier actif : \(fileName)\nCode actuel :\n```\n\(code)\n```\n"
+        }
+        text += "\n\nActions disponibles (utilise un bloc JSON si nécessaire) :\n" + actions
+        return text
     }
 
     private static func loadActionsText() -> String {
@@ -141,5 +157,14 @@ public final class AIChatModel {
             return text
         }
         return "{}"
+    }
+
+    private static func loadLessonsText() -> String {
+        if let url = Bundle.module.url(forResource: "coding_lessons", withExtension: "txt"),
+           let data = try? Data(contentsOf: url),
+           let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+        return ""
     }
 }

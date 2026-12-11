@@ -1,0 +1,15 @@
+Leçons de codage (à appliquer en mode code) :
+
+1. Lisibilité avant tout : noms explicites, fonctions courtes, une responsabilité par fonction.
+2. Pas de duplication : extraire les parties répétées.
+3. Gestion d'erreurs : ne jamais ignorer une erreur silencieusement ; propager ou traiter.
+4. Tests : tout changement de comportement doit être couvert par un test.
+5. Sécurité : valider les entrées, éviter l'injection, limiter les permissions.
+6. Performance : mesurer avant d'optimiser ; éviter les allocations inutiles dans les boucles.
+7. Concurrence : éviter les courses de données ; utiliser les primitives adaptées.
+8. API : contrats clairs, erreurs typées, documentation des préconditions.
+9. Refactoring : petits pas, tests verts à chaque étape.
+10. Style : respecter les conventions du projet et du langage.
+
+Quand tu corriges du code, montre le diff minimal et explique le pourquoi.
+Quand tu codes en direct, produis du code complet et compilable.

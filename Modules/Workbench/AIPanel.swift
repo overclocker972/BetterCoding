@@ -5,6 +5,7 @@ import AIEngine
 /// Panneau de conversation IA (côté droit). La conversation arrive à l'étape 6 ;
 /// l'état d'Apple Intelligence affiché ici est déjà réel.
 struct AIPanel: View {
+    @Environment(WorkspaceSession.self) private var workspace
     @ViewState private var status = AppleIntelligenceStatus.current()
     @ViewState private var chat = AIChatModel()
 
@@ -64,9 +65,17 @@ struct AIPanel: View {
             .padding(10)
         }
         .glassPanel()
+        .onAppear { syncContext() }
+        .onChange(of: workspace.selected?.id) { syncContext() }
+        .onChange(of: workspace.selected?.text) { syncContext() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             status = AppleIntelligenceStatus.current()
         }
+    }
+
+    private func syncContext() {
+        chat.codeFileName = workspace.selected?.name ?? ""
+        chat.codeContext = workspace.selected?.text ?? ""
     }
 }
 
