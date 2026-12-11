@@ -292,4 +292,12 @@ public enum LlamaRuntime {
     public static func unload() {
         queue.async { loaded = nil }
     }
+
+    /// Libère le modèle chargé s'il ne correspond à aucune de ces configurations
+    /// (modèle abandonné ou taille de contexte changée).
+    public static func unload(keeping configurations: Set<LlamaConfiguration>) {
+        queue.async {
+            if let engine = loaded, !configurations.contains(engine.configuration) { loaded = nil }
+        }
+    }
 }

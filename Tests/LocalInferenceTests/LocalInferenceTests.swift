@@ -164,4 +164,26 @@ struct ProviderChoiceTests {
         #expect(ProviderChoice.provider(for: "llama:disparu.gguf", library: library).id == ProviderChoice.appleID)
         #expect(ProviderChoice.provider(for: "inconnu", library: library).id == ProviderChoice.appleID)
     }
+
+    @Test func contextSizeIsChosenAndClamped() throws {
+        let catalog = try #require(ModelCatalog.models.first)
+        #expect(LlamaProvider.contextSize(for: catalog) == min(catalog.contextSize, 8192))
+        #expect(LlamaProvider.contextSize(for: catalog, requested: 2048) == 2048)
+        #expect(LlamaProvider.contextSize(for: catalog, requested: 10_000_000) == catalog.contextSize)
+        #expect(LlamaProvider.contextSize(for: catalog, requested: 100) == 512)
+        #expect(LlamaProvider.contextSize(for: nil) == 4096)
+        #expect(LlamaProvider.contextSize(for: nil, requested: 0) == 4096)
+    }
+
+    @Test func providerChoicePassesContextSize() throws {
+        let folder = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = ModelLibrary(directory: folder)
+        let url = folder.appending(path: "petit-Q4_K_M.gguf")
+        try (Data("GGUF".utf8) + Data(repeating: 0, count: 64)).write(to: url)
+        let provider = try #require(ProviderChoice.localProvider(for: "llama:petit-Q4_K_M.gguf",
+                                                                 library: library, contextSize: 2048))
+        #expect(provider.contextSize == 2048)
+        #expect(ProviderChoice.provider(for: provider.id, library: library, contextSize: 1024).contextSize == 1024)
+    }
 }

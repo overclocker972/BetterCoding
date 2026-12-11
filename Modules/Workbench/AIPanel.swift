@@ -177,6 +177,8 @@ extension AIChatModel {
         projectRoot = settings.values.aiReadsProjectFiles ? workspace.projectRoot : nil
         level = AILevel(rawValue: settings.values.experienceLevel.rawValue) ?? .beginner
         languageCode = Bundle.module.preferredLocalizations.first ?? "fr"
+        temperature = settings.values.aiCreativity.temperature
+        customInstructions = settings.values.aiCustomInstructions
     }
 }
 

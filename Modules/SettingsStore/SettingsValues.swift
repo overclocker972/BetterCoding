@@ -19,6 +19,23 @@ public enum ExperienceLevel: String, Codable, CaseIterable, Sendable {
     case beginner, intermediate, advanced
 }
 
+/// Créativité des réponses de l'IA (température).
+public enum AICreativity: String, Codable, CaseIterable, Sendable {
+    /// Chaque tâche choisit (précis pour le code, plus libre pour discuter).
+    case automatic
+    case precise, balanced, creative
+
+    /// Température envoyée au modèle ; `nil` = automatique.
+    public var temperature: Double? {
+        switch self {
+        case .automatic: nil
+        case .precise: 0.1
+        case .balanced: 0.5
+        case .creative: 0.9
+        }
+    }
+}
+
 /// Toutes les valeurs de réglage, sous forme d'un struct simple et `Codable`.
 ///
 /// Le décodage est **tolérant** : une clé absente, inconnue ou mal typée prend
@@ -93,6 +110,14 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var aiReadsProjectFiles = true
     /// Moteur d'IA choisi : `apple-intelligence` ou `llama:<fichier>.gguf` (identifiant du fournisseur).
     public var aiProviderID = "apple-intelligence"
+    /// Moteur par usage (`completion`, `debugging`, `lessons`) ; absent = le moteur principal.
+    public var aiUseProviderIDs: [String: String] = [:]
+    /// Créativité des réponses.
+    public var aiCreativity = AICreativity.automatic
+    /// Fenêtre de contexte des modèles locaux, en jetons ; 0 = automatique.
+    public var aiContextSize = 0
+    /// Consigne ajoutée à chaque demande (ex. « Utilise des noms de variables en anglais »).
+    public var aiCustomInstructions = ""
 
     /// Chaque fonction IA n'est active que si l'interrupteur général l'est aussi.
     public var aiEditorMenuActive: Bool { aiEnabled && aiEditorMenuEnabled }
@@ -159,6 +184,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
         case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
         case aiAutoOpenPanel, aiReadsProjectFiles, aiProviderID
+        case aiUseProviderIDs, aiCreativity, aiContextSize, aiCustomInstructions
     }
 
     public init(from decoder: any Decoder) throws {
@@ -205,5 +231,9 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         aiAutoOpenPanel = value(.aiAutoOpenPanel, defaults.aiAutoOpenPanel)
         aiReadsProjectFiles = value(.aiReadsProjectFiles, defaults.aiReadsProjectFiles)
         aiProviderID = value(.aiProviderID, defaults.aiProviderID)
+        aiUseProviderIDs = value(.aiUseProviderIDs, defaults.aiUseProviderIDs)
+        aiCreativity = value(.aiCreativity, defaults.aiCreativity)
+        aiContextSize = value(.aiContextSize, defaults.aiContextSize)
+        aiCustomInstructions = value(.aiCustomInstructions, defaults.aiCustomInstructions)
     }
 }

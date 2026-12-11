@@ -24,6 +24,15 @@ public enum AITask: String, Sendable, CaseIterable {
     /// Petite leçon sur une notion, adaptée au niveau.
     case lesson
 
+    /// Usage auquel appartient la tâche (chaque usage peut avoir son propre modèle).
+    public var use: AIUse {
+        switch self {
+        case .fixError: .debugging
+        case .lesson: .lessons
+        case .chat, .writeCode, .explain, .improve, .comment, .writeTests: .chat
+        }
+    }
+
     /// La réponse attendue est-elle du code à appliquer dans le fichier ?
     public var editsCode: Bool {
         switch self {
@@ -31,6 +40,18 @@ public enum AITask: String, Sendable, CaseIterable {
         case .chat, .explain, .writeTests, .lesson: false
         }
     }
+}
+
+/// Grands usages de l'IA : chacun peut utiliser un modèle différent.
+public enum AIUse: String, Sendable, CaseIterable {
+    /// Discussion et modifications de code (le moteur principal).
+    case chat
+    /// Autocomplétion pendant la frappe.
+    case completion
+    /// Correction d'erreurs.
+    case debugging
+    /// Leçons.
+    case lessons
 }
 
 /// Le code que voit l'IA.
@@ -96,12 +117,21 @@ public struct PromptBuilder: Sendable {
     public var level: AILevel
     /// `fr` ou `en` : langue des réponses.
     public var languageCode: String
+    /// Consigne ajoutée par l'utilisateur (vide = aucune).
+    public var customInstructions: String
 
-    public init(contextSize: Int = 4096, responseReserve: Int = 1200, level: AILevel = .beginner, languageCode: String = "fr") {
+    public init(
+        contextSize: Int = 4096,
+        responseReserve: Int = 1200,
+        level: AILevel = .beginner,
+        languageCode: String = "fr",
+        customInstructions: String = ""
+    ) {
         self.contextSize = contextSize
         self.responseReserve = responseReserve
         self.level = level
         self.languageCode = languageCode
+        self.customInstructions = customInstructions
     }
 
     private var french: Bool { languageCode != "en" }
@@ -116,6 +146,10 @@ public struct PromptBuilder: Sendable {
         parts.append(french ? "Réponds toujours en français." : "Always answer in English.")
         parts.append(levelInstruction)
         parts.append(taskInstruction(task, wholeFile: wholeFile))
+        let custom = customInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !custom.isEmpty {
+            parts.append((french ? "Consigne de l'utilisateur : " : "User's instruction: ") + custom)
+        }
         return parts.joined(separator: "\n")
     }
 

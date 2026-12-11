@@ -45,10 +45,7 @@ final class LocalModelsModel {
         self.library = library
         self.downloader = ModelDownloader(library: library)
         refresh()
-        // Modèle enregistré supprimé entre-temps : on revient à Apple Intelligence.
-        let provider = ProviderChoice.provider(for: settings.values.aiProviderID, library: library)
-        if provider.id != settings.values.aiProviderID { settings.values.aiProviderID = provider.id }
-        chat.use(provider)
+        applyProviders()
     }
 
     // MARK: - Bibliothèque
@@ -76,18 +73,18 @@ final class LocalModelsModel {
     func isInstalled(_ fileName: String) -> Bool { installed.contains { $0.id == fileName } }
 
     /// Taille de contexte utilisée pour ce modèle (la même que `LlamaProvider`).
-    static func contextSize(for catalog: CatalogModel?) -> Int {
-        catalog.map { min($0.contextSize, 8192) } ?? 4096
+    func contextSize(for catalog: CatalogModel?) -> Int {
+        LlamaProvider.contextSize(for: catalog, requested: contextSetting)
     }
 
     /// Mémoire estimée pendant l'utilisation d'un modèle installé.
-    static func estimatedMemory(of model: InstalledModel) -> Int64 {
+    func estimatedMemory(of model: InstalledModel) -> Int64 {
         ModelCompatibility.estimatedMemory(fileSize: model.sizeOnDisk,
                                            contextSize: contextSize(for: model.catalogModel))
     }
 
     /// Mémoire estimée pour un modèle du catalogue avant de le télécharger.
-    static func estimatedMemory(of model: CatalogModel, _ quantization: Quantization) -> Int64 {
+    func estimatedMemory(of model: CatalogModel, _ quantization: Quantization) -> Int64 {
         ModelCompatibility.estimatedMemory(fileSize: model.estimatedFileSize(quantization),
                                            contextSize: contextSize(for: model))
     }
@@ -110,12 +107,13 @@ final class LocalModelsModel {
         }
     }
 
-    /// Supprime un modèle ; s'il était utilisé, on revient à Apple Intelligence.
+    /// Supprime un modèle ; les usages qui s'en servaient reviennent à Apple Intelligence / au chat.
     func delete(_ model: InstalledModel) {
         libraryError = nil
-        if settings.values.aiProviderID == ProviderChoice.id(for: model) {
-            select(ProviderChoice.appleID)
-        }
+        let id = ProviderChoice.id(for: model)
+        if settings.values.aiProviderID == id { settings.values.aiProviderID = ProviderChoice.appleID }
+        settings.values.aiUseProviderIDs = settings.values.aiUseProviderIDs.filter { $0.value != id }
+        applyProviders()
         do {
             try library.delete(model)
         } catch {
@@ -128,15 +126,59 @@ final class LocalModelsModel {
 
     var selectedID: String { settings.values.aiProviderID }
 
-    /// Change de moteur et l'enregistre. Libère la mémoire du modèle local abandonné.
+    /// Usages qui peuvent avoir leur propre moteur (le chat utilise le moteur principal).
+    static let separateUses: [AIUse] = [.completion, .debugging, .lessons]
+
+    /// Taille de contexte choisie ; `nil` = automatique.
+    var contextSetting: Int? {
+        settings.values.aiContextSize > 0 ? settings.values.aiContextSize : nil
+    }
+
+    /// Moteur choisi pour cet usage ; "" = le même que le chat.
+    func selectedID(for use: AIUse) -> String {
+        use == .chat ? selectedID : settings.values.aiUseProviderIDs[use.rawValue] ?? ""
+    }
+
+    /// Change le moteur principal et l'enregistre.
     func select(_ id: String) {
-        let provider = ProviderChoice.provider(for: id, library: library)
-        let previous = chat.provider
-        settings.values.aiProviderID = provider.id
-        chat.use(provider)
-        if previous is LlamaProvider, previous.id != provider.id {
-            LlamaRuntime.unload()
+        settings.values.aiProviderID = id
+        applyProviders()
+    }
+
+    /// Change le moteur d'un usage ; "" = le même que le chat.
+    func select(_ id: String, for use: AIUse) {
+        guard use != .chat else { return select(id) }
+        settings.values.aiUseProviderIDs[use.rawValue] = id.isEmpty ? nil : id
+        applyProviders()
+    }
+
+    /// Change la taille de contexte des modèles locaux (0 = automatique).
+    func setContextSize(_ size: Int) {
+        settings.values.aiContextSize = max(0, size)
+        applyProviders()
+    }
+
+    /// Applique les réglages au chat. Un modèle disparu redevient Apple Intelligence (ou le chat),
+    /// et la mémoire d'un modèle local plus utilisé est libérée.
+    func applyProviders() {
+        let context = contextSetting
+        let main = ProviderChoice.provider(for: settings.values.aiProviderID, library: library, contextSize: context)
+        if main.id != settings.values.aiProviderID { settings.values.aiProviderID = main.id }
+        chat.use(main)
+        var overrides = settings.values.aiUseProviderIDs
+        for use in Self.separateUses {
+            guard let id = overrides[use.rawValue] else {
+                chat.use(nil, for: use)
+                continue
+            }
+            let provider = ProviderChoice.provider(for: id, library: library, contextSize: context)
+            if provider.id != id { overrides[use.rawValue] = nil } // modèle supprimé
+            // Même moteur que le chat : on partage le sien (un seul modèle en mémoire).
+            chat.use(provider.id == id && id != main.id ? provider : nil, for: use)
         }
+        if overrides != settings.values.aiUseProviderIDs { settings.values.aiUseProviderIDs = overrides }
+        let kept = Set(chat.activeProviders.compactMap { ($0 as? LlamaProvider)?.configuration })
+        LlamaRuntime.unload(keeping: kept)
     }
 
     // MARK: - Téléchargements

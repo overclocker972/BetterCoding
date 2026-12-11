@@ -407,3 +407,25 @@
 "models.error.importNotModel" = "Ce fichier n'est pas un modèle GGUF.";
 "models.error.network" = "Problème de connexion : %@ Clique sur Reprendre quand Internet revient.";
 "models.error.other" = "Erreur : %@";
+
+/* Réglages du modèle (6e) */
+"settings.ai.model" = "Réglages du modèle";
+"settings.ai.creativity" = "Créativité";
+"settings.ai.creativity.help" = "Précis : réponses sûres et régulières. Créatif : plus d'idées, mais plus d'erreurs possibles.";
+"settings.ai.creativity.automatic" = "Automatique";
+"settings.ai.creativity.precise" = "Précis";
+"settings.ai.creativity.balanced" = "Équilibré";
+"settings.ai.creativity.creative" = "Créatif";
+"settings.ai.context" = "Mémoire de conversation";
+"settings.ai.context.help" = "Pour les modèles téléchargés : plus c'est grand, plus l'IA voit de code à la fois, mais plus elle utilise de mémoire.";
+"settings.ai.context.automatic" = "Automatique";
+"settings.ai.context.tokens" = "%d jetons";
+"settings.ai.instructions" = "Consigne permanente";
+"settings.ai.instructions.help" = "Ajoutée à chaque demande faite à l'IA.";
+"settings.ai.instructions.placeholder" = "Ex. : Réponds en phrases courtes.";
+"settings.ai.uses" = "Modèle par usage";
+"settings.ai.uses.help" = "Tu peux choisir un modèle différent pour chaque usage. Un seul modèle téléchargé tient en mémoire à la fois : en changer prend quelques secondes.";
+"settings.ai.use.sameAsChat" = "Comme le chat";
+"settings.ai.use.completion" = "Suggestions pendant la frappe";
+"settings.ai.use.debugging" = "Corriger les erreurs";
+"settings.ai.use.lessons" = "Leçons";

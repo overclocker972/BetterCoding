@@ -407,3 +407,25 @@
 "models.error.importNotModel" = "This file is not a GGUF model.";
 "models.error.network" = "Connection problem: %@ Click Resume when you're back online.";
 "models.error.other" = "Error: %@";
+
+/* Model settings (6e) */
+"settings.ai.model" = "Model settings";
+"settings.ai.creativity" = "Creativity";
+"settings.ai.creativity.help" = "Precise: safe, consistent answers. Creative: more ideas, but more possible mistakes.";
+"settings.ai.creativity.automatic" = "Automatic";
+"settings.ai.creativity.precise" = "Precise";
+"settings.ai.creativity.balanced" = "Balanced";
+"settings.ai.creativity.creative" = "Creative";
+"settings.ai.context" = "Conversation memory";
+"settings.ai.context.help" = "For downloaded models: the bigger it is, the more code the AI sees at once, but the more memory it uses.";
+"settings.ai.context.automatic" = "Automatic";
+"settings.ai.context.tokens" = "%d tokens";
+"settings.ai.instructions" = "Standing instruction";
+"settings.ai.instructions.help" = "Added to every request sent to the AI.";
+"settings.ai.instructions.placeholder" = "E.g.: Answer in short sentences.";
+"settings.ai.uses" = "Model per use";
+"settings.ai.uses.help" = "You can pick a different model for each use. Only one downloaded model fits in memory at a time: switching takes a few seconds.";
+"settings.ai.use.sameAsChat" = "Same as chat";
+"settings.ai.use.completion" = "Suggestions while typing";
+"settings.ai.use.debugging" = "Fixing errors";
+"settings.ai.use.lessons" = "Lessons";

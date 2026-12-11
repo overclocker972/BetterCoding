@@ -19,14 +19,17 @@ public enum ProviderChoice {
     }
 
     /// Fournisseur local pour cet identifiant, si le modèle est (encore) installé.
-    public static func localProvider(for id: String, library: ModelLibrary = .shared) -> LlamaProvider? {
+    /// `contextSize` : fenêtre voulue ; `nil` = automatique.
+    public static func localProvider(for id: String, library: ModelLibrary = .shared,
+                                     contextSize: Int? = nil) -> LlamaProvider? {
         guard let name = modelFileName(in: id),
               let model = library.model(named: name), model.format == .gguf else { return nil }
-        return LlamaProvider(model: model)
+        return LlamaProvider(model: model, contextSize: contextSize)
     }
 
     /// Fournisseur pour cet identifiant ; Apple Intelligence si le modèle a disparu.
-    public static func provider(for id: String, library: ModelLibrary = .shared) -> any AIProvider {
-        localProvider(for: id, library: library) ?? AppleIntelligenceProvider()
+    public static func provider(for id: String, library: ModelLibrary = .shared,
+                                contextSize: Int? = nil) -> any AIProvider {
+        localProvider(for: id, library: library, contextSize: contextSize) ?? AppleIntelligenceProvider()
     }
 }

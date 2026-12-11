@@ -84,7 +84,7 @@ private struct InstalledModelRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        let memory = LocalModelsModel.estimatedMemory(of: model)
+        let memory = models.estimatedMemory(of: model)
         let selected = models.selectedID == "llama:" + model.id
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
@@ -138,7 +138,7 @@ private struct CatalogModelRow: View {
     var body: some View {
         let quantization = quantization ?? ModelCompatibility.recommendedQuantization(for: model)
         let fileName = model.fileName(quantization)
-        let memory = LocalModelsModel.estimatedMemory(of: model, quantization)
+        let memory = models.estimatedMemory(of: model, quantization)
         let fit = ModelCompatibility.fit(memory: memory)
 
         VStack(alignment: .leading, spacing: 6) {

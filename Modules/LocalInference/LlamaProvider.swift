@@ -17,10 +17,18 @@ public struct LlamaProvider: AIProvider {
     }
 
     /// Fournisseur pour un modèle de la bibliothèque.
+    /// `contextSize` : fenêtre voulue (bornée par celle du modèle) ; `nil` = automatique.
     public init(model: InstalledModel, contextSize: Int? = nil) {
-        let size = contextSize ?? model.catalogModel.map { min($0.contextSize, 8192) } ?? 4096
+        let size = Self.contextSize(for: model.catalogModel, requested: contextSize)
         self.init(configuration: LlamaConfiguration(modelURL: model.url, contextSize: size),
                   displayName: model.displayName)
+    }
+
+    /// Fenêtre de contexte utilisée : 8192 au plus en automatique, jamais plus que le modèle.
+    public static func contextSize(for catalog: CatalogModel?, requested: Int? = nil) -> Int {
+        let limit = catalog?.contextSize ?? 32_768
+        if let requested, requested > 0 { return max(512, min(requested, limit)) }
+        return catalog.map { min($0.contextSize, 8192) } ?? 4096
     }
 
     public func availability() -> AIAvailability {

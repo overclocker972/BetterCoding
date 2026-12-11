@@ -123,20 +123,61 @@ public final class AIChatModel {
     // Réglages.
     public var level: AILevel = .beginner
     public var languageCode: String = "fr"
+    /// Créativité imposée par l'utilisateur ; `nil` = chaque tâche choisit.
+    public var temperature: Double?
+    /// Consigne ajoutée à chaque demande (vide = aucune).
+    public var customInstructions: String = ""
 
-    /// Moteur qui répond (Apple Intelligence, modèle local…). Changer avec `use(_:)`.
+    /// Moteur principal (Apple Intelligence, modèle local…). Changer avec `use(_:)`.
     public private(set) var provider: any AIProvider
+    /// Moteurs choisis pour certains usages ; absent = moteur principal.
+    private var overrides: [AIUse: any AIProvider] = [:]
     private var generation: Task<Void, Never>?
+    private var generatingUse: AIUse?
 
     public init(provider: any AIProvider = AppleIntelligenceProvider()) {
         self.provider = provider
     }
 
-    /// Change de moteur. Une réponse en cours est arrêtée ; la conversation est gardée.
+    /// Change de moteur principal. Une réponse en cours est arrêtée ; la conversation est gardée.
     public func use(_ provider: any AIProvider) {
-        guard provider.id != self.provider.id else { return }
+        guard !Self.same(provider, self.provider) else { return }
         stop()
         self.provider = provider
+    }
+
+    /// Choisit le moteur d'un usage ; `nil` = le moteur principal.
+    public func use(_ provider: (any AIProvider)?, for use: AIUse) {
+        guard use != .chat else {
+            if let provider { self.use(provider) }
+            return
+        }
+        switch (provider, overrides[use]) {
+        case (nil, nil): return
+        case (let new?, let old?) where Self.same(new, old): return
+        default: break
+        }
+        if isGenerating, generatingUse == use { stop() }
+        overrides[use] = provider
+    }
+
+    /// Moteur qui répond pour cet usage.
+    public func provider(for use: AIUse) -> any AIProvider {
+        overrides[use] ?? provider
+    }
+
+    /// Tous les moteurs en service (principal d'abord, sans doublons).
+    public var activeProviders: [any AIProvider] {
+        var result: [any AIProvider] = [provider]
+        for use in AIUse.allCases {
+            guard let other = overrides[use], !result.contains(where: { Self.same($0, other) }) else { continue }
+            result.append(other)
+        }
+        return result
+    }
+
+    private static func same(_ a: any AIProvider, _ b: any AIProvider) -> Bool {
+        a.id == b.id && a.contextSize == b.contextSize
     }
 
     public var availability: AIAvailability { provider.availability() }
@@ -157,11 +198,13 @@ public final class AIChatModel {
         messages.append(Message(role: .user, text: display ?? question, task: task))
 
         let code = currentCode(for: task)
+        let provider = provider(for: task.use)
         let builder = PromptBuilder(
             contextSize: provider.contextSize,
             responseReserve: task.editsCode ? 1400 : 1000,
             level: level,
-            languageCode: languageCode
+            languageCode: languageCode,
+            customInstructions: customInstructions
         )
         let plan = builder.plan(task: task, question: question, code: code, history: history, projectRoot: projectRoot)
 
@@ -179,8 +222,10 @@ public final class AIChatModel {
         let replyID = reply.id
 
         isGenerating = true
-        let provider = provider
-        let request = plan.request
+        generatingUse = task.use
+        var adjusted = plan.request
+        if let temperature { adjusted.temperature = temperature }
+        let request = adjusted
         let french = languageCode.hasPrefix("fr")
         let task = Task { @MainActor [weak self] in
             do {
@@ -203,7 +248,8 @@ public final class AIChatModel {
     /// Suggestion d'autocomplétion inline (suite de la ligne courante), nil si rien.
     /// N'utilise pas la conversation et ne gêne pas une réponse en cours.
     public func inlineSuggestion(before: String, after: String, fileName: String) async -> String? {
-        guard isAvailable, !isGenerating else { return nil }
+        let provider = provider(for: .completion)
+        guard provider.availability().isAvailable, !isGenerating else { return nil }
         let request = InlineCompletion.request(before: before, after: after, fileName: fileName)
         guard let response = try? await provider.respond(request), !Task.isCancelled else { return nil }
         return InlineCompletion.clean(response, before: before, after: after)
@@ -249,6 +295,7 @@ public final class AIChatModel {
             }
         }
         generation = nil
+        generatingUse = nil
         isGenerating = false
     }
 

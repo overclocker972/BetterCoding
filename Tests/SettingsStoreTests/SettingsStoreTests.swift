@@ -38,6 +38,24 @@ struct SettingsValuesTests {
         #expect(decoded.aiProviderID == "llama:modele.gguf")
     }
 
+    @Test func aiModelSettingsDefaultAndPersist() throws {
+        let old = try JSONDecoder().decode(SettingsValues.self, from: Data(#"{"glassEnabled": true}"#.utf8))
+        #expect(old.aiCreativity == .automatic)
+        #expect(old.aiContextSize == 0)
+        #expect(old.aiCustomInstructions.isEmpty)
+        #expect(old.aiUseProviderIDs.isEmpty)
+        #expect(AICreativity.automatic.temperature == nil)
+        #expect(AICreativity.precise.temperature == 0.1)
+
+        var values = SettingsValues()
+        values.aiCreativity = .creative
+        values.aiContextSize = 8192
+        values.aiCustomInstructions = "Réponds en anglais."
+        values.aiUseProviderIDs = ["completion": "llama:petit.gguf"]
+        let decoded = try JSONDecoder().decode(SettingsValues.self, from: JSONEncoder().encode(values))
+        #expect(decoded == values)
+    }
+
     @Test func missingKeysFallBackToDefaults() throws {
         let json = Data(#"{"glassEnabled": false}"#.utf8)
         let decoded = try JSONDecoder().decode(SettingsValues.self, from: json)

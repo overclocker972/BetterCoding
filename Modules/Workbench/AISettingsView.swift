@@ -3,6 +3,7 @@ import DesignSystem
 import SettingsStore
 import AIEngine
 import LocalInference
+import LocalModels
 
 /// Réglages de l'IA : état d'Apple Intelligence, niveau, et chaque fonction désactivable.
 struct AISettingsView: View {
@@ -16,12 +17,7 @@ struct AISettingsView: View {
 
         Section {
             Picker(selection: Binding(get: { models.selectedID }, set: { models.select($0) })) {
-                Text(verbatim: "Apple Intelligence").tag(ProviderChoice.appleID)
-                ForEach(models.selectableModels) { model in
-                    Text(verbatim: [model.catalogModel?.name ?? model.displayName, model.quantization?.rawValue]
-                        .compactMap { $0 }.joined(separator: " · "))
-                        .tag(ProviderChoice.id(for: model))
-                }
+                ProviderItems(models: models.selectableModels)
             } label: {
                 Text(l: "settings.ai.provider")
                 Text(l: "settings.ai.provider.help")
@@ -68,6 +64,59 @@ struct AISettingsView: View {
         .disabled(!enabled)
 
         Section {
+            Picker(selection: $settings.values.aiCreativity) {
+                Text(l: "settings.ai.creativity.automatic").tag(AICreativity.automatic)
+                Text(l: "settings.ai.creativity.precise").tag(AICreativity.precise)
+                Text(l: "settings.ai.creativity.balanced").tag(AICreativity.balanced)
+                Text(l: "settings.ai.creativity.creative").tag(AICreativity.creative)
+            } label: {
+                Text(l: "settings.ai.creativity")
+                Text(l: "settings.ai.creativity.help")
+            }
+            .pickerStyle(.menu)
+            Picker(selection: Binding(get: { settings.values.aiContextSize },
+                                      set: { models.setContextSize($0) })) {
+                Text(l: "settings.ai.context.automatic").tag(0)
+                ForEach([2048, 4096, 8192, 16_384], id: \.self) { size in
+                    Text(String(format: L("settings.ai.context.tokens"), size)).tag(size)
+                }
+            } label: {
+                Text(l: "settings.ai.context")
+                Text(l: "settings.ai.context.help")
+            }
+            .pickerStyle(.menu)
+            TextField(text: $settings.values.aiCustomInstructions,
+                      prompt: Text(l: "settings.ai.instructions.placeholder"), axis: .vertical) {
+                Text(l: "settings.ai.instructions")
+                Text(l: "settings.ai.instructions.help")
+            }
+            .lineLimit(2...5)
+        } header: {
+            Text(l: "settings.ai.model")
+        }
+        .disabled(!enabled)
+
+        Section {
+            ForEach(LocalModelsModel.separateUses, id: \.self) { use in
+                Picker(selection: Binding(get: { models.selectedID(for: use) },
+                                          set: { models.select($0, for: use) })) {
+                    Text(l: "settings.ai.use.sameAsChat").tag("")
+                    ProviderItems(models: models.selectableModels)
+                } label: {
+                    Text(L(dynamic: "settings.ai.use." + use.rawValue))
+                }
+                .pickerStyle(.menu)
+            }
+        } header: {
+            Text(l: "settings.ai.uses")
+        } footer: {
+            Text(l: "settings.ai.uses.help")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .disabled(!enabled)
+
+        Section {
             Toggle(isOn: $settings.values.aiEditorMenuEnabled) {
                 Text(l: "settings.ai.editorMenu")
                 Text(l: "settings.ai.editorMenu.help")
@@ -99,6 +148,20 @@ struct AISettingsView: View {
             } icon: { Image(systemName: "lock.fill") }
                 .foregroundStyle(.secondary)
                 .font(.caption)
+        }
+    }
+}
+
+/// Choix de moteur : Apple Intelligence puis les modèles installés.
+private struct ProviderItems: View {
+    let models: [InstalledModel]
+
+    var body: some View {
+        Text(verbatim: "Apple Intelligence").tag(ProviderChoice.appleID)
+        ForEach(models) { model in
+            Text(verbatim: [model.catalogModel?.name ?? model.displayName, model.quantization?.rawValue]
+                .compactMap { $0 }.joined(separator: " · "))
+                .tag(ProviderChoice.id(for: model))
         }
     }
 }
