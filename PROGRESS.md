@@ -2,16 +2,16 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 1 — fonds d'écran, voile, mode économie, onboarding
-**Sous-tâche en cours :** aucune — étape 1 terminée et livrée ; prochaine : étape 2 (éditeur complet)
-**Dernier fichier modifié :** README.md
+**Étape actuelle :** 2 — éditeur complet et explorateur de projets
+**Sous-tâche en cours :** 2b — coloration syntaxique
+**Dernier fichier modifié :** Modules/Workbench/WorkspaceSession.swift
 
 ## Tableau des étapes
 
 | Étape | Statut | Détail |
 |---|---|---|
 | 1. Squelette, layout, Liquid Glass, fonds | ✅ | Fenêtre, Liquid Glass, fonds image/vidéo, voile, économie, accueil, icône |
-| 2. Éditeur + Python embarqué | 🟡 | Éditeur provisoire ✅ · tree-sitter, Python.framework ⬜ |
+| 2. Éditeur + Python embarqué | 🟡 | Explorateur de projets ✅ · coloration complète, repli, multi-curseurs, minimap, Python.framework ⬜ |
 | 3. Exécution Live | 🟡 | Live, processus séparé, délai, mode sûr, ▶ ⌘R ✅ · valeurs inline, bac à sable système ⬜ |
 | 4. Moniteur | ⬜ | |
 | 5. Apple Intelligence | ⬜ | Détection de disponibilité seulement |
@@ -34,8 +34,19 @@
 - [x] Logo / icône de l'app — `scripts/make-icon.sh` → `Support/AppIcon.icns`
 - [x] Livraison : app sur le disque SATA + push GitHub
 
+## Étape 2 — sous-tâches
+
+- [x] 2a. Explorateur de projets : ouvrir un dossier (⇧⌘O) ou des fichiers (⌘O), arborescence, créer/renommer/corbeille, onglets (fermer ⌥⌘W), enregistrement auto (0,8 s) + ⌘S, projets récents, 5 tests
+- [ ] 2b. Coloration syntaxique complète (tree-sitter si ça compile avec les Command Line Tools, sinon analyseur Swift maison ; chaînes multi-lignes)
+- [ ] 2c. Repli de code (flèches dans la marge)
+- [ ] 2d. Multi-curseurs (⌥-clic, ⌘D sélection suivante)
+- [ ] 2e. Minimap
+- [ ] Livraison : app sur le disque SATA + push GitHub
+
 ## Notes
 
 - Compiler : `./scripts/build-app.sh` (se replie sur les Command Line Tools tant que la licence Xcode n'est pas acceptée).
 - Tests : `./scripts/test.sh`.
 - Un commit après chaque sous-tâche qui compile.
+- 2a : pas encore de surveillance des changements faits sur le disque par d'autres apps (bouton « Actualiser » en attendant).
+- ⌘W reste « Fermer la fenêtre » ; fermer un onglet = ⌥⌘W.

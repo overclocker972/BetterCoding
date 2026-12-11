@@ -103,7 +103,10 @@ final class LiveCoordinator {
     // MARK: Rendu
 
     private func render(_ trigger: Trigger, safeMode: Bool) async {
-        let document = workspace.selected
+        guard let document = workspace.selected else {
+            problems = []
+            return
+        }
         let values = settings.values
         let updatesPreview = values.livePreviewEnabled && (trigger == .manual || values.previewUpdatesLive)
 

@@ -1,7 +1,7 @@
 /* Sidebar */
 "sidebar.title" = "Explorer";
 "sidebar.empty.title" = "No project open";
-"sidebar.empty.message" = "Opening folders and files is coming soon.";
+"sidebar.empty.message" = "Open a folder to browse and edit its files.";
 
 /* Editor */
 "editor.untitled" = "untitled.py";
@@ -195,3 +195,43 @@
 "onboarding.skip" = "Skip";
 "onboarding.start" = "Get Started";
 "onboarding.progress %lld %lld" = "Step %1$lld of %2$lld";
+
+/* Explorateur de projets et fichiers */
+"sidebar.refresh" = "Refresh";
+"sidebar.openFolder" = "Open Folder…";
+"sidebar.closeProject" = "Close Project";
+"sidebar.more" = "More Options";
+"sidebar.recent" = "Recent Projects";
+"sidebar.recent.clear" = "Clear List";
+"sidebar.folderEmpty" = "Empty folder";
+"file.new" = "New File";
+"file.newFolder" = "New Folder";
+"file.rename" = "Rename…";
+"file.rename.confirm" = "Rename";
+"file.create" = "Create";
+"file.name" = "Name";
+"file.open" = "Open";
+"file.openWithDefault" = "Open with Default App";
+"file.copyPath" = "Copy Path";
+"file.revealInFinder" = "Show in Finder";
+"file.trash" = "Move to Trash";
+"tab.close" = "Close Tab";
+"tab.closeOthers" = "Close Other Tabs";
+"editor.empty.title" = "No File Open";
+"editor.empty.message" = "Pick a file in the explorer, or open one with ⌘O.";
+"error.file.title" = "Couldn't Complete the Operation";
+"error.file.tooLarge %@" = "“%@” is too large for the editor (over 5 MB).";
+"error.file.notText %@" = "“%@” isn't a text file.";
+"error.file.read %@" = "Couldn't read “%@”.";
+"error.file.write %@" = "Couldn't save “%@”.";
+"error.file.invalidName" = "This name isn't valid (it can't be empty or contain “/” or “:”).";
+"error.file.exists %@" = "“%@” already exists here.";
+"open.panel.message" = "Choose a project folder or files to open.";
+"open.panel.prompt" = "Open";
+"open.folder.message" = "Choose your project folder.";
+"menu.file.open" = "Open…";
+"menu.file.save" = "Save";
+"common.ok" = "OK";
+"common.cancel" = "Cancel";
+"a11y.expanded" = "expanded";
+"a11y.collapsed" = "collapsed";

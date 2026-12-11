@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import DesignSystem
 import SettingsStore
 import LivePreview
@@ -17,12 +18,34 @@ struct CodePane: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                ForEach(workspace.documents) { document in
-                    DocumentTab(document: document, isSelected: document.id == workspace.selectedID) {
-                        workspace.select(document.id)
-                        live.refresh()
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(workspace.documents) { document in
+                            DocumentTab(
+                                document: document,
+                                isSelected: document.id == workspace.selectedID,
+                                select: {
+                                    workspace.select(document.id)
+                                    live.refresh()
+                                },
+                                close: {
+                                    workspace.close(document.id)
+                                    live.refresh()
+                                }
+                            )
+                            .contextMenu {
+                                Button(L("tab.close")) { workspace.close(document.id); live.refresh() }
+                                Button(L("tab.closeOthers")) { workspace.closeOthers(than: document.id); live.refresh() }
+                                    .disabled(workspace.documents.count < 2)
+                                Divider()
+                                Button(L("file.revealInFinder")) {
+                                    NSWorkspace.shared.activateFileViewerSelecting([document.url])
+                                }
+                            }
+                        }
                     }
                 }
+                .scrollIndicators(.never)
                 Spacer(minLength: 8)
                 if let tab = compactTab {
                     Picker(selection: Binding(get: { tab }, set: { compactTab = $0 })) {
@@ -38,24 +61,33 @@ struct CodePane: View {
             .background(Palette.editorChrome)
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.hairline).frame(height: 1) }
 
-            let document = workspace.selected
-            CodeTextView(
-                documentID: document.id,
-                text: document.text,
-                language: document.language,
-                fontSize: settings.values.editorFontSize,
-                softWrap: settings.values.editorSoftWrap,
-                revealRequest: workspace.revealRequest,
-                onTextChange: { text in
-                    workspace.updateText(text, for: document.id)
-                    live.textDidChange()
-                },
-                onCursorLine: { line, causedByEdit in
-                    workspace.cursorLine = line
-                    // Code → aperçu : surligne l'élément quand on se déplace (pas pendant la frappe).
-                    if !causedByEdit, layout.layout.showPreview { preview.highlight(line: line) }
+            if let document = workspace.selected {
+                CodeTextView(
+                    documentID: document.id,
+                    text: document.text,
+                    language: document.language,
+                    fontSize: settings.values.editorFontSize,
+                    softWrap: settings.values.editorSoftWrap,
+                    revealRequest: workspace.revealRequest,
+                    onTextChange: { text in
+                        workspace.updateText(text, for: document.id)
+                        live.textDidChange()
+                    },
+                    onCursorLine: { line, causedByEdit in
+                        workspace.cursorLine = line
+                        // Code → aperçu : surligne l'élément quand on se déplace (pas pendant la frappe).
+                        if !causedByEdit, layout.layout.showPreview { preview.highlight(line: line) }
+                    }
+                )
+            } else {
+                ContentUnavailableView {
+                    Label { Text(l: "editor.empty.title") } icon: { Image(systemName: "doc.text") }
+                } description: {
+                    Text(l: "editor.empty.message")
                 }
-            )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Palette.editorBackground)
+            }
         }
         .solidPanel()
     }
@@ -66,25 +98,40 @@ enum CompactCenterTab: Hashable { case code, preview }
 private struct DocumentTab: View {
     let document: EditorDocument
     let isSelected: Bool
-    let action: () -> Void
+    let select: () -> Void
+    let close: () -> Void
+    @ViewState private var isHovered = false
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: document.language.systemImage)
-                    .font(.caption)
-                    .foregroundStyle(document.language == .python ? .yellow : .orange)
-                Text(verbatim: document.name).font(.callout)
+        HStack(spacing: 6) {
+            Image(systemName: document.language.systemImage)
+                .font(.caption)
+                .foregroundStyle(document.language == .python ? .yellow : document.language == .html ? .orange : .secondary)
+            Text(verbatim: document.name).font(.callout).lineLimit(1)
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .frame(width: 16, height: 16)
+                    .contentShape(Rectangle())
             }
-            .padding(.horizontal, 14)
-            .frame(maxHeight: .infinity)
-            .background(isSelected ? Palette.editorBackground : .clear)
-            .overlay(alignment: .top) {
-                if isSelected { Rectangle().fill(Color.accentColor).frame(height: 2) }
-            }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .opacity(isSelected || isHovered ? 1 : 0)
+            .help(L("tab.close"))
+            .accessibilityLabel(Text(l: "tab.close"))
         }
-        .buttonStyle(.plain)
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .frame(maxHeight: .infinity)
+        .background(isSelected ? Palette.editorBackground : .clear)
+        .overlay(alignment: .top) {
+            if isSelected { Rectangle().fill(Color.accentColor).frame(height: 2) }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: select)
+        .onHover { isHovered = $0 }
         .foregroundStyle(isSelected ? .primary : .secondary)
+        .help(document.url.path)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }

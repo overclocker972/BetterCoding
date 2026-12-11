@@ -131,7 +131,7 @@ private struct OutputContent: View {
     var body: some View {
         if live.pythonUnavailable {
             message(systemImage: "exclamationmark.triangle", text: Text(l: "output.noPython"))
-        } else if workspace.selected.language != .python {
+        } else if workspace.selected?.language != .python {
             message(systemImage: "terminal", text: Text(l: "output.pythonOnly"))
         } else if let output = live.output {
             ScrollViewReader { proxy in

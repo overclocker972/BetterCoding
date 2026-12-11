@@ -11,6 +11,25 @@ public struct WorkbenchCommands: Commands {
     }
 
     public var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button { OpenPanels.openAnything(in: model.workspace) { model.live.refresh() } } label: { Text(l: "menu.file.open") }
+                .keyboardShortcut("o", modifiers: .command)
+            Button { OpenPanels.openFolder(in: model.workspace) } label: { Text(l: "sidebar.openFolder") }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .saveItem) {
+            Button { model.workspace.saveAll() } label: { Text(l: "menu.file.save") }
+                .keyboardShortcut("s", modifiers: .command)
+            Button {
+                if let id = model.workspace.selectedID {
+                    model.workspace.close(id)
+                    model.live.refresh()
+                }
+            } label: { Text(l: "tab.close") }
+            .keyboardShortcut("w", modifiers: [.command, .option])
+            .disabled(model.workspace.selectedID == nil)
+        }
+
         CommandGroup(before: .sidebar) {
             Toggle(isOn: layoutBinding(\.showSidebar)) { Text(l: "toolbar.sidebar") }
                 .keyboardShortcut("s", modifiers: [.command, .control])

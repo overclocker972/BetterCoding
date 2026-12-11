@@ -1,7 +1,7 @@
 /* Barre latérale */
 "sidebar.title" = "Explorateur";
 "sidebar.empty.title" = "Aucun projet ouvert";
-"sidebar.empty.message" = "L'ouverture de dossiers et de fichiers arrive bientôt.";
+"sidebar.empty.message" = "Ouvre un dossier pour voir et modifier ses fichiers.";
 
 /* Éditeur */
 "editor.untitled" = "sans titre.py";
@@ -195,3 +195,43 @@
 "onboarding.skip" = "Passer";
 "onboarding.start" = "Commencer";
 "onboarding.progress %lld %lld" = "Étape %1$lld sur %2$lld";
+
+/* Explorateur de projets et fichiers */
+"sidebar.refresh" = "Actualiser";
+"sidebar.openFolder" = "Ouvrir un dossier…";
+"sidebar.closeProject" = "Fermer le projet";
+"sidebar.more" = "Plus d'options";
+"sidebar.recent" = "Projets récents";
+"sidebar.recent.clear" = "Effacer la liste";
+"sidebar.folderEmpty" = "Dossier vide";
+"file.new" = "Nouveau fichier";
+"file.newFolder" = "Nouveau dossier";
+"file.rename" = "Renommer…";
+"file.rename.confirm" = "Renommer";
+"file.create" = "Créer";
+"file.name" = "Nom";
+"file.open" = "Ouvrir";
+"file.openWithDefault" = "Ouvrir avec l'app par défaut";
+"file.copyPath" = "Copier le chemin";
+"file.revealInFinder" = "Afficher dans le Finder";
+"file.trash" = "Mettre à la corbeille";
+"tab.close" = "Fermer l'onglet";
+"tab.closeOthers" = "Fermer les autres onglets";
+"editor.empty.title" = "Aucun fichier ouvert";
+"editor.empty.message" = "Choisis un fichier dans l'explorateur, ou ouvre-le avec ⌘O.";
+"error.file.title" = "Opération impossible";
+"error.file.tooLarge %@" = "« %@ » est trop gros pour l'éditeur (plus de 5 Mo).";
+"error.file.notText %@" = "« %@ » n'est pas un fichier texte.";
+"error.file.read %@" = "Impossible de lire « %@ ».";
+"error.file.write %@" = "Impossible d'enregistrer « %@ ».";
+"error.file.invalidName" = "Ce nom n'est pas valide (il ne peut pas être vide ni contenir « / » ou « : »).";
+"error.file.exists %@" = "« %@ » existe déjà à cet endroit.";
+"open.panel.message" = "Choisis un dossier de projet ou des fichiers à ouvrir.";
+"open.panel.prompt" = "Ouvrir";
+"open.folder.message" = "Choisis le dossier de ton projet.";
+"menu.file.open" = "Ouvrir…";
+"menu.file.save" = "Enregistrer";
+"common.ok" = "OK";
+"common.cancel" = "Annuler";
+"a11y.expanded" = "déplié";
+"a11y.collapsed" = "replié";

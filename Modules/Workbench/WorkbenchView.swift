@@ -16,6 +16,7 @@ public struct WorkbenchView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(LayoutStore.self) private var layoutStore
     @Environment(LiveCoordinator.self) private var live
+    @Environment(WorkspaceSession.self) private var workspace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var windowWidth: Double = 1440
@@ -109,6 +110,15 @@ public struct WorkbenchView: View {
             Button(role: .cancel) { live.unsafeRunRequest = nil } label: { Text(l: "unsafe.cancel") }
         } message: { request in
             Text(l: "unsafe.message \(request.actions.joined(separator: ", "))")
+        }
+        .alert(
+            Text(l: "error.file.title"),
+            isPresented: Binding(get: { workspace.errorMessage != nil }, set: { if !$0 { workspace.errorMessage = nil } }),
+            presenting: workspace.errorMessage
+        ) { _ in
+            Button(role: .cancel) { workspace.errorMessage = nil } label: { Text(l: "common.ok") }
+        } message: { message in
+            Text(verbatim: message)
         }
     }
 

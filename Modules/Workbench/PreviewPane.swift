@@ -162,7 +162,7 @@ private struct PreviewCanvas: View {
                             .frame(minWidth: geometry.size.width, minHeight: geometry.size.height)
                     }
                     .scrollDisabled(viewport.frame.width <= geometry.size.width && viewport.frame.height <= geometry.size.height)
-                } else if workspace.selected.language == .other {
+                } else if workspace.selected.map { $0.language == .other } ?? true {
                     PreviewMessage(systemImage: "doc.questionmark", title: Text(l: "preview.unsupported"))
                 } else {
                     PreviewMessage(systemImage: "sparkles.tv", title: Text(l: "preview.empty"))

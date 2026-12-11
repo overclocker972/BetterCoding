@@ -24,78 +24,281 @@ public enum DocumentLanguage: String, Sendable {
     }
 }
 
-/// Document ouvert dans l'éditeur.
+/// Document ouvert dans l'éditeur (un onglet), lié à un fichier sur le disque.
 public struct EditorDocument: Identifiable, Equatable, Sendable {
     public let id: UUID
-    public var name: String
+    public var url: URL
     public var text: String
+    public var name: String { url.lastPathComponent }
     public var language: DocumentLanguage { DocumentLanguage(fileName: name) }
 }
 
-/// Documents ouverts, document actif, curseur et demandes de navigation.
+/// Projet ouvert, onglets, document actif, curseur et demandes de navigation.
 ///
-/// Tant que l'explorateur de projets n'existe pas, deux brouillons (`index.html`,
-/// `main.py`) sont gardés dans Application Support et enregistrés automatiquement.
+/// Sans projet, deux brouillons (`index.html`, `main.py`) vivent dans Application Support.
+/// Chaque document est enregistré automatiquement 0,8 s après la dernière frappe ;
+/// ⌘S enregistre tout de suite. La session (projet, onglets, onglet actif) est restaurée
+/// au lancement suivant.
 @MainActor
 @Observable
 public final class WorkspaceSession {
-    public private(set) var documents: [EditorDocument]
-    public var selectedID: EditorDocument.ID {
-        didSet { UserDefaults.standard.set(selected.name, forKey: Self.selectedDocumentKey) }
-    }
-    static let selectedDocumentKey = "BetterCoding.selectedDocument"
+    /// Dossier du projet ouvert dans l'explorateur.
+    public private(set) var projectRoot: URL?
+    /// Projets ouverts récemment (le plus récent d'abord).
+    public private(set) var recentProjects: [URL]
+    public private(set) var documents: [EditorDocument] = []
+    public private(set) var selectedID: EditorDocument.ID?
     /// Ligne du curseur (1 = première ligne).
     public var cursorLine = 1
     /// Demande « afficher cette ligne dans l'éditeur » (aperçu → code, problèmes…).
     public private(set) var revealRequest: LineHighlightRequest?
-    /// Dossier des brouillons (sert aussi d'URL de base à l'aperçu web).
-    public let directory: URL
+    /// Arborescence affichée dans l'explorateur.
+    let tree = ProjectTree()
+    /// Dernière erreur à montrer à l'utilisateur (fichier illisible, nom déjà pris…).
+    public var errorMessage: String?
+    /// Dossier des brouillons.
+    public let scratchDirectory: URL
 
     @ObservationIgnored private var saveTasks: [EditorDocument.ID: Task<Void, Never>] = [:]
+    @ObservationIgnored private let defaults: UserDefaults
 
-    public init(directory: URL? = nil) {
-        let dir = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appending(path: "BetterCoding/Scratch", directoryHint: .isDirectory)
-        self.directory = dir
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-
-        func load(_ name: String, default sample: String) -> EditorDocument {
-            let url = dir.appending(path: name)
-            let text = (try? String(contentsOf: url, encoding: .utf8)) ?? sample
-            return EditorDocument(id: UUID(), name: name, text: text)
-        }
-        let docs = [load("index.html", default: SampleCode.html), load("main.py", default: SampleCode.python)]
-        documents = docs
-        // Restauration de session : rouvre le dernier document affiché.
-        let lastName = UserDefaults.standard.string(forKey: Self.selectedDocumentKey)
-        selectedID = docs.first { $0.name == lastName }?.id ?? docs[0].id
+    private enum Key {
+        static let projectRoot = "BetterCoding.projectRoot"
+        static let recentProjects = "BetterCoding.recentProjects"
+        static let openFiles = "BetterCoding.openFiles"
+        static let selectedFile = "BetterCoding.selectedFile"
     }
 
-    public var selected: EditorDocument {
-        documents.first { $0.id == selectedID } ?? documents[0]
+    public init(scratchDirectory: URL? = nil, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let scratch = scratchDirectory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "BetterCoding/Scratch", directoryHint: .isDirectory)
+        self.scratchDirectory = scratch
+        try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+
+        recentProjects = (defaults.stringArray(forKey: Key.recentProjects) ?? [])
+            .map { URL(filePath: $0, directoryHint: .isDirectory) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+
+        if let path = defaults.string(forKey: Key.projectRoot), FileManager.default.fileExists(atPath: path) {
+            projectRoot = URL(filePath: path, directoryHint: .isDirectory).standardizedFileURL
+        }
+
+        // Restauration des onglets ; au tout premier lancement, les deux brouillons.
+        let savedPaths = defaults.stringArray(forKey: Key.openFiles)
+        let paths = savedPaths ?? Self.scratchSamples(in: scratch)
+        for path in paths {
+            let url = URL(filePath: path)
+            if let text = try? ProjectFiles.readText(at: url) {
+                documents.append(EditorDocument(id: UUID(), url: url.standardizedFileURL, text: text))
+            }
+        }
+        let lastPath = defaults.string(forKey: Key.selectedFile)
+        selectedID = documents.first { $0.url.path == lastPath }?.id ?? documents.first?.id
+    }
+
+    /// Crée au besoin les brouillons d'exemple et renvoie leurs chemins.
+    private static func scratchSamples(in directory: URL) -> [String] {
+        [("index.html", SampleCode.html), ("main.py", SampleCode.python)].map { name, sample in
+            let url = directory.appending(path: name)
+            if !FileManager.default.fileExists(atPath: url.path) {
+                try? sample.write(to: url, atomically: true, encoding: .utf8)
+            }
+            return url.path
+        }
+    }
+
+    // MARK: Document actif
+
+    public var selected: EditorDocument? {
+        guard let selectedID else { return nil }
+        return documents.first { $0.id == selectedID }
+    }
+
+    /// Dossier du document actif : URL de base de l'aperçu web et dossier de travail de Python.
+    public var directory: URL {
+        selected?.url.deletingLastPathComponent() ?? scratchDirectory
     }
 
     public func select(_ id: EditorDocument.ID) {
-        guard id != selectedID else { return }
+        guard id != selectedID, documents.contains(where: { $0.id == id }) else { return }
         selectedID = id
         cursorLine = 1
+        persistSession()
     }
+
+    // MARK: Onglets
+
+    /// Ouvre un fichier dans un onglet (ou active son onglet s'il est déjà ouvert).
+    /// Renvoie `false` si le fichier n'est pas du texte éditable.
+    @discardableResult
+    public func open(_ url: URL) -> Bool {
+        let url = url.standardizedFileURL
+        if let existing = documents.first(where: { $0.url == url }) {
+            select(existing.id)
+            return true
+        }
+        do {
+            let text = try ProjectFiles.readText(at: url)
+            let document = EditorDocument(id: UUID(), url: url, text: text)
+            // Le nouvel onglet se place juste après l'onglet actif.
+            let index = selectedID.flatMap { id in documents.firstIndex { $0.id == id } }.map { $0 + 1 } ?? documents.endIndex
+            documents.insert(document, at: index)
+            select(document.id)
+            return true
+        } catch ProjectFiles.FileError.tooLarge {
+            errorMessage = L("error.file.tooLarge \(url.lastPathComponent)")
+        } catch ProjectFiles.FileError.notText {
+            errorMessage = L("error.file.notText \(url.lastPathComponent)")
+        } catch {
+            errorMessage = L("error.file.read \(url.lastPathComponent)") + "\n" + error.localizedDescription
+        }
+        return false
+    }
+
+    /// Ferme un onglet (après avoir enregistré ses dernières modifications).
+    public func close(_ id: EditorDocument.ID) {
+        guard let index = documents.firstIndex(where: { $0.id == id }) else { return }
+        flushSave(of: id)
+        documents.remove(at: index)
+        if selectedID == id {
+            let next = documents.indices.contains(index) ? documents[index] : documents.last
+            selectedID = next?.id
+            cursorLine = 1
+        }
+        persistSession()
+    }
+
+    /// Ferme tous les onglets sauf celui donné.
+    public func closeOthers(than id: EditorDocument.ID) {
+        for document in documents where document.id != id { close(document.id) }
+    }
+
+    // MARK: Projet
+
+    /// Ouvre un dossier dans l'explorateur.
+    public func openProject(_ url: URL) {
+        let url = url.standardizedFileURL
+        projectRoot = url
+        recentProjects = Array(([url] + recentProjects.filter { $0 != url }).prefix(8))
+        defaults.set(url.path, forKey: Key.projectRoot)
+        defaults.set(recentProjects.map(\.path), forKey: Key.recentProjects)
+        tree.reset()
+    }
+
+    /// Ferme le projet : ses onglets sont fermés, les autres restent.
+    public func closeProject() {
+        guard let root = projectRoot else { return }
+        for document in documents where ProjectFiles.isInside(document.url, root) { close(document.id) }
+        projectRoot = nil
+        defaults.removeObject(forKey: Key.projectRoot)
+    }
+
+    public func forgetRecentProjects() {
+        recentProjects = []
+        defaults.removeObject(forKey: Key.recentProjects)
+    }
+
+    /// Relit l'arborescence (après une modification faite hors de l'app).
+    public func reloadTree() { tree.reload() }
+
+    // MARK: Fichiers
+
+    /// Crée un fichier (ouvert aussitôt) ou un dossier.
+    @discardableResult
+    public func createItem(named name: String, in directory: URL, isDirectory: Bool) -> URL? {
+        do {
+            let url = try ProjectFiles.create(name: name, in: directory, isDirectory: isDirectory)
+            tree.reload()
+            if !isDirectory { open(url) }
+            return url
+        } catch {
+            errorMessage = describe(error)
+            return nil
+        }
+    }
+
+    /// Renomme un fichier ou un dossier ; les onglets concernés suivent.
+    public func rename(_ url: URL, to name: String) {
+        do {
+            // Les enregistrements en attente doivent partir avant le déplacement.
+            for document in documents where ProjectFiles.isInside(document.url, url) { flushSave(of: document.id) }
+            let target = try ProjectFiles.rename(url, to: name)
+            let oldPath = url.standardizedFileURL.path
+            for index in documents.indices where ProjectFiles.isInside(documents[index].url, url) {
+                let suffix = documents[index].url.path.dropFirst(oldPath.count)
+                documents[index].url = URL(filePath: target.path + suffix).standardizedFileURL
+            }
+            tree.reload()
+            persistSession()
+        } catch {
+            errorMessage = describe(error)
+        }
+    }
+
+    /// Met un fichier ou un dossier à la corbeille ; ses onglets sont fermés.
+    public func moveToTrash(_ url: URL) {
+        for document in documents where ProjectFiles.isInside(document.url, url) {
+            saveTasks[document.id]?.cancel()
+            saveTasks[document.id] = nil
+            close(document.id)
+        }
+        do {
+            try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        } catch {
+            errorMessage = describe(error)
+        }
+        tree.reload()
+    }
+
+    private func describe(_ error: any Error) -> String {
+        switch error {
+        case ProjectFiles.FileError.invalidName: L("error.file.invalidName")
+        case ProjectFiles.FileError.alreadyExists(let name): L("error.file.exists \(name)")
+        default: error.localizedDescription
+        }
+    }
+
+    // MARK: Texte et enregistrement
 
     /// Met à jour le texte d'un document et planifie son enregistrement (0,8 s après la dernière frappe).
     public func updateText(_ text: String, for id: EditorDocument.ID) {
         guard let index = documents.firstIndex(where: { $0.id == id }), documents[index].text != text else { return }
         documents[index].text = text
-        let url = directory.appending(path: documents[index].name)
         saveTasks[id]?.cancel()
-        saveTasks[id] = Task {
+        saveTasks[id] = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            do {
-                try text.write(to: url, atomically: true, encoding: .utf8)
-            } catch {
-                Log.app.error("Enregistrement impossible : \(error.localizedDescription)")
-            }
+            self?.write(id)
         }
+    }
+
+    /// Enregistre tout de suite les documents modifiés (⌘S, fermeture de l'app).
+    public func saveAll() {
+        for id in Array(saveTasks.keys) { flushSave(of: id) }
+    }
+
+    private func flushSave(of id: EditorDocument.ID) {
+        guard let task = saveTasks[id] else { return }
+        task.cancel()
+        write(id)
+    }
+
+    private func write(_ id: EditorDocument.ID) {
+        saveTasks[id] = nil
+        // L'URL est relue au moment d'écrire : un renommage entre-temps est pris en compte.
+        guard let document = documents.first(where: { $0.id == id }) else { return }
+        do {
+            try document.text.write(to: document.url, atomically: true, encoding: .utf8)
+        } catch {
+            Log.app.error("Enregistrement impossible : \(error.localizedDescription)")
+            errorMessage = L("error.file.write \(document.name)") + "\n" + error.localizedDescription
+        }
+    }
+
+    private func persistSession() {
+        defaults.set(documents.map(\.url.path), forKey: Key.openFiles)
+        defaults.set(selected?.url.path, forKey: Key.selectedFile)
     }
 
     /// Place le curseur sur une ligne et la fait clignoter dans l'éditeur.

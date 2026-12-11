@@ -3,6 +3,7 @@ public import SettingsStore
 public import LivePreview
 public import TerminalKit
 import DesignSystem
+import AppKit
 
 /// Racine de l'état de l'app : créée une fois, partagée par toutes les fenêtres.
 @MainActor
@@ -24,6 +25,13 @@ public final class AppModel {
 
         // Aperçu → code : un clic sur un élément place le curseur sur sa ligne.
         preview.onSelectLine = { [workspace] line in workspace.reveal(line: line) }
+
+        // Rien ne se perd en quittant : les frappes pas encore enregistrées partent tout de suite.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [workspace] _ in
+            MainActor.assumeIsolated { workspace.saveAll() }
+        }
     }
 }
 
