@@ -26,6 +26,9 @@ public final class AppModel {
     let music: MusicPlayerModel
     /// Palette de commandes (⇧⌘P) et ouverture rapide (⌘P).
     let palette = PaletteModel()
+    /// Git du projet ouvert (statut, branches, commit).
+    let git: GitModel
+    private var lastTreeRevision = 0
 
     public init() {
         settings = AppSettings()
@@ -38,6 +41,7 @@ public final class AppModel {
         ai = AIChatModel()
         models = LocalModelsModel(settings: settings, chat: ai)
         music = MusicPlayerModel()
+        git = GitModel(workspace: workspace)
 
         palette.commandsProvider = { [weak self] in self?.paletteCommands() ?? [] }
 
@@ -72,6 +76,16 @@ public final class AppModel {
         }
         syncMusic()
 
+        // Git suit le projet ouvert et se relit après chaque enregistrement,
+        // chaque changement dans l'explorateur et chaque retour dans l'app.
+        workspace.onSave = { [git] _ in git.scheduleRefresh() }
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [git] _ in
+            MainActor.assumeIsolated { git.scheduleRefresh() }
+        }
+        syncGit()
+
         // Rien ne se perd en quittant : les frappes pas encore enregistrées partent tout de suite.
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
@@ -90,6 +104,20 @@ public final class AppModel {
             return document
         }
         return workspace.documents.first { $0.name == target.fileName }
+    }
+
+    /// Donne à Git le dossier à suivre, puis recommence à chaque changement.
+    private func syncGit() {
+        let (anchor, revision) = withObservationTracking {
+            (workspace.projectRoot ?? workspace.selected?.url.deletingLastPathComponent(), workspace.tree.revision)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.syncGit() }
+        }
+        git.setAnchor(anchor)
+        if revision != lastTreeRevision {
+            lastTreeRevision = revision
+            git.scheduleRefresh()
+        }
     }
 
     /// Applique les réglages Musique au mini-lecteur, puis recommence à chaque changement.
@@ -122,6 +150,7 @@ public extension View {
             .environment(model.models)
             .environment(model.music)
             .environment(model.palette)
+            .environment(model.git)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

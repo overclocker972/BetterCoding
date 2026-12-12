@@ -60,6 +60,8 @@ public final class WorkspaceSession {
     public let scratchDirectory: URL
 
     @ObservationIgnored private var saveTasks: [EditorDocument.ID: Task<Void, Never>] = [:]
+    /// Appelé après chaque enregistrement sur le disque (Git se met à jour).
+    @ObservationIgnored var onSave: ((URL) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
     private enum Key {
@@ -290,6 +292,7 @@ public final class WorkspaceSession {
         guard let document = documents.first(where: { $0.id == id }) else { return }
         do {
             try document.text.write(to: document.url, atomically: true, encoding: .utf8)
+            onSave?(document.url)
         } catch {
             Log.app.error("Enregistrement impossible : \(error.localizedDescription)")
             errorMessage = L("error.file.write \(document.name)") + "\n" + error.localizedDescription
@@ -299,6 +302,16 @@ public final class WorkspaceSession {
     private func persistSession() {
         defaults.set(documents.map(\.url.path), forKey: Key.openFiles)
         defaults.set(selected?.url.path, forKey: Key.selectedFile)
+    }
+
+    /// Relit sur le disque les onglets changés par un autre programme (Git : annuler,
+    /// changer de branche). Les onglets avec des frappes pas encore enregistrées sont gardés.
+    public func reloadDocumentsFromDisk() {
+        for index in documents.indices where saveTasks[documents[index].id] == nil {
+            guard let text = try? String(contentsOf: documents[index].url, encoding: .utf8),
+                  text != documents[index].text else { continue }
+            documents[index].text = text
+        }
     }
 
     /// Place le curseur sur une ligne et la fait clignoter dans l'éditeur.

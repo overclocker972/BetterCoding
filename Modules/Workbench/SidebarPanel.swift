@@ -2,15 +2,82 @@ import SwiftUI
 import AppKit
 import DesignSystem
 import Core
+import GitKit
 
 /// Barre latérale : explorateur du projet ouvert.
 struct SidebarPanel: View {
     @Environment(WorkspaceSession.self) private var workspace
     @Environment(LiveCoordinator.self) private var live
+    @Environment(GitModel.self) private var git
     @ViewState private var prompt: NamePrompt?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            modePicker
+            if git.showsPanel {
+                PanelHeader(systemImage: "arrow.triangle.branch", title: Text(l: "git.title")) {
+                    if git.isRepository {
+                        headerButton("arrow.clockwise", help: "git.refresh") { git.scheduleRefresh(after: .zero) }
+                    }
+                }
+                GitPanel()
+            } else {
+                explorer
+            }
+        }
+        .glassPanel()
+        .alert(
+            prompt.map { Text(L($0.titleKey)) } ?? Text(verbatim: ""),
+            isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }),
+            presenting: prompt
+        ) { current in
+            TextField(text: Binding(get: { prompt?.name ?? "" }, set: { prompt?.name = $0 })) {
+                Text(l: "file.name")
+            }
+            Button { commit(current) } label: { Text(L(current.confirmKey)) }
+            Button(role: .cancel) { prompt = nil } label: { Text(l: "common.cancel") }
+        }
+    }
+
+    private var modePicker: some View {
+        HStack(spacing: 4) {
+            modeButton(git: false, systemImage: "folder", title: "sidebar.explorer", badge: 0)
+            modeButton(git: true, systemImage: "arrow.triangle.branch", title: "git.title", badge: git.changeCount)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
+    }
+
+    private func modeButton(git isGit: Bool, systemImage: String, title: String.LocalizationValue, badge: Int) -> some View {
+        let selected = git.showsPanel == isGit
+        return Button {
+            git.showsPanel = isGit
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                Text(L(title))
+                if badge > 0 {
+                    Text(verbatim: badge > 99 ? "99+" : "\(badge)")
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.accentColor.opacity(0.25)))
+                }
+            }
+            .font(.callout.weight(selected ? .semibold : .regular))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(selected ? Color.primary.opacity(0.08) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(selected ? .primary : .secondary)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var explorer: some View {
             PanelHeader(systemImage: "folder", title: headerTitle) {
                 if let root = workspace.projectRoot {
                     HStack(spacing: 2) {
@@ -26,19 +93,6 @@ struct SidebarPanel: View {
             } else {
                 emptyState
             }
-        }
-        .glassPanel()
-        .alert(
-            prompt.map { Text(L($0.titleKey)) } ?? Text(verbatim: ""),
-            isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }),
-            presenting: prompt
-        ) { current in
-            TextField(text: Binding(get: { prompt?.name ?? "" }, set: { prompt?.name = $0 })) {
-                Text(l: "file.name")
-            }
-            Button { commit(current) } label: { Text(L(current.confirmKey)) }
-            Button(role: .cancel) { prompt = nil } label: { Text(l: "common.cancel") }
-        }
     }
 
     private var headerTitle: Text {
@@ -168,6 +222,7 @@ private struct ProjectTreeList: View {
     @Binding var prompt: NamePrompt?
     @Environment(WorkspaceSession.self) private var workspace
     @Environment(LiveCoordinator.self) private var live
+    @Environment(GitModel.self) private var git
 
     var body: some View {
         let rows = workspace.tree.rows(root: root)
@@ -178,7 +233,9 @@ private struct ProjectTreeList: View {
                     ProjectRow(
                         row: row,
                         isExpanded: workspace.tree.isExpanded(row.item.url),
-                        isSelected: row.item.url == selectedURL
+                        isSelected: row.item.url == selectedURL,
+                        gitChange: row.item.isDirectory ? nil : git.change(for: row.item.url),
+                        folderChanged: row.item.isDirectory && git.folderHasChanges(row.item.url)
                     )
                     .onTapGesture { activate(row.item) }
                     .contextMenu { menu(for: row.item) }
@@ -241,6 +298,8 @@ private struct ProjectRow: View {
     let row: ProjectTree.Row
     let isExpanded: Bool
     let isSelected: Bool
+    var gitChange: GitFileChange?
+    var folderChanged = false
 
     var body: some View {
         HStack(spacing: 5) {
@@ -259,9 +318,19 @@ private struct ProjectRow: View {
                 .frame(width: 18)
             Text(verbatim: row.item.name)
                 .font(.callout)
+                .foregroundStyle(gitChange.map { GitColors.color(for: $0.displayKind) } ?? .primary)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 0)
+            if let gitChange {
+                GitBadge(kind: gitChange.displayKind)
+            } else if folderChanged {
+                Circle()
+                    .fill(Color.orange.opacity(0.8))
+                    .frame(width: 6, height: 6)
+                    .padding(.trailing, 3)
+                    .accessibilityLabel(Text(l: "git.folderChanged"))
+            }
         }
         .padding(.leading, CGFloat(row.depth) * 14 + 4)
         .padding(.trailing, 6)

@@ -18,6 +18,7 @@ struct CodePane: View {
     @Environment(LayoutStore.self) private var layout
     @Environment(LiveCoordinator.self) private var live
     @Environment(AIChatModel.self) private var chat
+    @Environment(GitModel.self) private var git
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,6 +77,7 @@ struct CodePane: View {
                     revealRequest: workspace.revealRequest,
                     inlineValues: inlineValues(for: document),
                     inlineValuesDimmed: live.inlineValues?.source != document.text,
+                    gitBase: git.baseContent(for: document.url),
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)
                         live.textDidChange()

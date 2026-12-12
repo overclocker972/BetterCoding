@@ -162,6 +162,22 @@ extension AppModel {
             _ = terminals.newTab()
             layout.layout.showBottomPanel = true
         }
+        if git.isGitAvailable {
+            let git = git
+            add("git.show", L("palette.git.show"), nil, "arrow.triangle.branch") {
+                git.showsPanel = true
+                layout.layout.showSidebar = true
+            }
+            if git.isRepository {
+                add("git.commit", L("palette.git.commit"), nil, "checkmark.circle") {
+                    git.showsPanel = true
+                    layout.layout.showSidebar = true
+                    if git.canCommit { git.commit() }
+                }
+                add("git.stageAll", L("palette.git.stageAll"), nil, "plus.circle") { git.stageAll() }
+                add("git.refresh", L("palette.git.refresh"), nil, "arrow.clockwise") { git.scheduleRefresh(after: .zero) }
+            }
+        }
         return list
     }
 }

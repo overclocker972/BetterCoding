@@ -4,6 +4,7 @@ import Execution
 import Core
 import LivePreview
 import AIEngine
+import GitKit
 
 /// Éditeur de code (NSTextView) : numéros de ligne, coloration syntaxique
 /// incrémentale (analyseur maison de Core, une quinzaine de langages),
@@ -21,6 +22,8 @@ struct CodeTextView: NSViewRepresentable {
     var inlineValues: [InlineValue] = []
     /// `true` si le code a changé depuis l'exécution : valeurs atténuées.
     var inlineValuesDimmed = false
+    /// Contenu du fichier au dernier commit (nil = pas de dépôt Git) : marques dans la marge.
+    var gitBase: String? = nil
     let onTextChange: (String) -> Void
     /// (ligne, causé par une frappe)
     let onCursorLine: (Int, Bool) -> Void
@@ -93,8 +96,32 @@ struct CodeTextView: NSViewRepresentable {
         private var completionTask: Task<Void, Never>?
         /// Augmente à chaque modification : une suggestion arrivée trop tard est ignorée.
         private var editCount = 0
+        private var gitTask: Task<Void, Never>?
+        private var lastGitBase: String?
+        private var lastGitDocument: UUID?
 
         init(_ parent: CodeTextView) { self.parent = parent }
+
+        /// Recalcule les marques Git (ajouté / modifié / supprimé) de la marge.
+        func scheduleGitMarks(delay: Duration) {
+            gitTask?.cancel()
+            guard let base = parent.gitBase, let textView else {
+                ruler?.gitChanges = LineChanges()
+                return
+            }
+            let current = textView.string
+            gitTask = Task { @MainActor [weak self] in
+                if delay > .zero {
+                    try? await Task.sleep(for: delay)
+                    if Task.isCancelled { return }
+                }
+                let changes = await Task.detached(priority: .utility) {
+                    LineChanges.compute(base: base, current: current)
+                }.value
+                if Task.isCancelled { return }
+                self?.ruler?.gitChanges = changes
+            }
+        }
 
         func apply(_ view: CodeTextView, force: Bool) {
             guard let textView else { return }
@@ -136,6 +163,11 @@ struct CodeTextView: NSViewRepresentable {
             // Langage changé sans modification du texte (fichier renommé…).
             if highlighter.needsFullPass { highlighter.highlightAll(textView.textStorage) }
             textView.setInlineValues(view.inlineValues, dimmed: view.inlineValuesDimmed)
+            if force || view.gitBase != lastGitBase || view.documentID != lastGitDocument {
+                lastGitBase = view.gitBase
+                lastGitDocument = view.documentID
+                scheduleGitMarks(delay: .zero)
+            }
             if view.onRequestCompletion == nil {
                 completionTask?.cancel()
                 textView.clearGhost()
@@ -217,6 +249,7 @@ struct CodeTextView: NSViewRepresentable {
             DispatchQueue.main.async { [weak self] in self?.isEditing = false }
             editCount += 1
             scheduleCompletion()
+            scheduleGitMarks(delay: .milliseconds(300))
         }
 
         // MARK: Autocomplétion inline
@@ -465,6 +498,12 @@ final class LineNumberRuler: NSRulerView {
     private let foldColumn: CGFloat = 14
     /// Les chevrons ▾ (dépliés) ne s'affichent qu'au survol de la marge.
     private var isHovering = false { didSet { if oldValue != isHovering { needsDisplay = true } } }
+    /// Différences avec le dernier commit, dessinées en barre fine à gauche des numéros.
+    var gitChanges = LineChanges() {
+        didSet { if oldValue != gitChanges { gitMarks = nil; needsDisplay = true } }
+    }
+    private var gitMarks: [LineChanges.Mark]?
+    private var gitDeleted: Set<Int> = []
 
     init(textView: NSTextView, scrollView: NSScrollView) {
         self.textView = textView
@@ -524,6 +563,7 @@ final class LineNumberRuler: NSRulerView {
         }
         lineStarts = starts
         lineStartsValid = true
+        gitMarks = nil
         let digits = max(2, String(starts.count).count)
         let needed = CGFloat(digits) * font.maximumAdvancement.width + 16 + foldColumn
         if abs(needed - ruleThickness) > 1 { ruleThickness = needed }
@@ -575,6 +615,31 @@ final class LineNumberRuler: NSRulerView {
             label.draw(at: NSPoint(x: ruleThickness - foldColumn - size.width - 4, y: point.y + (height - size.height) / 2))
         }
 
+        if gitMarks == nil {
+            gitMarks = gitChanges.isEmpty ? [] : gitChanges.marks(lineCount: lineStarts.count)
+            gitDeleted = Set(gitChanges.deleted)
+        }
+        let marks = gitMarks ?? []
+        func drawGit(line: Int, y: CGFloat, height: CGFloat) {
+            guard !marks.isEmpty || !gitDeleted.isEmpty else { return }
+            let point = convert(NSPoint(x: 0, y: y + origin.y), from: textView)
+            if line < marks.count, marks[line] != .none {
+                (marks[line] == .added ? NSColor.systemGreen : NSColor.systemBlue).withAlphaComponent(0.85).setFill()
+                NSBezierPath(roundedRect: NSRect(x: 1, y: point.y, width: 3, height: height), xRadius: 1, yRadius: 1).fill()
+            }
+            if gitDeleted.contains(line) {
+                // Petit triangle rouge à la limite haute de la ligne : du texte a été supprimé ici.
+                NSColor.systemRed.withAlphaComponent(0.9).setFill()
+                let top = point.y
+                let path = NSBezierPath()
+                path.move(to: NSPoint(x: 0, y: top - 4))
+                path.line(to: NSPoint(x: 6, y: top))
+                path.line(to: NSPoint(x: 0, y: top + 4))
+                path.close()
+                path.fill()
+            }
+        }
+
         var lineIndex = lineNumber(at: charRange.location) - 1
         while lineIndex < lineStarts.count {
             let start = lineStarts[lineIndex]
@@ -582,7 +647,10 @@ final class LineNumberRuler: NSRulerView {
             if start == length {
                 // Dernière ligne vide (après un retour à la ligne final).
                 let extra = layoutManager.extraLineFragmentRect
-                if extra.height > 0 { draw(lineIndex + 1, y: extra.minY, height: extra.height) }
+                if extra.height > 0 {
+                    draw(lineIndex + 1, y: extra.minY, height: extra.height)
+                    drawGit(line: lineIndex, y: extra.minY, height: extra.height)
+                }
                 break
             }
             // Ligne masquée par un repli : on saute tout le texte replié d'un coup.
@@ -595,6 +663,7 @@ final class LineNumberRuler: NSRulerView {
             let glyph = layoutManager.glyphIndexForCharacter(at: start)
             let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
             draw(lineIndex + 1, y: fragment.minY, height: fragment.height)
+            drawGit(line: lineIndex, y: fragment.minY, height: fragment.height)
             if let codeView, let region = codeView.foldRegion(headerLine: lineIndex) {
                 let folded = codeView.isFolded(region)
                 if folded || isHovering { drawChevron(folded: folded, y: fragment.minY, height: fragment.height) }
