@@ -123,10 +123,17 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
 
+        // Serveurs de langage (LSP) : erreurs dans l'éditeur, aller à la définition.
+        .target(
+            name: "LanguageServer",
+            path: "Modules/LanguageServer",
+            swiftSettings: swiftSettings
+        ),
+
         // Fenêtre principale, panneaux, barre d'outils, menus, fenêtre de réglages.
         .target(
             name: "Workbench",
-            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels", "LocalInference", "MusicControl", "GitKit"],
+            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels", "LocalInference", "MusicControl", "GitKit", "LanguageServer"],
             path: "Modules/Workbench",
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
@@ -149,6 +156,7 @@ let package = Package(
         .testTarget(name: "MusicControlTests", dependencies: ["MusicControl"], path: "Tests/MusicControlTests"),
         .testTarget(name: "LocalInferenceTests", dependencies: ["LocalInference", "AIEngine", "LocalModels"], path: "Tests/LocalInferenceTests"),
         .testTarget(name: "GitKitTests", dependencies: ["GitKit"], path: "Tests/GitKitTests"),
+        .testTarget(name: "LanguageServerTests", dependencies: ["LanguageServer"], path: "Tests/LanguageServerTests"),
         .testTarget(
             name: "SettingsStoreTests",
             dependencies: ["SettingsStore", "Core"],

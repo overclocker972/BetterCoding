@@ -218,6 +218,10 @@
 "settings.minimap" = "Show minimap";
 "settings.inlineValues" = "Show values at the end of lines";
 "settings.inlineValues.help" = "Python: last value of each variable, and how many times the line ran (×5).";
+"settings.languageServer" = "Language server (LSP)";
+"settings.languageServer.help" = "Errors underlined as you type, and ⌘-click to go to definition.";
+"editor.goToDefinition" = "Go to Definition";
+"editor.noDefinition" = "Definition not found";
 "settings.fontSize" = "Font size";
 
 /* Appearance: wallpapers */

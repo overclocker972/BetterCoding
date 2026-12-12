@@ -28,6 +28,8 @@ public final class AppModel {
     let palette = PaletteModel()
     /// Git du projet ouvert (statut, branches, commit).
     let git: GitModel
+    /// Serveurs de langage (erreurs soulignées, aller à la définition).
+    let languageServer: LanguageServerModel
     private var lastTreeRevision = 0
 
     public init() {
@@ -42,6 +44,7 @@ public final class AppModel {
         models = LocalModelsModel(settings: settings, chat: ai)
         music = MusicPlayerModel()
         git = GitModel(workspace: workspace)
+        languageServer = LanguageServerModel(workspace: workspace)
 
         palette.commandsProvider = { [weak self] in self?.paletteCommands() ?? [] }
 
@@ -85,15 +88,17 @@ public final class AppModel {
             MainActor.assumeIsolated { git.scheduleRefresh() }
         }
         syncGit()
+        syncLanguageServers()
 
         // Rien ne se perd en quittant : les frappes pas encore enregistrées partent tout de suite.
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
-        ) { [workspace, live] _ in
+        ) { [workspace, live, languageServer] _ in
             MainActor.assumeIsolated {
                 workspace.saveAll()
                 live.stopDevServer()
                 live.stopWebApp()
+                languageServer.shutdown()
             }
         }
     }
@@ -117,6 +122,22 @@ public final class AppModel {
         if revision != lastTreeRevision {
             lastTreeRevision = revision
             git.scheduleRefresh()
+        }
+    }
+
+    /// Tient les serveurs de langage à jour d'après les onglets et le réglage, à chaque changement.
+    private func syncLanguageServers() {
+        let enabled = withObservationTracking {
+            _ = workspace.documents
+            _ = workspace.projectRoot
+            return settings.values.editorLanguageServer
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.syncLanguageServers() }
+        }
+        if languageServer.isEnabled != enabled {
+            languageServer.isEnabled = enabled // relance sync()
+        } else {
+            languageServer.sync()
         }
     }
 
@@ -151,6 +172,7 @@ public extension View {
             .environment(model.music)
             .environment(model.palette)
             .environment(model.git)
+            .environment(model.languageServer)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

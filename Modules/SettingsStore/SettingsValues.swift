@@ -93,6 +93,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var editorShowMinimap = true
     /// Valeurs Python affichées en gris au bout des lignes (`x = 42`, `×5`).
     public var editorShowInlineValues = true
+    /// Serveur de langage (LSP) : erreurs soulignées, aller à la définition.
+    public var editorLanguageServer = true
     public var editorFontSize: Double = 13
 
     // IA (Apple Intelligence)
@@ -192,7 +194,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case veilTint, veilOpacity, wallpaperBlur, energySaver
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
-        case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorFontSize
+        case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorLanguageServer, editorFontSize
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
         case musicEnabled, musicSource, musicShowInToolbar, musicShowArtwork
         case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
@@ -233,6 +235,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         editorSoftWrap = value(.editorSoftWrap, defaults.editorSoftWrap)
         editorShowMinimap = value(.editorShowMinimap, defaults.editorShowMinimap)
         editorShowInlineValues = value(.editorShowInlineValues, defaults.editorShowInlineValues)
+        editorLanguageServer = value(.editorLanguageServer, defaults.editorLanguageServer)
         editorFontSize = value(.editorFontSize, defaults.editorFontSize)
         monitorEnabled = value(.monitorEnabled, defaults.monitorEnabled)
         monitorIntervalSeconds = value(.monitorIntervalSeconds, defaults.monitorIntervalSeconds)

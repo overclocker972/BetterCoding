@@ -5,6 +5,7 @@ import Core
 import LivePreview
 import AIEngine
 import GitKit
+import LanguageServer
 
 /// Éditeur de code (NSTextView) : numéros de ligne, coloration syntaxique
 /// incrémentale (analyseur maison de Core, une quinzaine de langages),
@@ -24,6 +25,11 @@ struct CodeTextView: NSViewRepresentable {
     var inlineValuesDimmed = false
     /// Contenu du fichier au dernier commit (nil = pas de dépôt Git) : marques dans la marge.
     var gitBase: String? = nil
+    /// Erreurs et avertissements du serveur de langage, soulignés dans le texte.
+    var diagnostics: [LSPDiagnostic] = []
+    /// « Aller à la définition » (⌘-clic, menu) : ligne et colonne UTF-16, à partir de 0.
+    /// nil = aucun serveur de langage pour ce fichier.
+    var onGoToDefinition: ((Int, Int) -> Void)?
     let onTextChange: (String) -> Void
     /// (ligne, causé par une frappe)
     let onCursorLine: (Int, Bool) -> Void
@@ -71,6 +77,9 @@ struct CodeTextView: NSViewRepresentable {
         container.showsMinimap = showsMinimap
 
         context.coordinator.textView = textView
+        textView.onCommandClick = { [weak coordinator = context.coordinator] index in
+            coordinator?.goToDefinition(at: index) ?? false
+        }
         context.coordinator.apply(self, force: true)
         return container
     }
@@ -163,6 +172,7 @@ struct CodeTextView: NSViewRepresentable {
             // Langage changé sans modification du texte (fichier renommé…).
             if highlighter.needsFullPass { highlighter.highlightAll(textView.textStorage) }
             textView.setInlineValues(view.inlineValues, dimmed: view.inlineValuesDimmed)
+            textView.setDiagnostics(view.diagnostics)
             if force || view.gitBase != lastGitBase || view.documentID != lastGitDocument {
                 lastGitBase = view.gitBase
                 lastGitDocument = view.documentID
@@ -308,21 +318,48 @@ struct CodeTextView: NSViewRepresentable {
         ]
 
         func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
-            guard parent.onAIAction != nil else { return menu }
-            let submenu = NSMenu(title: L("ai.menu.title"))
-            for entry in Self.aiMenuTasks {
-                let item = NSMenuItem(title: L(dynamic: entry.key), action: #selector(runAIAction(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = entry.task.rawValue
-                item.image = NSImage(systemSymbolName: entry.symbol, accessibilityDescription: nil)
-                submenu.addItem(item)
+            var index = 0
+            if parent.onAIAction != nil {
+                let submenu = NSMenu(title: L("ai.menu.title"))
+                for entry in Self.aiMenuTasks {
+                    let item = NSMenuItem(title: L(dynamic: entry.key), action: #selector(runAIAction(_:)), keyEquivalent: "")
+                    item.target = self
+                    item.representedObject = entry.task.rawValue
+                    item.image = NSImage(systemSymbolName: entry.symbol, accessibilityDescription: nil)
+                    submenu.addItem(item)
+                }
+                let root = NSMenuItem(title: L("ai.menu.title"), action: nil, keyEquivalent: "")
+                root.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
+                root.submenu = submenu
+                menu.insertItem(root, at: index)
+                index += 1
             }
-            let root = NSMenuItem(title: L("ai.menu.title"), action: nil, keyEquivalent: "")
-            root.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
-            root.submenu = submenu
-            menu.insertItem(root, at: 0)
-            menu.insertItem(.separator(), at: 1)
+            if parent.onGoToDefinition != nil, charIndex != NSNotFound {
+                let item = NSMenuItem(title: L("editor.goToDefinition"), action: #selector(goToDefinitionFromMenu(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = charIndex
+                item.image = NSImage(systemSymbolName: "arrow.forward.to.line", accessibilityDescription: nil)
+                menu.insertItem(item, at: index)
+                index += 1
+            }
+            if index > 0 { menu.insertItem(.separator(), at: index) }
             return menu
+        }
+
+        @objc private func goToDefinitionFromMenu(_ sender: NSMenuItem) {
+            guard let index = sender.representedObject as? Int else { return }
+            _ = goToDefinition(at: index)
+        }
+
+        /// Demande la définition du symbole à ce caractère. Faux si aucun serveur ne suit le fichier.
+        func goToDefinition(at index: Int) -> Bool {
+            guard let handler = parent.onGoToDefinition, let textView, let ruler else { return false }
+            let text = textView.string as NSString
+            let location = min(max(0, index), text.length)
+            let line = ruler.lineNumber(at: location) - 1
+            let lineStart = text.lineRange(for: NSRange(location: location, length: 0)).location
+            handler(line, location - lineStart)
+            return true
         }
 
         @objc private func runAIAction(_ sender: NSMenuItem) {
@@ -360,6 +397,11 @@ final class CodeNSTextView: NSTextView {
     /// Suggestion d'autocomplétion affichée en gris (voir GhostText.swift).
     var ghostText: String?
     var ghostLocation = 0
+    /// Erreurs du serveur de langage (voir DiagnosticsDrawing.swift).
+    var diagnostics: [LSPDiagnostic] = []
+    /// ⌘-clic sur un caractère : vrai si le clic a été pris en charge (aller à la définition).
+    var onCommandClick: ((Int) -> Bool)?
+    private var hoverArea: NSTrackingArea?
 
     override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
         guard super.shouldChangeText(in: affectedCharRange, replacementString: replacementString) else { return false }
@@ -390,6 +432,7 @@ final class CodeNSTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         drawExtraSelections(in: dirtyRect)
         super.draw(dirtyRect)
+        drawDiagnostics(in: dirtyRect)
         drawInlineValues(in: dirtyRect)
         drawGhostText(in: dirtyRect)
         drawFoldPills(in: dirtyRect)
@@ -409,7 +452,27 @@ final class CodeNSTextView: NSTextView {
             toggleCaret(at: characterIndexForInsertion(at: point))
             return
         }
+        if modifiers == .command, event.clickCount == 1, let onCommandClick,
+           let index = characterIndex(under: point) {
+            window?.makeFirstResponder(self)
+            setSelectedRange(NSRange(location: index, length: 0))
+            if onCommandClick(index) { return }
+        }
         super.mouseDown(with: event)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        guard !diagnostics.isEmpty || toolTip != nil else { return }
+        updateDiagnosticToolTip(at: convert(event.locationInWindow, from: nil))
     }
 
     override func doCommand(by selector: Selector) {
@@ -567,6 +630,13 @@ final class LineNumberRuler: NSRulerView {
         let digits = max(2, String(starts.count).count)
         let needed = CGFloat(digits) * font.maximumAdvancement.width + 16 + foldColumn
         if abs(needed - ruleThickness) > 1 { ruleThickness = needed }
+    }
+
+    /// Début (caractère) de la ligne donnée, comptée à partir de 0. nil au-delà de la fin.
+    func lineStart(_ line: Int) -> Int? {
+        ensureLineStarts()
+        guard line >= 0, line < lineStarts.count else { return nil }
+        return lineStarts[line]
     }
 
     /// Numéro de ligne (1…) d'une position de caractère.

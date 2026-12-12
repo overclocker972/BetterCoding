@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 8 — Fonctions IDE
-**Sous-tâche en cours :** 8d LSP (sourcekit-lsp / pyright : erreurs, aller à la définition)
-**Dernier fichier modifié :** Modules/Workbench/CodeTextView.swift (8c marques Git dans la marge)
+**Sous-tâche en cours :** 8e Débogueur Python (bdb)
+**Dernier fichier modifié :** scripts/fetch-python.sh (8d jedi-language-server)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -20,7 +20,7 @@
 | 5. Apple Intelligence | ✅ | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d ✅ (Corriger avec l'IA + leçons) · 5e ✅ (menu clic droit IA) · 5f ✅ (Réglages > IA) · 5g ✅ (autocomplétion inline) |
 | 6. Modèles locaux | ✅ | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ✅ (via Python intégré + mlx-lm, installé à la demande) |
 | 7. Musique | ✅ | 7a ✅ (module `MusicControl`) · 7b ✅ (mini-lecteur) · 7c ✅ (réglages, pochette) |
-| 8. Fonctions IDE | 🟡 | Terminal ✅ · 8a palette ✅ · 8b IA directe ✅ · Git, LSP, débogueur ⬜ |
+| 8. Fonctions IDE | 🟡 | Terminal ✅ · 8a palette ✅ · 8b IA directe ✅ · 8c Git ✅ · 8d LSP ✅ · débogueur ⬜ |
 | 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ |
 | 10a. Disposition | ✅ | |
 | 10b. Aperçu HTML | ✅ | Un seul fichier HTML · bonus : serveur de dev local (dossier du projet) |
@@ -101,7 +101,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 8a. Palette de commandes (⇧⌘P) et ouverture rapide de fichiers (⌘P) : recherche floue (`FuzzyMatch`), lettres trouvées en gras, ↑↓ Entrée Échap, « > » pour passer aux commandes
 - [x] 8b. L'IA écrit directement dans l'éditeur (mode Code actif par défaut, écriture en direct ligne par ligne pendant le flux, bouton Annuler ; si l'utilisateur tape, l'IA s'arrête et garde la proposition ; arrêt/erreur → fichier d'origine remis ; réglage « L'IA écrit dans l'éditeur »)
 - [x] 8c. Git : état et branche, marques dans l'explorateur, différences dans la marge, panneau de commit
-- [ ] 8d. LSP : sourcekit-lsp / pyright (erreurs, aller à la définition)
+- [x] 8d. LSP : module `LanguageServer` (client JSON-RPC, sourcekit-lsp pour Swift/C, jedi-language-server embarqué pour Python, pyright/pylsp/typescript s'ils sont installés) ; soulignés ondulés des erreurs + infobulle, ⌘-clic / clic droit « Aller à la définition » ; réglage Éditeur > Serveur de langage ; 11 tests
 - [ ] 8e. Débogueur Python (bdb) : points d'arrêt, pas à pas, variables
 - [ ] Livraison : app sur le disque SATA + push GitHub
 

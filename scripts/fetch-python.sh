@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prépare le Python embarqué de BetterCoding dans Vendor/python (non versionné).
 #
-#   ./scripts/fetch-python.sh          → télécharge si besoin, installe numpy + matplotlib
+#   ./scripts/fetch-python.sh          → télécharge si besoin, installe numpy + matplotlib + jedi-language-server
 #   ./scripts/fetch-python.sh --force  → refait tout
 #
 # Source : CPython autonome et relogeable de python-build-standalone (Astral),
@@ -15,8 +15,8 @@ PY_RELEASE="20261210"
 PY_ARCHIVE="cpython-${PY_VERSION}+${PY_RELEASE}-aarch64-apple-darwin-install_only_stripped.tar.gz"
 PY_SHA256="8c4a13c2e1f8cd5baad0c25c9a0d8a68b916805d0aa1078a62861d32ec0058f1"
 PY_URL="https://github.com/astral-sh/python-build-standalone/releases/download/${PY_RELEASE}/${PY_ARCHIVE//+/%2B}"
-# Paquets fournis d'office (graphiques de l'aperçu Python).
-PACKAGES=(numpy matplotlib)
+# Paquets fournis d'office : graphiques de l'aperçu Python, serveur de langage (LSP).
+PACKAGES=(numpy matplotlib jedi-language-server)
 
 VENDOR="$ROOT/Vendor"
 DOWNLOADS="$VENDOR/downloads"
@@ -25,6 +25,12 @@ STAMP="$TARGET/.bettercoding-${PY_VERSION}-${PY_RELEASE}"
 
 if [[ "${1:-}" == "--force" ]]; then rm -rf "$TARGET"; fi
 if [[ -f "$STAMP" ]]; then
+  # Installation existante : ajoute seulement les paquets qui manquent.
+  if [[ ! -x "$TARGET/bin/jedi-language-server" ]]; then
+    echo "📦 Ajout de jedi-language-server…"
+    "$TARGET/bin/python3" -m pip install --disable-pip-version-check --no-warn-script-location \
+      --only-binary=:all: jedi-language-server
+  fi
   echo "✅ Python ${PY_VERSION} déjà prêt dans $TARGET"
   exit 0
 fi

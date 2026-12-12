@@ -6,6 +6,7 @@ import DesignSystem
 import SettingsStore
 import LivePreview
 import AIEngine
+import LanguageServer
 
 /// Volet « code » : onglets des documents et éditeur. Fond opaque, jamais animé.
 struct CodePane: View {
@@ -19,6 +20,7 @@ struct CodePane: View {
     @Environment(LiveCoordinator.self) private var live
     @Environment(AIChatModel.self) private var chat
     @Environment(GitModel.self) private var git
+    @Environment(LanguageServerModel.self) private var languageServer
 
     var body: some View {
         VStack(spacing: 0) {
@@ -78,6 +80,8 @@ struct CodePane: View {
                     inlineValues: inlineValues(for: document),
                     inlineValuesDimmed: live.inlineValues?.source != document.text,
                     gitBase: git.baseContent(for: document.url),
+                    diagnostics: languageServer.diagnostics(for: document.url),
+                    onGoToDefinition: goToDefinitionHandler(for: document),
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)
                         live.textDidChange()
@@ -112,6 +116,19 @@ struct CodePane: View {
         let chat = chat
         return { before, after in
             await chat.inlineSuggestion(before: before, after: after, fileName: fileName)
+        }
+    }
+
+    /// ⌘-clic / menu « Aller à la définition » — nil si aucun serveur de langage pour ce fichier.
+    private func goToDefinitionHandler(for document: EditorDocument) -> ((Int, Int) -> Void)? {
+        guard languageServer.isEnabled,
+              LanguageServerCatalog.languageID(forExtension: document.url.pathExtension) != nil else { return nil }
+        let languageServer = languageServer
+        let url = document.url
+        return { line, character in
+            Task { @MainActor in
+                if await !languageServer.goToDefinition(url: url, line: line, character: character) { NSSound.beep() }
+            }
         }
     }
 

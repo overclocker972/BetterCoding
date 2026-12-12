@@ -88,6 +88,10 @@ public struct SettingsRootView: View {
                 Text(l: "settings.inlineValues")
                 Text(l: "settings.inlineValues.help")
             }
+            Toggle(isOn: $settings.values.editorLanguageServer) {
+                Text(l: "settings.languageServer")
+                Text(l: "settings.languageServer.help")
+            }
             LabeledContent {
                 HStack {
                     Slider(value: $settings.values.editorFontSize, in: 10...24, step: 1)
