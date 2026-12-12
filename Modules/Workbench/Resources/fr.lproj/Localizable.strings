@@ -551,3 +551,27 @@
 "debug.hint" = "Cliquez sur un numéro de ligne pour poser un point d'arrêt, puis lancez le débogage (⇧⌘D). Sans point d'arrêt, le programme s'arrête sur sa première ligne.";
 "debug.notPython" = "Le débogueur fonctionne avec les fichiers Python.";
 "debug.unavailable" = "Python est introuvable : le débogueur ne peut pas démarrer.";
+
+/* Paquets Python */
+"packages.open" = "Gérer les paquets Python…";
+"packages.title" = "Paquets Python";
+"packages.subtitle %@" = "Python %@ — installés avec pip, utilisés à chaque exécution.";
+"packages.loading" = "Recherche de Python…";
+"packages.unavailable" = "Python est introuvable : impossible d'installer des paquets.";
+"packages.scope.user" = "Tous les projets";
+"packages.scope.project" = "Ce projet (.venv)";
+"packages.noVenv" = "Ce projet n'a pas encore d'environnement .venv.";
+"packages.noVenv.body %@" = "Le dossier « %@ » n'a pas d'environnement virtuel. Créez un .venv pour garder les paquets de ce projet à part.";
+"packages.createVenv" = "Créer un .venv";
+"packages.install.label" = "Paquets à installer";
+"packages.install.prompt" = "ex. requests numpy==2.1";
+"packages.install" = "Installer";
+"packages.empty" = "Aucun paquet installé ici.";
+"packages.remove" = "Supprimer";
+"packages.remove.title %@" = "Supprimer « %@ » ?";
+"packages.cancel" = "Arrêter";
+"packages.cancelled" = "Annulé.";
+"packages.network" = "Internet n'est utilisé que pour installer.";
+"packages.installMissing %@" = "Installer « %@ »";
+"packages.installMissing.help %@" = "Le module « %@ » est introuvable : l'installer avec pip.";
+"common.done" = "Terminé";

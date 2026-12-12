@@ -27,6 +27,8 @@ final class DebuggerModel {
     let isAvailable: Bool
 
     private let runner: PythonRunner?
+    /// Dossiers de paquets pip (venv du projet, paquets de l'app), fournis par `AppModel`.
+    @ObservationIgnored var extraPythonPaths: @MainActor () -> [URL] = { [] }
     private let workspace: WorkspaceSession
     private var session: PythonDebugSession?
     private var task: Task<Void, Never>?
@@ -83,7 +85,8 @@ final class DebuggerModel {
             fileName: document.name,
             safeMode: safeMode,
             timeout: .seconds(3600),
-            workingDirectory: workspace.directory
+            workingDirectory: workspace.directory,
+            extraPaths: extraPythonPaths()
         )
         let session = runner.debug(request, breakpoints: lines, stopOnEntry: lines.isEmpty)
         self.session = session

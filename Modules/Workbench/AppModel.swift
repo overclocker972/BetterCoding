@@ -32,6 +32,8 @@ public final class AppModel {
     let languageServer: LanguageServerModel
     /// Débogueur Python (points d'arrêt, pas à pas).
     let debugger: DebuggerModel
+    /// Paquets Python (pip, .venv du projet).
+    let packages: PackagesModel
     private var lastTreeRevision = 0
 
     public init() {
@@ -48,6 +50,11 @@ public final class AppModel {
         git = GitModel(workspace: workspace)
         languageServer = LanguageServerModel(workspace: workspace)
         debugger = DebuggerModel(workspace: workspace)
+        packages = PackagesModel(workspace: workspace)
+
+        // Les paquets installés avec pip sont visibles à chaque exécution et au débogage.
+        live.extraPythonPaths = { [packages] in packages.searchPaths() }
+        debugger.extraPythonPaths = { [packages] in packages.searchPaths() }
 
         palette.commandsProvider = { [weak self] in self?.paletteCommands() ?? [] }
 
@@ -186,6 +193,7 @@ public extension View {
             .environment(model.git)
             .environment(model.languageServer)
             .environment(model.debugger)
+            .environment(model.packages)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

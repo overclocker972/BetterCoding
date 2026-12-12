@@ -6,3 +6,6 @@
 "Outil introuvable pour %@" = "No tool found for %@";
 "%@ n'est pas installé. Dans le Terminal : %@" = "%@ is not installed. In Terminal: %@";
 "Erreur à l'exécution" = "Runtime error";
+"Nom de paquet invalide : %@" = "Invalid package name: %@";
+"« %@ » n'est pas installé à cet endroit." = "“%@” is not installed here.";
+"pip a échoué (code %d)." = "pip failed (code %d).";

@@ -299,6 +299,7 @@ private struct OutputContent: View {
     @Environment(LiveCoordinator.self) private var live
     @Environment(AppSettings.self) private var settings
     @Environment(WorkspaceSession.self) private var workspace
+    @Environment(PackagesModel.self) private var packages
 
     var body: some View {
         if live.pythonUnavailable, workspace.selected?.language == .python {
@@ -315,6 +316,16 @@ private struct OutputContent: View {
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         statusLine(output)
+                        if !live.outputIsStale, !live.isRunning, let module = Self.missingModule(output) {
+                            let package = PythonPackages.suggestedPackage(forModule: module)
+                            Button {
+                                packages.present(installing: package)
+                            } label: {
+                                Label { Text(l: "packages.installMissing \(package)") } icon: { Image(systemName: "shippingbox") }
+                            }
+                            .controlSize(.small)
+                            .help(L("packages.installMissing.help \(module)"))
+                        }
                         if settings.values.aiErrorHelpActive, !live.outputIsStale, !live.isRunning, let error = Self.errorText(output) {
                             AIErrorButtons(error: error)
                                 .padding(.top, 2)
@@ -329,6 +340,12 @@ private struct OutputContent: View {
         } else {
             message(systemImage: "terminal", text: Text(l: "output.empty"))
         }
+    }
+
+    /// Module Python introuvable (`ModuleNotFoundError`), s'il y en a un.
+    static func missingModule(_ output: PythonRunOutput) -> String? {
+        guard let exception = output.exception, exception.name == "ModuleNotFoundError" else { return nil }
+        return PythonPackages.missingModule(in: exception.message)
     }
 
     /// Texte de l'erreur donné à l'IA, ou `nil` si l'exécution a réussi.

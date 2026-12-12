@@ -6,3 +6,6 @@
 "Outil introuvable pour %@" = "Outil introuvable pour %@";
 "%@ n'est pas installé. Dans le Terminal : %@" = "%@ n'est pas installé. Dans le Terminal : %@";
 "Erreur à l'exécution" = "Erreur à l'exécution";
+"Nom de paquet invalide : %@" = "Nom de paquet invalide : %@";
+"« %@ » n'est pas installé à cet endroit." = "« %@ » n'est pas installé à cet endroit.";
+"pip a échoué (code %d)." = "pip a échoué (code %d).";

@@ -16,6 +16,8 @@ public struct PythonRunRequest: Sendable {
     public var workingDirectory: URL
     /// Enregistre les valeurs à afficher en bout de ligne (léger surcoût).
     public var inlineValues: Bool
+    /// Dossiers de paquets ajoutés à la fin de `sys.path` (venv du projet, paquets installés avec pip).
+    public var extraPaths: [URL]
 
     public init(
         code: String,
@@ -23,7 +25,8 @@ public struct PythonRunRequest: Sendable {
         safeMode: Bool = true,
         timeout: Duration = .seconds(5),
         workingDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
-        inlineValues: Bool = true
+        inlineValues: Bool = true,
+        extraPaths: [URL] = []
     ) {
         self.code = code
         self.fileName = fileName
@@ -31,6 +34,7 @@ public struct PythonRunRequest: Sendable {
         self.timeout = timeout
         self.workingDirectory = workingDirectory
         self.inlineValues = inlineValues
+        self.extraPaths = extraPaths
     }
 }
 
@@ -126,6 +130,9 @@ public struct PythonRunner: Sendable {
             "inline_values": request.inlineValues,
             "cpu_seconds": max(1, Int(request.timeout.components.seconds) + 1),
         ]
+        if !request.extraPaths.isEmpty {
+            options["extra_paths"] = request.extraPaths.map(\.path)
+        }
         if let debug {
             options["inline_values"] = false
             options["debug"] = ["breakpoints": debug.breakpoints, "stop_on_entry": debug.stopOnEntry] as [String: Any]

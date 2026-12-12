@@ -86,6 +86,8 @@ public struct WorkbenchCommands: Commands {
                 .keyboardShortcut("r", modifiers: .command)
             Button { model.live.stop() } label: { Text(l: "run.stop") }
                 .keyboardShortcut(".", modifiers: .command)
+            Divider()
+            Button { model.packages.present() } label: { Text(l: "packages.open") }
         }
 
         CommandMenu(Text(l: "menu.debug")) {

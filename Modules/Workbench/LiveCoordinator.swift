@@ -54,6 +54,8 @@ final class LiveCoordinator {
     @ObservationIgnored private let runner: PythonRunner?
     @ObservationIgnored private let codeRunner = CodeRunner()
     @ObservationIgnored private var devServerProcess: Process?
+    /// Dossiers de paquets pip (venv du projet, paquets de l'app), fournis par `AppModel`.
+    @ObservationIgnored var extraPythonPaths: @MainActor () -> [URL] = { [] }
     @ObservationIgnored private var webAppProcess: Process?
     private var webAppURLFound = false
 
@@ -185,6 +187,13 @@ final class LiveCoordinator {
         process.executableURL = interpreter
         process.arguments = Self.webAppArguments(path: document.url.path, source: document.text)
         process.currentDirectoryURL = workspace.directory
+        let packagePaths = extraPythonPaths().map(\.path)
+        if !packagePaths.isEmpty {
+            var environment = ProcessInfo.processInfo.environment
+            let existing = environment["PYTHONPATH"].map { [$0] } ?? []
+            environment["PYTHONPATH"] = (existing + packagePaths).joined(separator: ":")
+            process.environment = environment
+        }
         let outPipe = Pipe()
         let errPipe = Pipe()
         process.standardOutput = outPipe
@@ -337,7 +346,8 @@ final class LiveCoordinator {
             fileName: document.name,
             safeMode: safeMode,
             timeout: timeout,
-            workingDirectory: workspace.directory
+            workingDirectory: workspace.directory,
+            extraPaths: extraPythonPaths()
         )
 
         isRunning = true

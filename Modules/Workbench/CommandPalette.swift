@@ -144,6 +144,7 @@ extension AppModel {
         add("run.run", L("run.run"), "⌘R", "play.fill") { live.runManually() }
         add("run.stop", L("run.stop"), "⌘.", "stop.fill") { live.stop() }
         add("run.live", L("menu.run.live"), "⌃⌘L", "bolt") { settings.values.liveModeEnabled.toggle() }
+        add("packages.open", L("packages.open"), nil, "shippingbox") { [packages] in packages.present() }
         let debugger = debugger
         if workspace.selected?.language == .python, debugger.isAvailable {
             add("debug.start", L("debug.start"), "⇧⌘D", "ant.fill") { [weak self] in self?.startDebugging() }

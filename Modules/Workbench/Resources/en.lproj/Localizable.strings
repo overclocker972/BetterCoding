@@ -551,3 +551,27 @@
 "debug.hint" = "Click a line number to set a breakpoint, then start debugging (⇧⌘D). Without breakpoints, the program stops on its first line.";
 "debug.notPython" = "The debugger works with Python files.";
 "debug.unavailable" = "Python was not found: the debugger can't start.";
+
+/* Python packages */
+"packages.open" = "Manage Python Packages…";
+"packages.title" = "Python Packages";
+"packages.subtitle %@" = "Python %@ — installed with pip, used on every run.";
+"packages.loading" = "Looking for Python…";
+"packages.unavailable" = "Python wasn't found: packages can't be installed.";
+"packages.scope.user" = "All projects";
+"packages.scope.project" = "This project (.venv)";
+"packages.noVenv" = "This project doesn't have a .venv environment yet.";
+"packages.noVenv.body %@" = "The “%@” folder has no virtual environment. Create a .venv to keep this project's packages separate.";
+"packages.createVenv" = "Create .venv";
+"packages.install.label" = "Packages to install";
+"packages.install.prompt" = "e.g. requests numpy==2.1";
+"packages.install" = "Install";
+"packages.empty" = "No packages installed here.";
+"packages.remove" = "Remove";
+"packages.remove.title %@" = "Remove “%@”?";
+"packages.cancel" = "Stop";
+"packages.cancelled" = "Cancelled.";
+"packages.network" = "The internet is only used to install.";
+"packages.installMissing %@" = "Install “%@”";
+"packages.installMissing.help %@" = "The module “%@” wasn't found: install it with pip.";
+"common.done" = "Done";

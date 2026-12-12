@@ -22,6 +22,7 @@ public struct WorkbenchView: View {
     @Environment(AIChatModel.self) private var chat
     @Environment(MusicPlayerModel.self) private var music
     @Environment(PaletteModel.self) private var palette
+    @Environment(PackagesModel.self) private var packages
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var windowWidth: Double = 1440
@@ -129,6 +130,9 @@ public struct WorkbenchView: View {
             set: { if !$0 { settings.values.hasCompletedOnboarding = true } }
         )) {
             OnboardingView()
+        }
+        .sheet(isPresented: Binding(get: { packages.isPresented }, set: { packages.isPresented = $0 })) {
+            PackagesView()
         }
         .alert(
             Text(l: "unsafe.title"),

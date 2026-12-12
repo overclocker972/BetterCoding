@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 9 — Autres langages, réglages, polish
-**Sous-tâche en cours :** 9b — pip / venv pour le Python intégré
-**Dernier fichier modifié :** Tests/ExecutionTests/CodeRunnerTests.swift (9a)
+**Sous-tâche en cours :** 9c — Tests pytest
+**Dernier fichier modifié :** Tests/ExecutionTests/PythonPackagesTests.swift (9b)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -108,7 +108,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 ## Étape 9 — sous-tâches
 
 - [x] 9a. Exécution des autres langages (`CodeLanguage` + `CodeRunner`) : JavaScript, TypeScript, Swift, C, C++, Objective-C, Go, Rust, Java, Kotlin, Ruby, Perl, PHP, Lua, R, Julia, Dart, Elixir, Haskell, sh, zsh ; outils cherchés dans le PATH, Homebrew et Xcode ; compilation puis lancement ; erreurs avec numéro de ligne dans l'éditeur ; bac à sable en Live ; Live seulement pour les langages interprétés (▶ ⌘R pour tous) ; message « pas installé » avec la commande Homebrew ; 14 tests
-- [ ] 9b. pip / venv pour le Python intégré
+- [x] 9b. Paquets Python (`PythonPackages` + feuille « Paquets Python ») : installer/supprimer avec pip pour « tous les projets » (dossier de l'app, rangé par version de Python, ajouté à la fin de `sys.path`) ou dans le `.venv` du projet (créé en un clic) ; journal de pip en direct, bouton Arrêter ; noms vérifiés (pas d'options pip) ; les paquets fournis avec l'app ne sont jamais supprimés ; bouton « Installer « pkg » » sous une erreur `ModuleNotFoundError` (cv2 → opencv-python…) ; chemins transmis à l'exécution, au débogueur et aux apps web (PYTHONPATH) ; menu Exécuter + palette ; 11 tests
 - [ ] 9c. Tests pytest
 - [ ] 9d. Mode focus et historique des fichiers
 - [ ] 9e. Optimisation, finitions, réglages complets

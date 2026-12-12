@@ -296,6 +296,15 @@ def make_debugger(file_name, settings, commands):
 # Exécution
 # ---------------------------------------------------------------------------
 
+def add_package_paths(paths):
+    """Ajoute les paquets installés avec pip (venv du projet, puis ceux de l'app)
+    à la fin de sys.path : les paquets fournis avec l'app restent prioritaires."""
+    import site
+    for path in paths or []:
+        if isinstance(path, str) and os.path.isdir(path) and path not in sys.path:
+            site.addsitedir(path)
+
+
 def main(code_path, options):
     file_name = options.get("file_name") or "main.py"
     with open(code_path, encoding="utf-8") as handle:
@@ -339,6 +348,7 @@ def main(code_path, options):
     sys.argv = [file_name]
     if os.getcwd() not in sys.path:
         sys.path.insert(1, os.getcwd())
+    add_package_paths(options.get("extra_paths"))
 
     started = time.perf_counter()
     status = 0
