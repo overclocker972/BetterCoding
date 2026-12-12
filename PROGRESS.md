@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 7 — Mini-lecteur de musique (Apple Music et Spotify par AppleScript)
-**Sous-tâche en cours :** livraison de l'étape 7 (7a–7c ✅), puis étape 8
-**Dernier fichier modifié :** Modules/Workbench/Resources/en.lproj/Localizable.strings (7c)
+**Étape actuelle :** 8 — Fonctions IDE
+**Sous-tâche en cours :** 8b — l'IA écrit directement dans l'éditeur (demande de l'utilisateur), puis Git
+**Dernier fichier modifié :** Modules/Workbench/CommandPalette.swift (8a)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -20,7 +20,7 @@
 | 5. Apple Intelligence | ✅ | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d ✅ (Corriger avec l'IA + leçons) · 5e ✅ (menu clic droit IA) · 5f ✅ (Réglages > IA) · 5g ✅ (autocomplétion inline) |
 | 6. Modèles locaux | 🟡 | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ⬜ (licence Xcode) |
 | 7. Musique | ✅ | 7a ✅ (module `MusicControl`) · 7b ✅ (mini-lecteur) · 7c ✅ (réglages, pochette) |
-| 8. Fonctions IDE | 🟡 | Terminal ✅ · LSP, Git, débogueur, palette ⬜ |
+| 8. Fonctions IDE | 🟡 | Terminal ✅ · 8a palette ✅ · IA directe, Git, LSP, débogueur ⬜ |
 | 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ |
 | 10a. Disposition | ✅ | |
 | 10b. Aperçu HTML | ✅ | Un seul fichier HTML · bonus : serveur de dev local (dossier du projet) |
@@ -94,6 +94,15 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 7a. Module `MusicControl` : sources, scripts AppleScript, lecture des réponses, exécution sur une file à part, modèle (rafraîchissement + notifications des lecteurs) ; 14 tests
 - [x] 7b. Mini-lecteur dans la barre d'outils + fenêtre (titre, artiste, progression, volume, précédent / lecture / suivant) ; `NSAppleEventsUsageDescription`
 - [x] 7c. Réglages > Musique (activer, lecteur : auto / Apple Music / Spotify, afficher dans la barre) + pochette ; textes FR/EN
+- [x] Livraison : app sur le disque SATA + push GitHub
+
+## Étape 8 — sous-tâches
+
+- [x] 8a. Palette de commandes (⇧⌘P) et ouverture rapide de fichiers (⌘P) : recherche floue (`FuzzyMatch`), lettres trouvées en gras, ↑↓ Entrée Échap, « > » pour passer aux commandes
+- [ ] 8b. L'IA écrit directement dans l'éditeur (mode Code actif par défaut, écriture en direct pendant le flux, bouton Annuler)
+- [ ] 8c. Git : état et branche, marques dans l'explorateur, différences dans la marge, panneau de commit
+- [ ] 8d. LSP : sourcekit-lsp / pyright (erreurs, aller à la définition)
+- [ ] 8e. Débogueur Python (bdb) : points d'arrêt, pas à pas, variables
 - [ ] Livraison : app sur le disque SATA + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)

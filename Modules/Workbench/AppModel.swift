@@ -24,6 +24,8 @@ public final class AppModel {
     let models: LocalModelsModel
     /// Mini-lecteur (Musique, Spotify).
     let music: MusicPlayerModel
+    /// Palette de commandes (⇧⌘P) et ouverture rapide (⌘P).
+    let palette = PaletteModel()
 
     public init() {
         settings = AppSettings()
@@ -36,6 +38,8 @@ public final class AppModel {
         ai = AIChatModel()
         models = LocalModelsModel(settings: settings, chat: ai)
         music = MusicPlayerModel()
+
+        palette.commandsProvider = { [weak self] in self?.paletteCommands() ?? [] }
 
         // Aperçu → code : un clic sur un élément place le curseur sur sa ligne.
         preview.onSelectLine = { [workspace] line in workspace.reveal(line: line) }
@@ -96,6 +100,7 @@ public extension View {
             .environment(model.ai)
             .environment(model.models)
             .environment(model.music)
+            .environment(model.palette)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

@@ -3,7 +3,7 @@ import AppKit
 import SettingsStore
 
 /// Menus de l'application et raccourcis clavier.
-/// Ils deviendront personnalisables avec la palette de commandes (⌘⇧P, étape 18).
+/// Toutes ces actions se retrouvent aussi dans la palette de commandes (⇧⌘P).
 public struct WorkbenchCommands: Commands {
     let model: AppModel
 
@@ -17,6 +17,12 @@ public struct WorkbenchCommands: Commands {
                 .keyboardShortcut("o", modifiers: .command)
             Button { OpenPanels.openFolder(in: model.workspace) } label: { Text(l: "sidebar.openFolder") }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .printItem) {
+            Button { togglePalette(.commands) } label: { Text(l: "palette.commands") }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+            Button { togglePalette(.files) } label: { Text(l: "palette.quickOpen") }
+                .keyboardShortcut("p", modifiers: .command)
         }
         CommandGroup(replacing: .saveItem) {
             Button { model.workspace.saveAll() } label: { Text(l: "menu.file.save") }
@@ -81,6 +87,10 @@ public struct WorkbenchCommands: Commands {
             Button { model.live.stop() } label: { Text(l: "run.stop") }
                 .keyboardShortcut(".", modifiers: .command)
         }
+    }
+
+    private func togglePalette(_ mode: PaletteModel.Mode) {
+        model.palette.toggle(mode, root: model.workspace.projectRoot ?? model.workspace.directory)
     }
 
     /// Action de repli envoyée à l'éditeur qui a le focus.

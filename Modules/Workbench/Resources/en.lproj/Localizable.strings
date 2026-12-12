@@ -456,3 +456,14 @@
 "settings.music.status.none" = "No player open";
 "settings.music.status.blocked %@" = "%@: access denied";
 "settings.music.permission" = "The first time, macOS asks for permission to control Music or Spotify. If you said no, you can change your mind in Automation settings.";
+
+/* Command palette (step 8a) */
+"palette.commands" = "Command Palette…";
+"palette.quickOpen" = "Quick Open File…";
+"palette.placeholder.commands" = "Type a command…";
+"palette.placeholder.files" = "File name (\"> \" for commands)";
+"palette.empty" = "No results";
+"palette.loading" = "Reading project files…";
+"palette.settings" = "Settings…";
+"palette.newTerminal" = "New Terminal";
+"palette.layout %@" = "Layout: %@";

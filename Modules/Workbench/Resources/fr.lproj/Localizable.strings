@@ -456,3 +456,14 @@
 "settings.music.status.none" = "Aucun lecteur ouvert";
 "settings.music.status.blocked %@" = "%@ : accès refusé";
 "settings.music.permission" = "La première fois, macOS demande l'autorisation de piloter Musique ou Spotify. Si tu as refusé, tu peux changer d'avis dans les réglages d'Automatisation.";
+
+/* Palette de commandes (étape 8a) */
+"palette.commands" = "Palette de commandes…";
+"palette.quickOpen" = "Ouvrir rapidement un fichier…";
+"palette.placeholder.commands" = "Tapez une commande…";
+"palette.placeholder.files" = "Nom du fichier (« > » pour les commandes)";
+"palette.empty" = "Aucun résultat";
+"palette.loading" = "Lecture des fichiers du projet…";
+"palette.settings" = "Réglages…";
+"palette.newTerminal" = "Nouveau terminal";
+"palette.layout %@" = "Disposition : %@";

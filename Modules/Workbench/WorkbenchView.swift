@@ -21,6 +21,7 @@ public struct WorkbenchView: View {
     @Environment(WorkspaceSession.self) private var workspace
     @Environment(AIChatModel.self) private var chat
     @Environment(MusicPlayerModel.self) private var music
+    @Environment(PaletteModel.self) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var windowWidth: Double = 1440
@@ -87,7 +88,21 @@ public struct WorkbenchView: View {
                 .padding(.top, 4)
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
+
+            // Palette de commandes / ouverture rapide : un clic à côté la ferme.
+            if palette.isPresented {
+                Color.black.opacity(0.001)
+                    .ignoresSafeArea()
+                    .onTapGesture { palette.hide() }
+                VStack {
+                    CommandPaletteView()
+                        .padding(.top, 8)
+                    Spacer()
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
+        .animation(.snappy(duration: 0.18), value: palette.isPresented)
         .onGeometryChange(for: Double.self) { $0.size.width } action: { windowWidth = $0 }
         // Anime l'ouverture/fermeture des panneaux, pas les redimensionnements à la souris.
         .animation(panelAnimation, value: [layout.showSidebar, layout.showCode, layout.showPreview,

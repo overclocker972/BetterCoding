@@ -21,6 +21,25 @@ public enum ProjectFiles {
         ".mypy_cache", ".ruff_cache", "node_modules", ".venv", "venv", ".idea", ".vscode",
     ]
 
+    /// Tous les fichiers du projet (chemins relatifs à la racine), pour l'ouverture rapide.
+    /// Mêmes règles que l'explorateur ; s'arrête à `limit` fichiers pour les très gros dossiers.
+    public static func allFiles(in root: URL, limit: Int = 20_000) -> [String] {
+        var result: [String] = []
+        var pending: [(url: URL, prefix: String)] = [(root, "")]
+        while let (directory, prefix) = pending.popLast(), result.count < limit {
+            for item in children(of: directory) {
+                let path = prefix + item.name
+                if item.isDirectory {
+                    pending.append((item.url, path + "/"))
+                } else {
+                    result.append(path)
+                    if result.count >= limit { break }
+                }
+            }
+        }
+        return result.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
     /// Taille au-delà de laquelle un fichier n'est pas ouvert dans l'éditeur.
     public static let maxEditableSize = 5 * 1024 * 1024
 
