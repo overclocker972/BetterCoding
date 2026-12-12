@@ -3,7 +3,7 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 8 — Fonctions IDE
-**Sous-tâche en cours :** Livraison de l'étape 8
+**Sous-tâche en cours :** Étape 9 — autres langages, finitions
 **Dernier fichier modifié :** Modules/Workbench/WorkbenchCommands.swift (8e menu Débogage)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
@@ -20,7 +20,7 @@
 | 5. Apple Intelligence | ✅ | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d ✅ (Corriger avec l'IA + leçons) · 5e ✅ (menu clic droit IA) · 5f ✅ (Réglages > IA) · 5g ✅ (autocomplétion inline) |
 | 6. Modèles locaux | ✅ | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ✅ (via Python intégré + mlx-lm, installé à la demande) |
 | 7. Musique | ✅ | 7a ✅ (module `MusicControl`) · 7b ✅ (mini-lecteur) · 7c ✅ (réglages, pochette) |
-| 8. Fonctions IDE | 🟡 | Terminal ✅ · 8a palette ✅ · 8b IA directe ✅ · 8c Git ✅ · 8d LSP ✅ · 8e débogueur ✅ |
+| 8. Fonctions IDE | ✅ | Terminal ✅ · 8a palette ✅ · 8b IA directe ✅ · 8c Git ✅ · 8d LSP ✅ · 8e débogueur ✅ |
 | 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ |
 | 10a. Disposition | ✅ | |
 | 10b. Aperçu HTML | ✅ | Un seul fichier HTML · bonus : serveur de dev local (dossier du projet) |
@@ -103,7 +103,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 8c. Git : état et branche, marques dans l'explorateur, différences dans la marge, panneau de commit
 - [x] 8d. LSP : module `LanguageServer` (client JSON-RPC, sourcekit-lsp pour Swift/C, jedi-language-server embarqué pour Python, pyright/pylsp/typescript s'ils sont installés) ; soulignés ondulés des erreurs + infobulle, ⌘-clic / clic droit « Aller à la définition » ; réglage Éditeur > Serveur de langage ; 11 tests
 - [x] 8e. Débogueur Python (bdb) : clic dans la marge = point d'arrêt (pastille rouge), ligne en pause surlignée en jaune, onglet « Débogage » du panneau du bas (pile d'appels, variables locales/globales, sortie), menu Débogage (⇧⌘D démarrer, ⌃⌘Y continuer, F6/F7/F8 pas à pas, ⇧⌘. arrêter), commandes dans la palette ; 5 tests
-- [ ] Livraison : app sur le disque SATA + push GitHub
+- [x] Livraison : app sur le disque SATA + push GitHub (11/12/2026)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 

@@ -94,6 +94,9 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 ### Reste de l'interface
 - Éditeur provisoire : numéros de ligne, coloration légère (Python, HTML), indentation automatique, retour à la ligne optionnel.
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
+- **Git** : branche et état dans la barre, marques de couleur dans l'explorateur (modifié, ajouté, non suivi), barres de différences dans la marge de l'éditeur, panneau de commit (indexer, désindexer, message, valider).
+- **Serveur de langage (LSP)** : erreurs soulignées en vague rouge ou orange avec une infobulle, ⌘-clic ou clic droit « Aller à la définition ». sourcekit-lsp pour Swift et C, jedi-language-server livré dans l'app pour Python, pyright / pylsp / typescript-language-server s'ils sont installés. Réglage dans Éditeur > Serveur de langage.
+- **Débogueur Python** : clic dans la marge pour poser un point d'arrêt (pastille rouge), la ligne en pause est surlignée en jaune. Onglet **Débogage** du panneau du bas : pile d'appels (clic = aller à la ligne), variables locales et globales, sortie du programme. Menu Débogage : démarrer ⇧⌘D, continuer ⌃⌘Y, pas à pas F6 / F7 / F8, arrêter ⇧⌘.
 - **Palette de commandes** (⇧⌘P) et **ouverture rapide** de fichiers (⌘P) : recherche floue, lettres trouvées en gras, « > » pour passer aux commandes.
 - Réglages en 10 sections, interface en **français et en anglais**.
 - **Moniteur de ressources** : CPU, mémoire, GPU, moteur neuronal, thermique, énergie, détail par processus (app, Python, terminal) ; mesures hors du fil principal, rythme ralenti en Économie d'énergie ; widget dans la barre d'outils.
@@ -112,8 +115,9 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 6 | IA Apple Intelligence : chat, diff Appliquer/Refuser, débogage, clic droit, autocomplétion, réglages | ✅ |
 | 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, MLX, réglages, modèle par usage | ✅ |
 | 7 | Mini-lecteur de musique (Musique, Spotify) | ✅ |
-| 8 | Fonctions IDE : palette ✅, l'IA écrit dans l'éditeur ✅ ; Git, LSP, débogueur ⬜ | 🟡 |
-| 10–19 | LSP, Git, débogueur, leçons, autres langages, notebooks | ⏳ |
+| 8 | Fonctions IDE : palette, l'IA écrit dans l'éditeur, Git, LSP, débogueur Python | ✅ |
+| 9 | Autres langages, réglages, finitions | 🟡 |
+| 10–19 | Leçons, notebooks, aperçus pygame / SwiftUI | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).
@@ -131,7 +135,13 @@ Modules/
   Execution/              PythonRunner (processus séparé), runtime Python (runner, turtle, matplotlib)
   LivePreview/            WKWebView, DOM morphing, instrumentation HTML, rapport Python
   TerminalKit/            onglets de terminal (SwiftTerm)
-  AIEngine/               moteurs IA (Apple Intelligence…)
+  AIEngine/               moteurs IA (Apple Intelligence, llama.cpp, MLX)
+  LanguageServer/         client LSP (JSON-RPC)
+  GitKit/                 état Git, différences, commit
+  LocalInference/         llama.cpp et MLX
+  LocalModels/            catalogue et téléchargement des modèles
+  MusicControl/           mini-lecteur Musique / Spotify
+  SystemMonitor/          moniteur de ressources
   Workbench/              fenêtre, panneaux, éditeur, coordinateur Live, menus, réglages
 Tests/                    tests unitaires (Swift Testing)
 ```
@@ -145,7 +155,7 @@ Prérequis : macOS 26 ou plus récent, Apple Silicon, Xcode 26+ **ou** les Comma
 ```bash
 git clone https://github.com/overclocker972/BetterCoding.git
 cd BetterCoding
-./scripts/test.sh                 # 51 tests unitaires
+./scripts/test.sh                 # 252 tests unitaires
 ./scripts/build-app.sh debug run  # construit build/BetterCoding.app et le lance
 ./scripts/build-app.sh release    # version optimisée
 ```
