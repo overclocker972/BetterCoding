@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 8 — Fonctions IDE
-**Sous-tâche en cours :** 8b — l'IA écrit directement dans l'éditeur (demande de l'utilisateur), puis Git
-**Dernier fichier modifié :** Modules/Workbench/CommandPalette.swift (8a)
+**Sous-tâche en cours :** test de l'app et livraison, puis 8c Git
+**Dernier fichier modifié :** Tests/AIEngineTests/DirectWriteTests.swift (8b)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -20,7 +20,7 @@
 | 5. Apple Intelligence | ✅ | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d ✅ (Corriger avec l'IA + leçons) · 5e ✅ (menu clic droit IA) · 5f ✅ (Réglages > IA) · 5g ✅ (autocomplétion inline) |
 | 6. Modèles locaux | 🟡 | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ⬜ (licence Xcode) |
 | 7. Musique | ✅ | 7a ✅ (module `MusicControl`) · 7b ✅ (mini-lecteur) · 7c ✅ (réglages, pochette) |
-| 8. Fonctions IDE | 🟡 | Terminal ✅ · 8a palette ✅ · IA directe, Git, LSP, débogueur ⬜ |
+| 8. Fonctions IDE | 🟡 | Terminal ✅ · 8a palette ✅ · 8b IA directe ✅ · Git, LSP, débogueur ⬜ |
 | 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ |
 | 10a. Disposition | ✅ | |
 | 10b. Aperçu HTML | ✅ | Un seul fichier HTML · bonus : serveur de dev local (dossier du projet) |
@@ -99,7 +99,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 ## Étape 8 — sous-tâches
 
 - [x] 8a. Palette de commandes (⇧⌘P) et ouverture rapide de fichiers (⌘P) : recherche floue (`FuzzyMatch`), lettres trouvées en gras, ↑↓ Entrée Échap, « > » pour passer aux commandes
-- [ ] 8b. L'IA écrit directement dans l'éditeur (mode Code actif par défaut, écriture en direct pendant le flux, bouton Annuler)
+- [x] 8b. L'IA écrit directement dans l'éditeur (mode Code actif par défaut, écriture en direct ligne par ligne pendant le flux, bouton Annuler ; si l'utilisateur tape, l'IA s'arrête et garde la proposition ; arrêt/erreur → fichier d'origine remis ; réglage « L'IA écrit dans l'éditeur »)
 - [ ] 8c. Git : état et branche, marques dans l'explorateur, différences dans la marge, panneau de commit
 - [ ] 8d. LSP : sourcekit-lsp / pyright (erreurs, aller à la définition)
 - [ ] 8e. Débogueur Python (bdb) : points d'arrêt, pas à pas, variables

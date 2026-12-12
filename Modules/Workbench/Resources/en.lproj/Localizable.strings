@@ -84,6 +84,9 @@
 "ai.reject" = "Reject";
 "ai.applied" = "Change applied (⌘Z to undo)";
 "ai.rejected" = "Proposal rejected";
+"ai.written" = "Written in the editor";
+"ai.undo" = "Undo";
+"ai.undone" = "Write undone";
 "ai.suggest.explain" = "Explain this file";
 "ai.suggest.explain.prompt" = "Explain what this code does, step by step.";
 "ai.suggest.improve" = "How can I improve it?";
@@ -136,6 +139,8 @@
 "settings.ai.inline.help" = "Grey text suggested at the end of the line; press Tab to accept it.";
 "settings.ai.autoOpen" = "Open the AI panel automatically";
 "settings.ai.autoOpen.help" = "The panel opens by itself when you ask for help from the editor or an error.";
+"settings.ai.writesDirectly" = "AI writes in the editor";
+"settings.ai.writesDirectly.help" = "In code mode, the AI writes straight into the file, line by line. You can undo.";
 "settings.ai.projectFiles" = "Read project files";
 "settings.ai.projectFiles.help" = "The AI can read other files in the folder to answer better.";
 "settings.ai.privacy" = "The AI runs on your Mac: your code is sent to no one.";

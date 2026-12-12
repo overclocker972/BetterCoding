@@ -133,6 +133,10 @@ struct AISettingsView: View {
                 Text(l: "settings.ai.autoOpen")
                 Text(l: "settings.ai.autoOpen.help")
             }
+            Toggle(isOn: $settings.values.aiWritesDirectly) {
+                Text(l: "settings.ai.writesDirectly")
+                Text(l: "settings.ai.writesDirectly.help")
+            }
             Toggle(isOn: $settings.values.aiReadsProjectFiles) {
                 Text(l: "settings.ai.projectFiles")
                 Text(l: "settings.ai.projectFiles.help")

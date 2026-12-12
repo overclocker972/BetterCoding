@@ -179,6 +179,7 @@ extension AIChatModel {
         languageCode = Bundle.module.preferredLocalizations.first ?? "fr"
         temperature = settings.values.aiCreativity.temperature
         customInstructions = settings.values.aiCustomInstructions
+        writesDirectly = settings.values.aiWritesDirectly
     }
 }
 
@@ -218,6 +219,8 @@ private struct MessageRow: View {
                     AssistantReply(text: message.text)
                     if let proposal = message.pendingProposal {
                         ProposalView(messageID: message.id, target: proposal.target, code: proposal.code)
+                    } else if let write = message.directWrite {
+                        DirectWriteLabel(messageID: message.id, write: write)
                     } else if let resolution = message.resolution {
                         ResolutionLabel(resolution: resolution)
                     }
@@ -412,6 +415,31 @@ private struct DiffLines: View {
         case .same: nil
         case .added: .green
         case .removed: .red
+        }
+    }
+}
+
+/// L'IA a écrit dans l'éditeur : petit rappel avec un bouton Annuler.
+private struct DirectWriteLabel: View {
+    let messageID: AIChatModel.Message.ID
+    let write: AIChatModel.DirectWrite
+    @Environment(AIChatModel.self) private var chat
+
+    var body: some View {
+        if write.undone {
+            Label(L("ai.undone"), systemImage: "arrow.uturn.backward.circle")
+                .foregroundStyle(.secondary)
+                .font(.caption)
+        } else {
+            HStack(spacing: 8) {
+                Label(L("ai.written"), systemImage: "pencil.and.outline")
+                    .foregroundStyle(.green)
+                    .font(.caption)
+                Spacer(minLength: 0)
+                Button(L("ai.undo")) { chat.undoDirectWrite(messageID) }
+                    .controlSize(.small)
+                    .disabled(!chat.canUndoDirectWrite(messageID))
+            }
         }
     }
 }

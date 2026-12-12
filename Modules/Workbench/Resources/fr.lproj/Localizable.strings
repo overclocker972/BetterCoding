@@ -84,6 +84,9 @@
 "ai.reject" = "Refuser";
 "ai.applied" = "Modification appliquée (⌘Z pour annuler)";
 "ai.rejected" = "Proposition refusée";
+"ai.written" = "Écrit dans l'éditeur";
+"ai.undo" = "Annuler";
+"ai.undone" = "Écriture annulée";
 "ai.suggest.explain" = "Expliquer ce fichier";
 "ai.suggest.explain.prompt" = "Explique ce que fait ce code, étape par étape.";
 "ai.suggest.improve" = "Comment l'améliorer ?";
@@ -136,6 +139,8 @@
 "settings.ai.inline.help" = "Texte gris proposé à la fin de la ligne ; appuie sur Tab pour l'accepter.";
 "settings.ai.autoOpen" = "Ouvrir le panneau IA automatiquement";
 "settings.ai.autoOpen.help" = "Le panneau s'ouvre tout seul quand tu demandes de l'aide depuis l'éditeur ou une erreur.";
+"settings.ai.writesDirectly" = "L'IA écrit dans l'éditeur";
+"settings.ai.writesDirectly.help" = "En mode code, l'IA écrit directement dans le fichier, ligne par ligne. Vous pouvez annuler.";
 "settings.ai.projectFiles" = "Lire les fichiers du projet";
 "settings.ai.projectFiles.help" = "L'IA peut lire les autres fichiers du dossier pour mieux répondre.";
 "settings.ai.privacy" = "L'IA fonctionne sur ton Mac : ton code n'est envoyé à personne.";

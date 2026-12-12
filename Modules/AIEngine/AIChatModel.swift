@@ -56,6 +56,38 @@ public final class AIChatModel {
     /// Ce que l'utilisateur a fait d'une proposition de code.
     public enum Resolution: Equatable, Sendable { case applied, rejected }
 
+    /// Accès à l'éditeur, pour que l'IA écrive directement dans le fichier.
+    public struct EditorBridge {
+        /// Texte actuel du document visé ; `nil` s'il n'est plus ouvert.
+        public var read: @MainActor (EditTarget) -> String?
+        /// Remplace le texte du document visé, l'affiche et montre la ligne donnée.
+        public var write: @MainActor (EditTarget, String, Int) -> Void
+
+        public init(
+            read: @escaping @MainActor (EditTarget) -> String?,
+            write: @escaping @MainActor (EditTarget, String, Int) -> Void
+        ) {
+            self.read = read
+            self.write = write
+        }
+    }
+
+    /// Code que l'IA a écrit elle-même dans l'éditeur.
+    public struct DirectWrite: Equatable, Sendable {
+        public var target: EditTarget
+        /// Texte du document juste après la dernière écriture de l'IA.
+        public var written: String
+        /// Lignes déjà écrites (l'IA écrit ligne par ligne).
+        public var lineCount: Int
+        /// L'utilisateur a modifié le fichier pendant l'écriture : l'IA s'est arrêtée d'écrire.
+        public var interrupted: Bool = false
+        /// L'utilisateur a annulé l'écriture (le fichier est revenu à l'original).
+        public var undone: Bool = false
+
+        /// Première ligne touchée (pour y amener l'utilisateur).
+        public var firstLine: Int { target.lines?.lowerBound ?? 1 }
+    }
+
     public struct Message: Identifiable, Equatable, Sendable {
         public let id: UUID
         public let role: Role
@@ -70,6 +102,8 @@ public final class AIChatModel {
         public var editTarget: EditTarget?
         /// Proposition traitée (le diff n'est plus affiché).
         public var resolution: Resolution?
+        /// Écriture directe de l'IA dans l'éditeur, s'il y en a eu une.
+        public var directWrite: DirectWrite?
 
         public init(
             id: UUID = UUID(),
@@ -106,7 +140,11 @@ public final class AIChatModel {
     public var draft: String = ""
     public private(set) var isGenerating: Bool = false
     /// Mode « code » : les envois demandent une modification du fichier actif.
-    public var codingMode: Bool = false
+    public var codingMode: Bool = true
+    /// L'IA écrit son code directement dans l'éditeur (sinon : proposition à appliquer).
+    public var writesDirectly: Bool = true
+    /// Accès à l'éditeur ; sans lui, les modifications restent des propositions.
+    public var editor: EditorBridge?
 
     // Contexte de l'éditeur, mis à jour par l'interface.
     public var codeContext: String = ""
@@ -231,6 +269,7 @@ public final class AIChatModel {
             do {
                 for try await text in provider.stream(request) {
                     self?.update(replyID) { $0.text = text }
+                    self?.writeLive(replyID)
                 }
             } catch {
                 self?.update(replyID) { message in
@@ -242,6 +281,7 @@ public final class AIChatModel {
         }
         generation = task
         await task.value
+        completeDirectWrite(replyID, stopped: task.isCancelled)
         finish(replyID)
     }
 
@@ -263,7 +303,35 @@ public final class AIChatModel {
     /// Efface la conversation.
     public func reset() {
         stop()
+        // Une écriture en cours est retirée de l'éditeur avant que son message disparaisse.
+        for message in messages where message.isStreaming {
+            if let write = message.directWrite, !write.interrupted { restoreOriginal(write) }
+        }
         messages.removeAll()
+    }
+
+    /// L'écriture directe de ce message peut-elle encore être annulée ?
+    /// (Non si l'utilisateur a modifié le fichier depuis.)
+    public func canUndoDirectWrite(_ id: Message.ID) -> Bool {
+        guard let message = messages.first(where: { $0.id == id }),
+              let write = message.directWrite, !write.undone, !write.interrupted,
+              message.resolution == .applied, let editor
+        else { return false }
+        return editor.read(write.target) == write.written
+    }
+
+    /// Remet le fichier comme avant l'écriture de l'IA.
+    @discardableResult
+    public func undoDirectWrite(_ id: Message.ID) -> Bool {
+        guard canUndoDirectWrite(id),
+              let write = messages.first(where: { $0.id == id })?.directWrite,
+              restoreOriginal(write)
+        else { return false }
+        update(id) { message in
+            message.directWrite?.undone = true
+            message.resolution = .rejected
+        }
+        return true
     }
 
     /// Marque une proposition comme traitée (appliquée ou refusée).
@@ -275,6 +343,94 @@ public final class AIChatModel {
         }
     }
 
+
+    // MARK: - Écriture directe
+
+    /// Pendant la réponse : écrit dans l'éditeur chaque nouvelle ligne complète du code.
+    private func writeLive(_ id: Message.ID) {
+        guard writesDirectly, let editor,
+              let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        let message = messages[index]
+        guard message.isStreaming, !message.isError, message.resolution == nil,
+              message.directWrite?.interrupted != true,
+              let target = message.editTarget,
+              let code = message.proposedCode,
+              let cut = code.lastIndex(of: "\n")
+        else { return }
+        let partial = String(code[..<cut])
+        let count = partial.split(separator: "\n", omittingEmptySubsequences: false).count
+        guard count > message.directWrite?.lineCount ?? 0 else { return }
+
+        guard let current = editor.read(target) else { return }
+        guard current == message.directWrite?.written ?? target.originalText else {
+            // L'utilisateur tape dans le fichier : l'IA le laisse faire et garde une proposition.
+            markInterrupted(index, target: target, current: current)
+            return
+        }
+        let text = CodePatch.apply(replacement: partial, to: target.originalText, lines: target.lines)
+        var write = message.directWrite ?? DirectWrite(target: target, written: target.originalText, lineCount: 0)
+        write.written = text
+        write.lineCount = count
+        messages[index].directWrite = write
+        editor.write(target, text, write.firstLine + count - 1)
+    }
+
+    /// Fin de la réponse : écrit le code complet, ou remet le fichier d'origine si la réponse
+    /// a été arrêtée ou a échoué.
+    private func completeDirectWrite(_ id: Message.ID, stopped: Bool) {
+        guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        let message = messages[index]
+        if stopped || message.isError {
+            if let write = message.directWrite, !write.interrupted {
+                restoreOriginal(write)
+                messages[index].directWrite = nil
+            }
+            return
+        }
+        guard writesDirectly, let editor, message.resolution == nil,
+              message.directWrite?.interrupted != true,
+              let target = message.editTarget,
+              let code = message.proposedCode,
+              let current = editor.read(target)
+        else { return }
+        guard current == message.directWrite?.written ?? target.originalText else {
+            markInterrupted(index, target: target, current: current)
+            return
+        }
+        let text = CodePatch.apply(replacement: code, to: target.originalText, lines: target.lines)
+        guard text != target.originalText else {
+            // Rien ne change : la carte « aucune modification » reste affichée.
+            if message.directWrite != nil { restoreOriginal(message.directWrite!) }
+            messages[index].directWrite = nil
+            return
+        }
+        var write = message.directWrite ?? DirectWrite(target: target, written: target.originalText, lineCount: 0)
+        if text != current {
+            editor.write(target, text, write.firstLine)
+        }
+        write.written = text
+        write.lineCount = code.split(separator: "\n", omittingEmptySubsequences: false).count
+        messages[index].directWrite = write
+        messages[index].editTarget = nil
+        messages[index].resolution = .applied
+    }
+
+    private func markInterrupted(_ index: Int, target: EditTarget, current: String) {
+        if messages[index].directWrite == nil {
+            messages[index].directWrite = DirectWrite(target: target, written: current, lineCount: 0)
+        }
+        messages[index].directWrite?.interrupted = true
+    }
+
+    /// Remet le texte d'origine, seulement si le fichier contient encore ce que l'IA a écrit.
+    @discardableResult
+    private func restoreOriginal(_ write: DirectWrite) -> Bool {
+        guard let editor, editor.read(write.target) == write.written else { return false }
+        if write.written != write.target.originalText {
+            editor.write(write.target, write.target.originalText, write.firstLine)
+        }
+        return true
+    }
 
     // MARK: - Interne
 

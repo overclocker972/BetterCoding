@@ -41,6 +41,19 @@ public final class AppModel {
 
         palette.commandsProvider = { [weak self] in self?.paletteCommands() ?? [] }
 
+        // L'IA écrit son code directement dans l'onglet visé, là où l'utilisateur tape.
+        ai.editor = AIChatModel.EditorBridge(
+            read: { [workspace] target in
+                Self.document(for: target, in: workspace)?.text
+            },
+            write: { [workspace] target, text, line in
+                guard let document = Self.document(for: target, in: workspace) else { return }
+                workspace.select(document.id)
+                workspace.updateText(text, for: document.id)
+                workspace.reveal(line: line)
+            }
+        )
+
         // Aperçu → code : un clic sur un élément place le curseur sur sa ligne.
         preview.onSelectLine = { [workspace] line in workspace.reveal(line: line) }
 
@@ -69,6 +82,14 @@ public final class AppModel {
                 live.stopWebApp()
             }
         }
+    }
+
+    /// Onglet visé par une modification de l'IA : celui d'origine, sinon un onglet du même nom.
+    private static func document(for target: AIChatModel.EditTarget, in workspace: WorkspaceSession) -> EditorDocument? {
+        if let id = target.documentID, let document = workspace.documents.first(where: { $0.id == id }) {
+            return document
+        }
+        return workspace.documents.first { $0.name == target.fileName }
     }
 
     /// Applique les réglages Musique au mini-lecteur, puis recommence à chaque changement.

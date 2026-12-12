@@ -108,6 +108,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var aiAutoOpenPanel = true
     /// L'IA peut lire les autres fichiers du projet ouvert (jamais en dehors).
     public var aiReadsProjectFiles = true
+    /// L'IA écrit son code directement dans l'éditeur (sinon : une proposition à appliquer).
+    public var aiWritesDirectly = true
     /// Moteur d'IA choisi : `apple-intelligence` ou `llama:<fichier>.gguf` (identifiant du fournisseur).
     public var aiProviderID = "apple-intelligence"
     /// Moteur par usage (`completion`, `debugging`, `lessons`) ; absent = le moteur principal.
@@ -194,7 +196,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
         case musicEnabled, musicSource, musicShowInToolbar, musicShowArtwork
         case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
-        case aiAutoOpenPanel, aiReadsProjectFiles, aiProviderID
+        case aiAutoOpenPanel, aiReadsProjectFiles, aiWritesDirectly, aiProviderID
         case aiUseProviderIDs, aiCreativity, aiContextSize, aiCustomInstructions
     }
 
@@ -245,6 +247,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         aiInlineCompletionEnabled = value(.aiInlineCompletionEnabled, defaults.aiInlineCompletionEnabled)
         aiAutoOpenPanel = value(.aiAutoOpenPanel, defaults.aiAutoOpenPanel)
         aiReadsProjectFiles = value(.aiReadsProjectFiles, defaults.aiReadsProjectFiles)
+        aiWritesDirectly = value(.aiWritesDirectly, defaults.aiWritesDirectly)
         aiProviderID = value(.aiProviderID, defaults.aiProviderID)
         aiUseProviderIDs = value(.aiUseProviderIDs, defaults.aiUseProviderIDs)
         aiCreativity = value(.aiCreativity, defaults.aiCreativity)
