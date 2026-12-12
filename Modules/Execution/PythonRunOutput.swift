@@ -56,6 +56,8 @@ public struct PythonRunOutput: Sendable, Equatable {
         case .outputLimitExceeded?: return String(localized: "Sortie trop volumineuse : exécution arrêtée", bundle: .module)
         case .signaled(let signal)?: return String(localized: "Processus arrêté par le signal \(signal)", bundle: .module)
         case .failedToStart(let reason)?: return reason
+        case .exited(let code)? where code != 0:
+            return String(localized: "Terminé avec le code \(code)", bundle: .module)
         default: return nil
         }
     }

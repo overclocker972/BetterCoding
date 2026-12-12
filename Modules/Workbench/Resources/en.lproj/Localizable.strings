@@ -188,7 +188,7 @@
 "bottom.terminal.new" = "New terminal tab";
 "bottom.console.clear" = "Clear console";
 "output.empty" = "Program output will appear here.";
-"output.pythonOnly" = "Output is shown for Python files. For HTML, see the preview console.";
+"output.pythonOnly" = "Output is shown for code files (Python, JavaScript, C, Swift, Ruby…). For HTML, see the preview console.";
 "output.noPython" = "No Python interpreter found on this Mac.";
 "output.stale" = "Invalid code: showing the last valid result.";
 "output.done %lld" = "Finished in %lld ms";

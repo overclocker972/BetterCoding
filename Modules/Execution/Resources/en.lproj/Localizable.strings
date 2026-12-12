@@ -1,3 +1,8 @@
 "Temps maximal dépassé (boucle infinie ?)" = "Time limit exceeded (infinite loop?)";
 "Sortie trop volumineuse : exécution arrêtée" = "Output too large: run stopped";
 "Processus arrêté par le signal %d" = "Process stopped by signal %d";
+"Terminé avec le code %d" = "Exited with code %d";
+"La compilation a échoué" = "Compilation failed";
+"Outil introuvable pour %@" = "No tool found for %@";
+"%@ n'est pas installé. Dans le Terminal : %@" = "%@ is not installed. In Terminal: %@";
+"Erreur à l'exécution" = "Runtime error";

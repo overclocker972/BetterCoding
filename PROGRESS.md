@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 8 — Fonctions IDE
-**Sous-tâche en cours :** Étape 9 — autres langages, finitions
-**Dernier fichier modifié :** Modules/Workbench/WorkbenchCommands.swift (8e menu Débogage)
+**Étape actuelle :** 9 — Autres langages, réglages, polish
+**Sous-tâche en cours :** 9b — pip / venv pour le Python intégré
+**Dernier fichier modifié :** Tests/ExecutionTests/CodeRunnerTests.swift (9a)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -21,7 +21,7 @@
 | 6. Modèles locaux | ✅ | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ✅ (via Python intégré + mlx-lm, installé à la demande) |
 | 7. Musique | ✅ | 7a ✅ (module `MusicControl`) · 7b ✅ (mini-lecteur) · 7c ✅ (réglages, pochette) |
 | 8. Fonctions IDE | ✅ | Terminal ✅ · 8a palette ✅ · 8b IA directe ✅ · 8c Git ✅ · 8d LSP ✅ · 8e débogueur ✅ |
-| 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ |
+| 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ · 9a autres langages ✅ |
 | 10a. Disposition | ✅ | |
 | 10b. Aperçu HTML | ✅ | Un seul fichier HTML · bonus : serveur de dev local (dossier du projet) |
 | 10c. Aperçu Python graphique | ✅ | turtle, matplotlib · bonus : apps web Python (Flask, Streamlit…) |
@@ -104,6 +104,15 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 8d. LSP : module `LanguageServer` (client JSON-RPC, sourcekit-lsp pour Swift/C, jedi-language-server embarqué pour Python, pyright/pylsp/typescript s'ils sont installés) ; soulignés ondulés des erreurs + infobulle, ⌘-clic / clic droit « Aller à la définition » ; réglage Éditeur > Serveur de langage ; 11 tests
 - [x] 8e. Débogueur Python (bdb) : clic dans la marge = point d'arrêt (pastille rouge), ligne en pause surlignée en jaune, onglet « Débogage » du panneau du bas (pile d'appels, variables locales/globales, sortie), menu Débogage (⇧⌘D démarrer, ⌃⌘Y continuer, F6/F7/F8 pas à pas, ⇧⌘. arrêter), commandes dans la palette ; 5 tests
 - [x] Livraison : app sur le disque SATA + push GitHub (11/12/2026)
+
+## Étape 9 — sous-tâches
+
+- [x] 9a. Exécution des autres langages (`CodeLanguage` + `CodeRunner`) : JavaScript, TypeScript, Swift, C, C++, Objective-C, Go, Rust, Java, Kotlin, Ruby, Perl, PHP, Lua, R, Julia, Dart, Elixir, Haskell, sh, zsh ; outils cherchés dans le PATH, Homebrew et Xcode ; compilation puis lancement ; erreurs avec numéro de ligne dans l'éditeur ; bac à sable en Live ; Live seulement pour les langages interprétés (▶ ⌘R pour tous) ; message « pas installé » avec la commande Homebrew ; 14 tests
+- [ ] 9b. pip / venv pour le Python intégré
+- [ ] 9c. Tests pytest
+- [ ] 9d. Mode focus et historique des fichiers
+- [ ] 9e. Optimisation, finitions, réglages complets
+- [ ] Livraison : app sur le disque SATA + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)
 

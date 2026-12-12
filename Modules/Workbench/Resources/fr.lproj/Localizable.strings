@@ -188,7 +188,7 @@
 "bottom.terminal.new" = "Nouvel onglet de terminal";
 "bottom.console.clear" = "Effacer la console";
 "output.empty" = "La sortie du programme s'affichera ici.";
-"output.pythonOnly" = "La sortie s'affiche pour les fichiers Python. Pour le HTML, regarde la console de l'aperçu.";
+"output.pythonOnly" = "La sortie s'affiche pour les fichiers de code (Python, JavaScript, C, Swift, Ruby…). Pour le HTML, regarde la console de l'aperçu.";
 "output.noPython" = "Aucun interpréteur Python trouvé sur ce Mac.";
 "output.stale" = "Code invalide : dernier résultat valide affiché.";
 "output.done %lld" = "Terminé en %lld ms";

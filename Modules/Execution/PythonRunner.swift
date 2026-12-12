@@ -458,7 +458,7 @@ private final class Job: Sendable {
 }
 
 /// Budget d'octets de sortie partagé entre stdout et stderr.
-private final class OutputBudget: Sendable {
+final class OutputBudget: Sendable {
     private let remaining: OSAllocatedUnfairLock<Int>
     init(limit: Int) { remaining = OSAllocatedUnfairLock(initialState: limit) }
     func consume(_ count: Int) -> Bool {
@@ -470,7 +470,7 @@ private final class OutputBudget: Sendable {
 }
 
 /// Lit un descripteur par blocs jusqu'à la fin, puis le ferme.
-private func readChunks(_ fd: Int32, _ body: ([UInt8]) -> Void) {
+func readChunks(_ fd: Int32, _ body: ([UInt8]) -> Void) {
     var buffer = [UInt8](repeating: 0, count: 16_384)
     while true {
         let count = buffer.withUnsafeMutableBytes { read(fd, $0.baseAddress, $0.count) }

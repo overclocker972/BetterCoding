@@ -301,9 +301,10 @@ private struct OutputContent: View {
     @Environment(WorkspaceSession.self) private var workspace
 
     var body: some View {
-        if live.pythonUnavailable {
+        if live.pythonUnavailable, workspace.selected?.language == .python {
             message(systemImage: "exclamationmark.triangle", text: Text(l: "output.noPython"))
-        } else if workspace.selected?.language != .python {
+        } else if let selected = workspace.selected, selected.language != .python,
+                  CodeLanguage(fileName: selected.name) == nil {
             message(systemImage: "terminal", text: Text(l: "output.pythonOnly"))
         } else if let output = live.output {
             ScrollViewReader { proxy in

@@ -52,6 +52,7 @@ final class LiveCoordinator {
     @ObservationIgnored private let preview: PreviewSession
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let runner: PythonRunner?
+    @ObservationIgnored private let codeRunner = CodeRunner()
     @ObservationIgnored private var devServerProcess: Process?
     @ObservationIgnored private var webAppProcess: Process?
     private var webAppURLFound = false
@@ -278,8 +279,49 @@ final class LiveCoordinator {
             await runPython(document, trigger: trigger, safeMode: safeMode, updatesPreview: updatesPreview)
 
         case .other:
-            problems = []
+            guard let language = CodeLanguage(fileName: document.name) else {
+                problems = []
+                return
+            }
+            // En Live, seuls les langages rapides à lancer sont exécutés à chaque frappe.
+            guard trigger == .manual || language.supportsLive else { return }
+            await runCode(document, language: language, trigger: trigger, safeMode: safeMode)
         }
+    }
+
+    /// JavaScript, C, Swift, Go, Rust… : compilation éventuelle puis exécution,
+    /// sortie dans la console et erreurs dans l'onglet Problèmes.
+    private func runCode(_ document: EditorDocument, language: CodeLanguage, trigger: Trigger, safeMode: Bool) async {
+        let timeout: Duration = trigger == .live
+            ? .seconds(settings.values.liveTimeoutSeconds)
+            : .seconds(max(settings.values.liveTimeoutSeconds, 60))
+        let request = CodeRunRequest(
+            code: document.text,
+            fileName: document.name,
+            language: language,
+            sandboxed: trigger == .live && safeMode,
+            timeout: timeout,
+            workingDirectory: workspace.directory
+        )
+
+        isRunning = true
+        var result = PythonRunOutput()
+        for await event in codeRunner.run(request) {
+            result.apply(event)
+            if !result.isSyntaxInvalid, case .stdout = event { output = result; outputIsStale = false }
+        }
+        guard !Task.isCancelled else { return }
+        isRunning = false
+        problems = Self.problems(from: result)
+        if result.isSyntaxInvalid {
+            // Erreur de compilation : la console montre le message du compilateur.
+            output = result
+            outputIsStale = false
+            return
+        }
+        output = result
+        outputIsStale = false
+        inlineValues = nil
     }
 
     private func runPython(_ document: EditorDocument, trigger: Trigger, safeMode: Bool, updatesPreview: Bool) async {
@@ -363,7 +405,7 @@ final class LiveCoordinator {
         if let exception = result.exception {
             problems.append(Problem(severity: .error, message: "\(exception.name) : \(exception.message)", line: exception.line))
         }
-        if result.exit == .timedOut || result.exit == .outputLimitExceeded, let summary = result.failureSummary {
+        if result.syntaxError == nil, result.exception == nil, let summary = result.failureSummary {
             problems.append(Problem(severity: .error, message: summary, line: nil))
         }
         for action in result.blockedActions {

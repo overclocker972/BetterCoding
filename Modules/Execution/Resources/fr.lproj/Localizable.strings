@@ -1,3 +1,8 @@
 "Temps maximal dépassé (boucle infinie ?)" = "Temps maximal dépassé (boucle infinie ?)";
 "Sortie trop volumineuse : exécution arrêtée" = "Sortie trop volumineuse : exécution arrêtée";
 "Processus arrêté par le signal %d" = "Processus arrêté par le signal %d";
+"Terminé avec le code %d" = "Terminé avec le code %d";
+"La compilation a échoué" = "La compilation a échoué";
+"Outil introuvable pour %@" = "Outil introuvable pour %@";
+"%@ n'est pas installé. Dans le Terminal : %@" = "%@ n'est pas installé. Dans le Terminal : %@";
+"Erreur à l'exécution" = "Erreur à l'exécution";
