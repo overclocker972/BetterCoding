@@ -99,11 +99,12 @@ let package = Package(
             checksum: "63ce4af225bd12da9bfde5afe81bcb4e98c9e18a7d8ca6781e8dbc978870a271"
         ),
 
-        // Inférence locale : llama.cpp intégré (LlamaProvider).
+        // Inférence locale : llama.cpp intégré (LlamaProvider) et MLX via le Python embarqué (MLXProvider).
         .target(
             name: "LocalInference",
-            dependencies: ["Core", "AIEngine", "LocalModels", "llama"],
+            dependencies: ["Core", "AIEngine", "LocalModels", "Execution", "llama"],
             path: "Modules/LocalInference",
+            resources: [.copy("Python")],
             swiftSettings: swiftSettings
         ),
 

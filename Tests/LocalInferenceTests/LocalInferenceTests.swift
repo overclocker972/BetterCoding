@@ -187,3 +187,91 @@ struct ProviderChoiceTests {
         #expect(ProviderChoice.provider(for: provider.id, library: library, contextSize: 1024).contextSize == 1024)
     }
 }
+
+@Suite("Moteur MLX")
+struct MLXTests {
+    private func makeMLXFolder(in folder: URL, name: String) throws -> URL {
+        let url = folder.appending(path: name, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: url.appending(path: "config.json"))
+        try Data(repeating: 0, count: 64).write(to: url.appending(path: "model.safetensors"))
+        return url
+    }
+
+    @Test func mlxFolderGetsItsOwnID() throws {
+        let folder = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = ModelLibrary(directory: folder)
+        _ = try makeMLXFolder(in: folder, name: "mlx-community--Petit-4bit")
+        let model = try #require(library.model(named: "mlx-community--Petit-4bit"))
+        #expect(model.format == .mlx)
+
+        let id = ProviderChoice.id(for: model)
+        #expect(id == "mlx:mlx-community--Petit-4bit")
+        #expect(ProviderChoice.modelFileName(in: id) == model.id)
+        #expect(ProviderChoice.modelFileName(in: "mlx:") == nil)
+        let provider = ProviderChoice.provider(for: id, library: library)
+        #expect(provider is MLXProvider)
+        #expect(provider.id == id)
+        // Un identifiant « llama: » ne doit pas ouvrir un dossier MLX.
+        #expect(ProviderChoice.localProvider(for: "llama:mlx-community--Petit-4bit", library: library) == nil)
+    }
+
+    @Test func availabilityNeedsTheRuntime() throws {
+        let folder = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = try makeMLXFolder(in: folder, name: "m")
+        let provider = MLXProvider(modelURL: url)
+        #expect(provider.availability(runtimeInstalled: false) == .unavailable(reasonKey: "mlx.unavailable.runtime"))
+        #expect(provider.availability(runtimeInstalled: true) == .available)
+        let gone = MLXProvider(modelURL: folder.appending(path: "absent"))
+        #expect(gone.availability(runtimeInstalled: true) == .unavailable(reasonKey: "mlx.unavailable.missing"))
+    }
+
+    @Test func runtimeDetection() throws {
+        let folder = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(!MLXRuntime.isInstalled(at: folder))
+        try FileManager.default.createDirectory(at: folder.appending(path: "mlx_lm"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: folder.appending(path: "mlx"), withIntermediateDirectories: true)
+        try Data().write(to: folder.appending(path: "mlx_lm/__init__.py"))
+        #expect(MLXRuntime.isInstalled(at: folder))
+        #expect(MLXRuntime.workerScript != nil)
+    }
+
+    @Test func lineBufferSplitsLines() {
+        let buffer = LineBuffer()
+        #expect(buffer.append(Data("un\ndeu".utf8)) == ["un"])
+        #expect(buffer.append(Data("x\ntrois\n".utf8)) == ["deux", "trois"])
+        #expect(buffer.append(Data("fin".utf8)).isEmpty)
+        #expect(buffer.flush() == ["fin"])
+        #expect(buffer.tail.contains("trois"))
+    }
+}
+
+/// BC_MLX_MODEL pointe vers un dossier MLX ; le moteur MLX doit être installé.
+@Suite("Génération MLX réelle", .enabled(if: ProcessInfo.processInfo.environment["BC_MLX_MODEL"] != nil && MLXRuntime.isInstalled))
+struct MLXGenerationTests {
+    @Test func generatesAndStops() async throws {
+        let path = try #require(ProcessInfo.processInfo.environment["BC_MLX_MODEL"])
+        let provider = MLXProvider(modelURL: URL(filePath: path))
+        #expect(provider.availability() == .available)
+        let request = AIRequest(instructions: "Réponds en un mot.", prompt: "Capitale de la France ?",
+                                maximumResponseTokens: 16)
+        var got = ""
+        for try await text in provider.stream(request) { got = text }
+        #expect(got.localizedCaseInsensitiveContains("paris"))
+
+        // Arrêt en cours de route, puis une nouvelle demande fonctionne encore.
+        let long = AIRequest(instructions: "", prompt: "Compte de 1 à 500.", maximumResponseTokens: 400)
+        var count = 0
+        for try await _ in provider.stream(long) {
+            count += 1
+            if count == 3 { break }
+        }
+        var again = ""
+        for try await text in provider.stream(request) { again = text }
+        #expect(!again.isEmpty)
+        MLXRuntime.unload()
+    }
+}

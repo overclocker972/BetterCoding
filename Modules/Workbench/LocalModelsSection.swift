@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 import LocalModels
+import LocalInference
 import DesignSystem
 
 /// Réglages → IA → Modèles locaux : modèles installés, import d'un GGUF et catalogue à télécharger.
@@ -74,6 +75,132 @@ struct LocalModelsSection: View {
             Text(String(format: L("models.ram"), ModelCompatibility.format(bytes: ModelCompatibility.physicalMemory)))
                 .foregroundStyle(.secondary)
         }
+
+        MLXSection()
+    }
+}
+
+/// Moteur MLX (Apple) : installation à la demande, puis catalogue de modèles MLX.
+private struct MLXSection: View {
+    @Environment(LocalModelsModel.self) private var models
+    @ViewState private var confirmUninstall = false
+
+    var body: some View {
+        Section {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l: "mlx.engine")
+                    Text(l: models.mlxInstalled ? "mlx.engine.ready" : "mlx.engine.summary")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if models.mlxInstalling {
+                    ProgressView().controlSize(.small)
+                    Button { models.cancelMLXInstall() } label: { Text(l: "common.cancel") }
+                } else if models.mlxInstalled {
+                    Label { Text(l: "models.installed.badge") } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                    .font(.caption)
+                    Button(role: .destructive) { confirmUninstall = true } label: { Text(l: "mlx.uninstall") }
+                } else {
+                    Button { models.installMLX() } label: {
+                        Text(String(format: L("mlx.install"), ModelCompatibility.format(bytes: MLXRuntime.approximateSize)))
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+            if models.mlxInstalling, !models.mlxLog.isEmpty {
+                Text(verbatim: models.mlxLog)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            if let error = models.mlxError {
+                Text(error).foregroundStyle(.red).font(.caption).textSelection(.enabled)
+            }
+            ForEach(MLXCatalog.models) { model in
+                MLXCatalogRow(model: model)
+            }
+        } header: {
+            Text(l: "mlx.catalog")
+        } footer: {
+            Text(l: "mlx.footer").foregroundStyle(.secondary)
+        }
+        .confirmationDialog(Text(l: "mlx.uninstall.confirm"), isPresented: $confirmUninstall) {
+            Button(role: .destructive) { models.uninstallMLX() } label: { Text(l: "mlx.uninstall") }
+        }
+    }
+}
+
+/// Un modèle MLX du catalogue : taille, mémoire estimée, téléchargement (pause et reprise).
+private struct MLXCatalogRow: View {
+    @Environment(LocalModelsModel.self) private var models
+    let model: MLXCatalogModel
+
+    var body: some View {
+        let key = model.folderName
+        let memory = ModelCompatibility.estimatedMemory(fileSize: model.approximateSize, contextSize: 4096)
+        let fit = ModelCompatibility.fit(memory: memory)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: model.name)
+                    Text(L(dynamic: model.summaryKey))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                actions(key: key, fit: fit)
+            }
+            Label {
+                Text(verbatim: String(format: L("models.estimate"),
+                                      ModelCompatibility.format(bytes: model.approximateSize),
+                                      ModelCompatibility.format(bytes: memory),
+                                      L(dynamic: fit.messageKey)))
+            } icon: {
+                Image(systemName: fit == .comfortable ? "checkmark.circle" : "exclamationmark.triangle")
+                    .foregroundStyle(fit == .comfortable ? .green : (fit == .tight ? .orange : .red))
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            if let progress = models.downloads[key] {
+                if let fraction = progress.fraction {
+                    ProgressView(value: fraction)
+                } else {
+                    ProgressView().progressViewStyle(.linear)
+                }
+            }
+            if let error = models.errors[key] {
+                Text(error).foregroundStyle(.red).font(.caption)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private func actions(key: String, fit: ModelFit) -> some View {
+        if models.isInstalled(key) {
+            Label { Text(l: "models.installed.badge") } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+            .font(.caption)
+        } else if models.downloads[key] != nil {
+            Button { models.cancel(key) } label: { Text(l: "models.pause") }
+        } else if let received = models.paused[key] {
+            Text(verbatim: ModelCompatibility.format(bytes: received))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button { models.discard(model) } label: { Text(l: "models.abandon") }
+            Button { models.download(model) } label: { Text(l: "models.resume") }
+                .buttonStyle(.borderedProminent)
+        } else {
+            Button { models.download(model) } label: { Text(l: "models.download") }
+                .disabled(fit == .tooLarge)
+                .help(fit == .tooLarge ? L("models.fit.tooLarge") : "")
+        }
     }
 }
 
@@ -85,7 +212,8 @@ private struct InstalledModelRow: View {
 
     var body: some View {
         let memory = models.estimatedMemory(of: model)
-        let selected = models.selectedID == "llama:" + model.id
+        let id = ProviderChoice.id(for: model)
+        let selected = models.selectedID == id
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -101,17 +229,20 @@ private struct InstalledModelRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if model.format == .gguf {
-                if selected {
-                    Label { Text(l: "models.inUse") } icon: {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    }
-                    .font(.caption)
-                } else {
-                    Button { models.select("llama:" + model.id) } label: { Text(l: "models.use") }
+            if model.format == .mlx {
+                Text(verbatim: "MLX")
+                    .font(.caption2.bold())
+                    .foregroundStyle(.secondary)
+            }
+            if selected {
+                Label { Text(l: "models.inUse") } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                 }
+                .font(.caption)
+            } else if model.format == .mlx && !models.mlxInstalled {
+                Text(l: "mlx.unavailable.runtime").font(.caption).foregroundStyle(.secondary)
             } else {
-                Text(l: "models.mlxSoon").font(.caption).foregroundStyle(.secondary)
+                Button { models.select(id) } label: { Text(l: "models.use") }
             }
             Button(role: .destructive, action: onDelete) {
                 Image(systemName: "trash")

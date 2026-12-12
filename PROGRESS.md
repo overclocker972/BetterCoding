@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 8 — Fonctions IDE
-**Sous-tâche en cours :** test de l'app et livraison, puis 8c Git
-**Dernier fichier modifié :** Tests/AIEngineTests/DirectWriteTests.swift (8b)
+**Sous-tâche en cours :** 8c Git (statut, branche, marques dans l'explorateur, diff dans la marge, panneau de commit)
+**Dernier fichier modifié :** Modules/Workbench/LocalModelsSection.swift (6f MLX)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -18,7 +18,7 @@
 | 3. Exécution Live | ✅ | Live, processus séparé, délai, mode sûr, ▶ ⌘R, valeurs inline, bac à sable système, processus chauds |
 | 4. Moniteur | ✅ | Moteur Mach/IOKit + UI + réglages + 19 tests ; mesures hors du fil principal |
 | 5. Apple Intelligence | ✅ | 5a ✅ (couche `AIProvider`) · 5b ✅ (chat en flux) · 5c ✅ (diff Appliquer / Refuser) · 5d ✅ (Corriger avec l'IA + leçons) · 5e ✅ (menu clic droit IA) · 5f ✅ (Réglages > IA) · 5g ✅ (autocomplétion inline) |
-| 6. Modèles locaux | 🟡 | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ⬜ (licence Xcode) |
+| 6. Modèles locaux | ✅ | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ✅ (via Python intégré + mlx-lm, installé à la demande) |
 | 7. Musique | ✅ | 7a ✅ (module `MusicControl`) · 7b ✅ (mini-lecteur) · 7c ✅ (réglages, pochette) |
 | 8. Fonctions IDE | 🟡 | Terminal ✅ · 8a palette ✅ · 8b IA directe ✅ · Git, LSP, débogueur ⬜ |
 | 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ |
@@ -84,7 +84,7 @@ Machine de test : M1, 8 Go de RAM. Xcode est installé mais sa licence n'est pas
 - [x] 6c. llama.cpp embarqué (XCFramework officiel, binaryTarget) + `LlamaProvider` (flux, modèle de chat, arrêt)
 - [x] 6d. Gestionnaire de modèles dans Réglages > IA (télécharger, importer, supprimer, RAM, alerte si RAM insuffisante)
 - [x] 6e. Paramètres : température, contexte, prompt système ; modèle différent par usage (chat / autocomplétion / débogage / leçons)
-- [ ] 6f. MLX Swift (dès que le compilateur Metal est disponible)
+- [x] 6f. MLX : MLX Swift reste impossible (le Metal Toolchain renvoie 403 pour Xcode 27.2), donc MLX passe par le Python intégré + le paquet pip `mlx-lm` (~490 Mo), installé à la demande depuis Réglages > Modèles. Processus `mlx_worker.py` (JSON par lignes), `MLXRuntime`, `MLXProvider`, catalogue MLX (téléchargement, pause, reprise) ; tests (dont génération réelle avec `BC_MLX_MODEL`)
 - [x] Livraison : app sur le disque SATA + push GitHub
 
 ## Étape 7 — sous-tâches

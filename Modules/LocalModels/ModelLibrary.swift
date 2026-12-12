@@ -26,7 +26,8 @@ public struct InstalledModel: Identifiable, Sendable, Equatable, Hashable {
     /// Nom affiché : celui du catalogue s'il est connu, sinon le nom du fichier.
     public var displayName: String {
         if let model = ModelCatalog.model(forFileName: id) { return model.name }
-        return url.deletingPathExtension().lastPathComponent
+        if let model = MLXCatalog.model(forFolder: id) { return model.name }
+        return format == .mlx ? id : url.deletingPathExtension().lastPathComponent
     }
 
     public var quantization: Quantization? { Quantization.detect(in: id) }

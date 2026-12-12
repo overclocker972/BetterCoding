@@ -187,3 +187,31 @@ struct ModelDownloaderTests {
         #expect(ModelDownloader.safeName("..") == "model.gguf")
     }
 }
+
+@Suite("Catalogue MLX")
+struct MLXCatalogTests {
+    @Test func parsesTheHuggingFaceTree() throws {
+        let json = """
+        [{"type":"file","path":"config.json","size":900},
+         {"type":"file","path":"model.safetensors","size":1000000},
+         {"type":"directory","path":"extra"},
+         {"type":"file","path":"README.md","size":10},
+         {"type":"file","path":".gitattributes","size":5},
+         {"type":"file","path":"tokenizer.json","size":7000},
+         {"type":"file","path":"extra/x.json","size":1}]
+        """
+        let files = try MLXDownloader.parseTree(Data(json.utf8))
+        #expect(files.count == 6)
+        let needed = MLXCatalog.neededFiles(files).map(\.path)
+        #expect(needed == ["config.json", "model.safetensors", "tokenizer.json"])
+    }
+
+    @Test func catalogModelsHaveFolders() throws {
+        #expect(!MLXCatalog.models.isEmpty)
+        for model in MLXCatalog.models {
+            #expect(MLXCatalog.model(forFolder: model.folderName)?.id == model.id)
+            #expect(!model.folderName.contains("/"))
+            #expect(model.treeURL.absoluteString.contains(model.repository))
+        }
+    }
+}

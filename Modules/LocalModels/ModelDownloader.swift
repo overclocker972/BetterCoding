@@ -29,11 +29,14 @@ public enum DownloadError: Error, Equatable, Sendable {
 /// vérifié.
 public struct ModelDownloader: Sendable {
     public let library: ModelLibrary
+    /// Vérifie que le fichier reçu est un GGUF (désactivé pour les fichiers d'un modèle MLX).
+    public let checksGGUF: Bool
     private let makeConfiguration: @Sendable () -> URLSessionConfiguration
 
-    public init(library: ModelLibrary = .shared,
+    public init(library: ModelLibrary = .shared, checksGGUF: Bool = true,
                 configuration: @escaping @Sendable () -> URLSessionConfiguration = { .default }) {
         self.library = library
+        self.checksGGUF = checksGGUF
         self.makeConfiguration = configuration
     }
 
@@ -59,12 +62,14 @@ public struct ModelDownloader: Sendable {
         let target = library.directory.appending(path: name)
         let partial = partialURL(for: name)
         let configuration = makeConfiguration()
+        let checksGGUF = checksGGUF
         return AsyncThrowingStream { continuation in
             if FileManager.default.fileExists(atPath: target.path) {
                 continuation.finish(throwing: DownloadError.alreadyInstalled(name))
                 return
             }
-            let job = DownloadJob(url: url, partial: partial, target: target, continuation: continuation)
+            let job = DownloadJob(url: url, partial: partial, target: target, checksGGUF: checksGGUF,
+                                  continuation: continuation)
             continuation.onTermination = { _ in job.cancel() }
             job.start(configuration: configuration)
         }
@@ -82,6 +87,7 @@ private final class DownloadJob: NSObject, URLSessionDataDelegate, @unchecked Se
     private let url: URL
     private let partial: URL
     private let target: URL
+    private let checksGGUF: Bool
     private let continuation: AsyncThrowingStream<DownloadEvent, any Error>.Continuation
 
     private let lock = NSLock()
@@ -103,11 +109,12 @@ private final class DownloadJob: NSObject, URLSessionDataDelegate, @unchecked Se
     /// Fréquence des événements de progression.
     private static let reportStep: Int64 = 512 * 1024
 
-    init(url: URL, partial: URL, target: URL,
+    init(url: URL, partial: URL, target: URL, checksGGUF: Bool,
          continuation: AsyncThrowingStream<DownloadEvent, any Error>.Continuation) {
         self.url = url
         self.partial = partial
         self.target = target
+        self.checksGGUF = checksGGUF
         self.continuation = continuation
     }
 
@@ -251,7 +258,7 @@ private final class DownloadJob: NSObject, URLSessionDataDelegate, @unchecked Se
         let fileManager = FileManager.default
         let size = ModelLibrary.size(of: partial)
         if let total, size < total { throw DownloadError.incomplete(received: size, expected: total) }
-        guard Self.hasGGUFHeader(partial) else {
+        guard !checksGGUF || Self.hasGGUFHeader(partial) else {
             try? fileManager.removeItem(at: partial)
             throw DownloadError.notAModel
         }
@@ -259,7 +266,8 @@ private final class DownloadJob: NSObject, URLSessionDataDelegate, @unchecked Se
             throw DownloadError.alreadyInstalled(target.lastPathComponent)
         }
         try fileManager.moveItem(at: partial, to: target)
-        return InstalledModel(url: target.standardizedFileURL, format: .gguf, sizeOnDisk: size)
+        // Pour un fichier d'un modèle MLX, le format décrit le modèle entier dont il fait partie.
+        return InstalledModel(url: target.standardizedFileURL, format: checksGGUF ? .gguf : .mlx, sizeOnDisk: size)
     }
 
     private static func hasGGUFHeader(_ url: URL) -> Bool {

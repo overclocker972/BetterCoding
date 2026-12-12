@@ -33,8 +33,17 @@ final class LocalModelsModel {
     private(set) var libraryError: String?
     private(set) var isImporting = false
 
+    /// Moteur MLX (installé à la demande avec pip).
+    private(set) var mlxInstalled = MLXRuntime.isInstalled
+    private(set) var mlxInstalling = false
+    /// Dernière ligne du journal d'installation.
+    private(set) var mlxLog = ""
+    private(set) var mlxError: String?
+    private var mlxInstallTask: Task<Void, Never>?
+
     let library: ModelLibrary
     private let downloader: ModelDownloader
+    private let mlxDownloader: MLXDownloader
     private let settings: AppSettings
     private let chat: AIChatModel
     private var tasks: [String: Task<Void, Never>] = [:]
@@ -44,6 +53,7 @@ final class LocalModelsModel {
         self.chat = chat
         self.library = library
         self.downloader = ModelDownloader(library: library)
+        self.mlxDownloader = MLXDownloader(library: library)
         refresh()
         applyProviders()
     }
@@ -62,13 +72,21 @@ final class LocalModelsModel {
             guard downloads[name] == nil else { continue }
             partials[name] = ModelLibrary.size(of: url)
         }
+        // Modèles MLX : dossier caché `.<modèle>.download`.
+        for model in MLXCatalog.models where downloads[model.folderName] == nil {
+            let size = mlxDownloader.partialSize(for: model)
+            if size > 0 || FileManager.default.fileExists(atPath: mlxDownloader.stagingURL(for: model).path) {
+                partials[model.folderName] = size
+            }
+        }
         paused = partials
+        mlxInstalled = MLXRuntime.isInstalled
     }
 
     var totalSize: Int64 { installed.reduce(0) { $0 + $1.sizeOnDisk } }
 
-    /// Modèles utilisables comme moteur (GGUF ; MLX arrivera plus tard).
-    var selectableModels: [InstalledModel] { installed.filter { $0.format == .gguf } }
+    /// Modèles utilisables comme moteur (GGUF avec llama.cpp, MLX avec le moteur MLX).
+    var selectableModels: [InstalledModel] { installed }
 
     func isInstalled(_ fileName: String) -> Bool { installed.contains { $0.id == fileName } }
 
@@ -179,6 +197,79 @@ final class LocalModelsModel {
         if overrides != settings.values.aiUseProviderIDs { settings.values.aiUseProviderIDs = overrides }
         let kept = Set(chat.activeProviders.compactMap { ($0 as? LlamaProvider)?.configuration })
         LlamaRuntime.unload(keeping: kept)
+        if !chat.activeProviders.contains(where: { $0 is MLXProvider }) { MLXRuntime.unload() }
+    }
+
+    // MARK: - Moteur MLX
+
+    /// Installe le moteur MLX (≈ 490 Mo depuis PyPI).
+    func installMLX() {
+        guard mlxInstallTask == nil else { return }
+        mlxInstalling = true
+        mlxError = nil
+        mlxLog = ""
+        let stream = MLXRuntime.install()
+        mlxInstallTask = Task { [weak self] in
+            do {
+                for try await line in stream {
+                    let line = line.trimmingCharacters(in: .whitespaces)
+                    if !line.isEmpty { self?.mlxLog = line }
+                }
+            } catch {
+                self?.mlxError = Self.describe(error)
+            }
+            self?.mlxInstallTask = nil
+            self?.mlxInstalling = false
+            self?.refresh()
+            self?.applyProviders()
+        }
+    }
+
+    func cancelMLXInstall() { mlxInstallTask?.cancel() }
+
+    /// Supprime le moteur MLX ; les modèles MLX restent mais ne sont plus utilisables.
+    func uninstallMLX() {
+        do {
+            try MLXRuntime.uninstall()
+            mlxError = nil
+        } catch {
+            mlxError = Self.describe(error)
+        }
+        refresh()
+        applyProviders()
+    }
+
+    // MARK: - Téléchargements MLX
+
+    func download(_ model: MLXCatalogModel) {
+        let key = model.folderName
+        guard tasks[key] == nil, !isInstalled(key) else { return }
+        errors[key] = nil
+        downloads[key] = Progress(received: paused[key] ?? 0, total: nil)
+        paused[key] = nil
+        let stream = mlxDownloader.download(model)
+        tasks[key] = Task { [weak self] in
+            do {
+                for try await event in stream {
+                    if case .progress(let received, let total) = event {
+                        self?.downloads[key] = Progress(received: received, total: total)
+                    }
+                }
+            } catch is CancellationError {
+                // Annulé : les fichiers déjà reçus restent pour reprendre.
+            } catch {
+                self?.errors[key] = Self.describe(error)
+            }
+            self?.finishDownload(key)
+        }
+    }
+
+    /// Abandonne un téléchargement MLX interrompu et efface les fichiers reçus.
+    func discard(_ model: MLXCatalogModel) {
+        tasks[model.folderName]?.cancel()
+        mlxDownloader.discardPartial(for: model)
+        errors[model.folderName] = nil
+        refresh()
     }
 
     // MARK: - Téléchargements
@@ -251,6 +342,14 @@ final class LocalModelsModel {
             switch error {
             case .notAModel: return L("models.error.importNotModel")
             case .alreadyInstalled: return L("models.error.already")
+            }
+        case let error as MLXRuntime.Failure:
+            switch error {
+            case .noPython: return L("mlx.error.noPython")
+            case .notInstalled: return L("mlx.unavailable.runtime")
+            case .installFailed(_, let log):
+                return String(format: L("mlx.error.install"), log.split(separator: "\n").suffix(3).joined(separator: "\n"))
+            case .worker(let reason): return String(format: L("mlx.error.worker"), reason)
             }
         case let error as URLError:
             return String(format: L("models.error.network"), error.localizedDescription)

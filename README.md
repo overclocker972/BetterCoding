@@ -83,7 +83,7 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - **llama.cpp embarqué** avec accélération Metal.
 - **Réglages** : créativité (précis, équilibré, créatif), taille du contexte, consigne personnelle ajoutée à chaque demande.
 - **Un modèle par usage** : un modèle pour le chat, un autre (plus petit et plus rapide) pour l'autocomplétion, le débogage ou les leçons. Les modèles inutilisés sont retirés de la mémoire.
-- MLX viendra plus tard (il demande la licence Xcode acceptée sur la machine de compilation).
+- **MLX** (Apple Silicon) : moteur optionnel à installer depuis **Réglages > Modèles** (environ 490 Mo, via le Python intégré), avec son propre catalogue de modèles MLX (téléchargement, pause, reprise).
 
 ### Mini-lecteur de musique
 - Le morceau en cours de **Musique** ou **Spotify** s'affiche dans la barre d'outils, avec lecture / pause.
@@ -110,7 +110,7 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 4 | Moniteur de ressources (CPU, mémoire, GPU, moteur neuronal, thermique, énergie, par processus) | ✅ |
 | 5 | Aperçu des frameworks web : serveur de dev ✅, Flask/Streamlit ✅ ; pygame, tkinter/PyQt, SwiftUI ⬜ | 🟡 |
 | 6 | IA Apple Intelligence : chat, diff Appliquer/Refuser, débogage, clic droit, autocomplétion, réglages | ✅ |
-| 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, réglages, modèle par usage (MLX ⬜) | 🟡 |
+| 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, MLX, réglages, modèle par usage | ✅ |
 | 7 | Mini-lecteur de musique (Musique, Spotify) | ✅ |
 | 8 | Fonctions IDE : palette ✅, l'IA écrit dans l'éditeur ✅ ; Git, LSP, débogueur ⬜ | 🟡 |
 | 10–19 | LSP, Git, débogueur, leçons, autres langages, notebooks | ⏳ |
