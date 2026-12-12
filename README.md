@@ -69,7 +69,8 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 ### IA locale (Apple Intelligence)
 Tout tourne sur le Mac, rien n'est envoyé sur Internet.
 - **Panneau de chat** à droite : réponse en flux, blocs de code à copier, arrêt, vitesse en jetons/s. L'IA lit le projet (lecture seule, limitée au dossier du projet).
-- **Code proposé en diff** : Appliquer ou Refuser ; ⌘Z annule.
+- **L'IA écrit directement dans l'éditeur** : en mode Code, le code apparaît ligne par ligne dans le fichier pendant la réponse. Un bouton **Annuler** remet le fichier d'origine. Si vous tapez pendant l'écriture, l'IA s'arrête et garde sa proposition. En cas d'arrêt ou d'erreur, le fichier d'origine est remis.
+- **Code proposé en diff** (si l'écriture directe est désactivée dans Réglages > IA) : Appliquer ou Refuser ; ⌘Z annule.
 - **« Corriger avec l'IA »** sur une erreur, avec une explication adaptée à votre niveau.
 - **Clic droit dans l'éditeur** : expliquer, corriger, améliorer, commenter, écrire des tests.
 - **Autocomplétion inline** : une suggestion grise apparaît en fin de ligne ; **Tab** l'accepte, **Échap** l'ignore.
@@ -93,6 +94,7 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 ### Reste de l'interface
 - Éditeur provisoire : numéros de ligne, coloration légère (Python, HTML), indentation automatique, retour à la ligne optionnel.
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
+- **Palette de commandes** (⇧⌘P) et **ouverture rapide** de fichiers (⌘P) : recherche floue, lettres trouvées en gras, « > » pour passer aux commandes.
 - Réglages en 10 sections, interface en **français et en anglais**.
 - **Moniteur de ressources** : CPU, mémoire, GPU, moteur neuronal, thermique, énergie, détail par processus (app, Python, terminal) ; mesures hors du fil principal, rythme ralenti en Économie d'énergie ; widget dans la barre d'outils.
 
@@ -110,6 +112,7 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 6 | IA Apple Intelligence : chat, diff Appliquer/Refuser, débogage, clic droit, autocomplétion, réglages | ✅ |
 | 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, réglages, modèle par usage (MLX ⬜) | 🟡 |
 | 7 | Mini-lecteur de musique (Musique, Spotify) | ✅ |
+| 8 | Fonctions IDE : palette ✅, l'IA écrit dans l'éditeur ✅ ; Git, LSP, débogueur ⬜ | 🟡 |
 | 10–19 | LSP, Git, débogueur, leçons, autres langages, notebooks | ⏳ |
 
 **Limites actuelles, en toute transparence :**
