@@ -27,6 +27,12 @@ struct CodeTextView: NSViewRepresentable {
     var gitBase: String? = nil
     /// Erreurs et avertissements du serveur de langage, soulignés dans le texte.
     var diagnostics: [LSPDiagnostic] = []
+    /// Points d'arrêt du débogueur (lignes à partir de 1), pastilles rouges dans la marge.
+    var breakpoints: Set<Int> = []
+    /// Ligne où le débogueur est en pause (surlignée en jaune).
+    var debugLine: Int? = nil
+    /// Clic dans la marge des numéros : pose ou enlève un point d'arrêt. nil = désactivé.
+    var onToggleBreakpoint: ((Int) -> Void)?
     /// « Aller à la définition » (⌘-clic, menu) : ligne et colonne UTF-16, à partir de 0.
     /// nil = aucun serveur de langage pour ce fichier.
     var onGoToDefinition: ((Int, Int) -> Void)?
@@ -173,6 +179,9 @@ struct CodeTextView: NSViewRepresentable {
             if highlighter.needsFullPass { highlighter.highlightAll(textView.textStorage) }
             textView.setInlineValues(view.inlineValues, dimmed: view.inlineValuesDimmed)
             textView.setDiagnostics(view.diagnostics)
+            if ruler?.breakpoints != view.breakpoints { ruler?.breakpoints = view.breakpoints }
+            ruler?.onToggleBreakpoint = view.onToggleBreakpoint
+            if textView.debugLine != view.debugLine { textView.debugLine = view.debugLine }
             if force || view.gitBase != lastGitBase || view.documentID != lastGitDocument {
                 lastGitBase = view.gitBase
                 lastGitDocument = view.documentID
@@ -399,6 +408,8 @@ final class CodeNSTextView: NSTextView {
     var ghostLocation = 0
     /// Erreurs du serveur de langage (voir DiagnosticsDrawing.swift).
     var diagnostics: [LSPDiagnostic] = []
+    /// Ligne (1…) où le débogueur est en pause : fond jaune sur toute la largeur.
+    var debugLine: Int? { didSet { if oldValue != debugLine { setNeedsDisplay(visibleRect) } } }
     /// ⌘-clic sur un caractère : vrai si le clic a été pris en charge (aller à la définition).
     var onCommandClick: ((Int) -> Bool)?
     private var hoverArea: NSTrackingArea?
@@ -430,6 +441,7 @@ final class CodeNSTextView: NSTextView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        drawDebugLine(in: dirtyRect)
         drawExtraSelections(in: dirtyRect)
         super.draw(dirtyRect)
         drawDiagnostics(in: dirtyRect)
@@ -437,6 +449,32 @@ final class CodeNSTextView: NSTextView {
         drawGhostText(in: dirtyRect)
         drawFoldPills(in: dirtyRect)
         drawExtraCarets(in: dirtyRect)
+    }
+
+    /// Fond jaune de la ligne où le débogueur est en pause.
+    private func drawDebugLine(in dirtyRect: NSRect) {
+        guard let debugLine, let layoutManager, let textContainer,
+              let ruler = enclosingScrollView?.verticalRulerView as? LineNumberRuler,
+              let start = ruler.lineStart(debugLine - 1) else { return }
+        let text = string as NSString
+        guard start <= text.length else { return }
+        let lineRange = text.lineRange(for: NSRange(location: start, length: 0))
+        let glyphs = layoutManager.glyphRange(forCharacterRange: lineRange, actualCharacterRange: nil)
+        var rect: NSRect
+        if glyphs.length == 0 {
+            rect = layoutManager.extraLineFragmentRect
+            guard rect.height > 0 else { return }
+        } else {
+            rect = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer)
+        }
+        rect.origin.y += textContainerOrigin.y
+        rect.origin.x = 0
+        rect.size.width = bounds.width
+        guard rect.intersects(dirtyRect) else { return }
+        NSColor.systemYellow.withAlphaComponent(0.25).setFill()
+        rect.fill(using: .sourceOver)
+        NSColor.systemYellow.withAlphaComponent(0.8).setFill()
+        NSRect(x: 0, y: rect.minY, width: 2, height: rect.height).fill()
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -567,6 +605,10 @@ final class LineNumberRuler: NSRulerView {
     }
     private var gitMarks: [LineChanges.Mark]?
     private var gitDeleted: Set<Int> = []
+    /// Points d'arrêt (lignes à partir de 1) : pastille rouge derrière le numéro.
+    var breakpoints: Set<Int> = [] { didSet { if oldValue != breakpoints { needsDisplay = true } } }
+    /// Clic sur un numéro de ligne (1…) : pose ou enlève un point d'arrêt.
+    var onToggleBreakpoint: ((Int) -> Void)?
 
     init(textView: NSTextView, scrollView: NSScrollView) {
         self.textView = textView
@@ -594,19 +636,31 @@ final class LineNumberRuler: NSRulerView {
     override func mouseExited(with event: NSEvent) { isHovering = false }
 
     /// Clic sur un chevron : replie ou déplie la zone qui commence à cette ligne.
+    /// Clic sur un numéro : pose ou enlève un point d'arrêt.
     override func mouseDown(with event: NSEvent) {
         guard let textView = textView as? CodeNSTextView, let layoutManager = textView.layoutManager,
               let container = textView.textContainer else { return super.mouseDown(with: event) }
         let local = convert(event.locationInWindow, from: nil)
-        guard local.x >= ruleThickness - foldColumn - 6 else { return super.mouseDown(with: event) }
+        let onChevron = local.x >= ruleThickness - foldColumn - 6
+        guard onChevron || onToggleBreakpoint != nil else { return super.mouseDown(with: event) }
         let point = textView.convert(local, from: self)
         let y = point.y - textView.textContainerOrigin.y
-        guard (textView.string as NSString).length > 0 else { return }
+        let length = (textView.string as NSString).length
+        let extra = layoutManager.extraLineFragmentRect
+        if length == 0 || (extra.height > 0 && y >= extra.minY && y < extra.maxY) {
+            // Dernière ligne vide : pas de repli possible, mais un point d'arrêt oui.
+            if !onChevron { onToggleBreakpoint?(lineNumber(at: length)) }
+            return
+        }
         let glyph = layoutManager.glyphIndex(for: NSPoint(x: 0, y: y), in: container)
         let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
         guard y >= fragment.minY, y < fragment.maxY else { return }
         let line = lineNumber(at: layoutManager.characterIndexForGlyph(at: glyph)) - 1
-        if let region = textView.foldRegion(headerLine: line) { textView.toggleFold(region) }
+        if onChevron {
+            if let region = textView.foldRegion(headerLine: line) { textView.toggleFold(region) }
+        } else {
+            onToggleBreakpoint?(line + 1)
+        }
     }
 
     func invalidateLineStarts() {
@@ -675,13 +729,22 @@ final class LineNumberRuler: NSRulerView {
 
         func draw(_ number: Int, y: CGFloat, height: CGFloat) {
             let isCurrent = number == currentLine
+            let hasBreakpoint = breakpoints.contains(number)
             let attributes: [NSAttributedString.Key: Any] = [
                 .font: font,
-                .foregroundColor: isCurrent ? NSColor.labelColor : NSColor.tertiaryLabelColor,
+                .foregroundColor: hasBreakpoint ? NSColor.white
+                    : isCurrent ? NSColor.labelColor : NSColor.tertiaryLabelColor,
             ]
             let label = NSAttributedString(string: "\(number)", attributes: attributes)
             let size = label.size()
             let point = convert(NSPoint(x: 0, y: y + origin.y), from: textView)
+            if hasBreakpoint {
+                let pillHeight = min(height - 2, size.height + 4)
+                let pill = NSRect(x: 7, y: point.y + (height - pillHeight) / 2,
+                                  width: ruleThickness - foldColumn - 8, height: pillHeight)
+                NSColor.systemRed.withAlphaComponent(0.9).setFill()
+                NSBezierPath(roundedRect: pill, xRadius: pillHeight / 2.5, yRadius: pillHeight / 2.5).fill()
+            }
             label.draw(at: NSPoint(x: ruleThickness - foldColumn - size.width - 4, y: point.y + (height - size.height) / 2))
         }
 

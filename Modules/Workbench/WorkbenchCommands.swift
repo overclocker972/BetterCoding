@@ -87,6 +87,32 @@ public struct WorkbenchCommands: Commands {
             Button { model.live.stop() } label: { Text(l: "run.stop") }
                 .keyboardShortcut(".", modifiers: .command)
         }
+
+        CommandMenu(Text(l: "menu.debug")) {
+            Button { model.startDebugging() } label: { Text(l: "debug.start") }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(!model.debugger.isAvailable || model.workspace.selected?.language != .python)
+            Divider()
+            Button { model.debugger.send(.resume) } label: { Text(l: "debug.continue") }
+                .keyboardShortcut("y", modifiers: [.command, .control])
+                .disabled(!model.debugger.isPaused)
+            Button { model.debugger.send(.stepOver) } label: { Text(l: "debug.stepOver") }
+                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF6FunctionKey)!)), modifiers: [])
+                .disabled(!model.debugger.isPaused)
+            Button { model.debugger.send(.stepInto) } label: { Text(l: "debug.stepInto") }
+                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF7FunctionKey)!)), modifiers: [])
+                .disabled(!model.debugger.isPaused)
+            Button { model.debugger.send(.stepOut) } label: { Text(l: "debug.stepOut") }
+                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF8FunctionKey)!)), modifiers: [])
+                .disabled(!model.debugger.isPaused)
+            Button { model.debugger.stop() } label: { Text(l: "debug.stop") }
+                .keyboardShortcut(".", modifiers: [.command, .shift])
+                .disabled(!model.debugger.isActive)
+            Divider()
+            Button {
+                if let id = model.workspace.selectedID { model.debugger.clearBreakpoints(in: id) }
+            } label: { Text(l: "debug.clearBreakpoints") }
+        }
     }
 
     private func togglePalette(_ mode: PaletteModel.Mode) {

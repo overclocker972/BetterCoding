@@ -22,6 +22,7 @@ struct BottomPanel: View {
                     Text(l: "bottom.output").tag(BottomTab.output)
                     Text(problemsTitle).tag(BottomTab.problems)
                     Text(consoleTitle).tag(BottomTab.previewConsole)
+                    Text(l: "bottom.debug").tag(BottomTab.debug)
                 } label: { EmptyView() }
                 .pickerStyle(.segmented)
                 .fixedSize()
@@ -43,6 +44,7 @@ struct BottomPanel: View {
                 case .output: OutputContent()
                 case .problems: ProblemsContent()
                 case .previewConsole: PreviewConsoleContent()
+                case .debug: DebugContent()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -77,7 +79,175 @@ struct BottomPanel: View {
             }
         case .problems:
             EmptyView()
+        case .debug:
+            DebugControls()
         }
+    }
+}
+
+// MARK: - Débogage
+
+/// Boutons du débogueur : démarrer, continuer, pas à pas, arrêter.
+struct DebugControls: View {
+    @Environment(DebuggerModel.self) private var debugger
+    @Environment(WorkspaceSession.self) private var workspace
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        HStack(spacing: 8) {
+            switch debugger.state {
+            case .idle:
+                Button {
+                    if let document = workspace.selected {
+                        debugger.start(document, safeMode: settings.values.safeModeEnabled)
+                    }
+                } label: { Image(systemName: "ant.fill") }
+                .help(L("debug.start"))
+                .disabled(!debugger.isAvailable || workspace.selected?.language != .python)
+            case .running:
+                ProgressView().controlSize(.small)
+                stopButton
+            case .paused:
+                button("play.fill", "debug.continue") { debugger.send(.resume) }
+                button("arrow.turn.down.right", "debug.stepOver") { debugger.send(.stepOver) }
+                button("arrow.down.to.line", "debug.stepInto") { debugger.send(.stepInto) }
+                button("arrow.up.to.line", "debug.stepOut") { debugger.send(.stepOut) }
+                stopButton
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+
+    private var stopButton: some View {
+        button("stop.fill", "debug.stop") { debugger.stop() }
+    }
+
+    private func button(_ image: String, _ key: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: image) }
+            .help(L(dynamic: key))
+    }
+}
+
+private struct DebugContent: View {
+    @Environment(DebuggerModel.self) private var debugger
+    @Environment(WorkspaceSession.self) private var workspace
+
+    var body: some View {
+        if !debugger.isAvailable {
+            message(systemImage: "exclamationmark.triangle", text: Text(l: "debug.unavailable"))
+        } else if !debugger.isActive && debugger.output.stdout.isEmpty && debugger.output.stderr.isEmpty
+                    && debugger.output.failureSummary == nil {
+            if workspace.selected?.language == .python {
+                message(systemImage: "ant", text: Text(l: "debug.hint"))
+            } else {
+                message(systemImage: "ant", text: Text(l: "debug.notPython"))
+            }
+        } else {
+            HStack(spacing: 0) {
+                if let pause = debugger.pause {
+                    callStack(pause)
+                        .frame(width: 200)
+                    Divider()
+                    variables(pause)
+                        .frame(minWidth: 240, maxWidth: .infinity)
+                    Divider()
+                }
+                programOutput
+                    .frame(minWidth: 200, maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func callStack(_ pause: DebugPause) -> some View {
+        List {
+            Section {
+                ForEach(Array(pause.stack.enumerated()), id: \.offset) { index, frame in
+                    Button {
+                        workspace.reveal(line: frame.line)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: index == 0 ? "arrowtriangle.right.fill" : "circle.fill")
+                                .font(.system(size: index == 0 ? 9 : 4))
+                                .foregroundStyle(index == 0 ? Color.yellow : Color.secondary)
+                                .frame(width: 10)
+                            Text(verbatim: frame.name).lineLimit(1)
+                            Spacer(minLength: 4)
+                            Text(verbatim: "\(frame.line)").foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        .font(.callout)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } header: {
+                Text(l: "debug.callStack")
+            }
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    private func variables(_ pause: DebugPause) -> some View {
+        List {
+            Section {
+                ForEach(pause.locals) { row($0) }
+            } header: {
+                Text(l: "debug.locals")
+            }
+            if !pause.globals.isEmpty, pause.function != "<module>" {
+                Section {
+                    ForEach(pause.globals) { row($0) }
+                } header: {
+                    Text(l: "debug.globals")
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    private func row(_ variable: VariableSnapshot) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: variable.name).fontWeight(.medium)
+            Text(verbatim: variable.type).font(.caption).foregroundStyle(.secondary)
+            Text(verbatim: variable.repr)
+                .font(.system(size: 12, design: .monospaced))
+                .lineLimit(2)
+                .truncationMode(.tail)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.callout)
+    }
+
+    private var programOutput: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(l: "debug.output").font(.caption).foregroundStyle(.secondary)
+                    Text(Self.consoleText(debugger.output))
+                        .font(.system(size: 12, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !debugger.isActive, let summary = debugger.output.failureSummary {
+                        Text(verbatim: "⚠︎ " + summary).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Color.clear.frame(height: 1).id("end")
+                }
+                .padding(12)
+            }
+            .onChange(of: debugger.output.stdout) { proxy.scrollTo("end", anchor: .bottom) }
+        }
+    }
+
+    private static func consoleText(_ output: PythonRunOutput) -> AttributedString {
+        var text = AttributedString(output.stdout)
+        var errors = AttributedString(output.stderr)
+        errors.foregroundColor = .red
+        text.append(errors)
+        return text
+    }
+
+    private func message(systemImage: String, text: Text) -> some View {
+        ContentUnavailableView { Label { text } icon: { Image(systemName: systemImage) } }
     }
 }
 

@@ -9,7 +9,8 @@ importés tout de suite, puis le runner attend sur stdin une ligne JSON
 
 Le résultat structuré (erreurs, images, variables…) est envoyé en JSON, une ligne
 par message, sur le descripteur 3. stdout et stderr restent ceux du programme.
-Options (variable BC_OPTIONS, JSON) : safe_mode, file_name, cpu_seconds, inline_values.
+Options (variable BC_OPTIONS, JSON) : safe_mode, file_name, cpu_seconds, inline_values,
+debug ({"breakpoints": [lignes], "stop_on_entry": bool} : mode pas à pas, ordres lus sur stdin).
 """
 import json
 import linecache
@@ -181,14 +182,115 @@ def report_exception(error, file_name):
     if blocked is not None:
         proto.send(type="blocked", action=blocked.action, detail=str(blocked))
     tb = error.__traceback__
-    while tb is not None and tb.tb_frame.f_code.co_filename == __file__:
-        tb = tb.tb_next  # masque les cadres du runner
+    hidden = {__file__}
+    bdb_module = sys.modules.get("bdb")
+    if bdb_module is not None:
+        hidden.add(bdb_module.__file__)
+    while tb is not None and tb.tb_frame.f_code.co_filename in hidden:
+        tb = tb.tb_next  # masque les cadres du runner (et du débogueur)
     line = None
     for frame in traceback.extract_tb(tb):
         if frame.filename == file_name:
             line = frame.lineno
     text = "".join(traceback.format_exception(type(error), error, tb))
     proto.send(type="exception", name=type(error).__name__, message=str(error), line=line, traceback=text)
+
+# ---------------------------------------------------------------------------
+# Débogueur pas à pas
+# ---------------------------------------------------------------------------
+
+def make_debugger(file_name, settings, commands):
+    """Débogueur bdb limité au fichier de l'utilisateur.
+
+    À chaque arrêt, envoie {"type": "paused", ...} puis attend un ordre JSON
+    sur `commands` : {"cmd": "continue|step|next|return|stop", "breakpoints": [...]}.
+    """
+    import bdb
+
+    class Debugger(bdb.Bdb):
+        def __init__(self):
+            super().__init__()
+            self.first = True
+            self.module_globals = None
+            self.set_breakpoints(settings.get("breakpoints") or [])
+
+        def canonic(self, filename):
+            # Le code est dans linecache sous son nom simple : pas de chemin absolu.
+            if filename == file_name:
+                return filename
+            return super().canonic(filename)
+
+        def set_breakpoints(self, lines):
+            self.clear_all_breaks()
+            for line in lines:
+                try:
+                    self.set_break(file_name, int(line))
+                except (TypeError, ValueError):
+                    pass
+
+        def stop_here(self, frame):
+            if frame.f_code.co_filename != file_name:
+                return False  # bibliothèques : on ne s'y arrête jamais
+            return super().stop_here(frame)
+
+        def user_line(self, frame):
+            if frame.f_code.co_filename != file_name:
+                return
+            if self.first:
+                self.first = False
+                self.module_globals = frame.f_globals
+                if not settings.get("stop_on_entry") and not self.break_here(frame):
+                    self.set_continue()
+                    return
+            self.pause(frame)
+
+        def pause(self, frame):
+            try:
+                sys.stdout.flush()
+                sys.stderr.flush()
+            except Exception:
+                pass
+            proto.flush_all()
+            stack = []
+            current = frame
+            while current is not None:
+                if current.f_code.co_filename == file_name:
+                    name = current.f_code.co_name
+                    stack.append({"name": "<module>" if name == "<module>" else name, "line": current.f_lineno})
+                current = current.f_back
+            is_module = frame.f_globals is frame.f_locals
+            proto.send(
+                type="paused",
+                line=frame.f_lineno,
+                function=frame.f_code.co_name,
+                stack=stack,
+                locals=snapshot_variables(frame.f_locals),
+                globals=[] if is_module else snapshot_variables(frame.f_globals),
+            )
+            line = commands.readline()
+            if not line.strip():
+                self.set_quit()
+                return
+            try:
+                order = json.loads(line)
+            except ValueError:
+                order = {}
+            if "breakpoints" in order:
+                self.set_breakpoints(order.get("breakpoints") or [])
+            command = order.get("cmd")
+            if command == "step":
+                self.set_step()
+            elif command == "next":
+                self.set_next(frame)
+            elif command == "return":
+                self.set_return(frame)
+            elif command == "continue":
+                self.set_continue()
+            else:
+                self.set_quit()
+
+    return Debugger()
+
 
 # ---------------------------------------------------------------------------
 # Exécution
@@ -206,8 +308,19 @@ def main(code_path, options):
         proto.send(type="syntax_error", line=error.lineno, column=error.offset, message=error.msg)
         return 2
 
+    debug = options.get("debug")
+    debugger = None
+    if debug is not None:
+        # Les ordres du débogueur arrivent sur stdin ; le code de l'utilisateur,
+        # lui, lit /dev/null (input() reçoit une fin de fichier).
+        commands = os.fdopen(os.dup(0), "r", encoding="utf-8")
+        null = os.open(os.devnull, os.O_RDONLY)
+        os.dup2(null, 0)
+        os.close(null)
+        debugger = make_debugger(file_name, debug, commands)
+
     recorder = None
-    if options.get("inline_values", True):
+    if debugger is None and options.get("inline_values", True):
         recorder = bc_inline.InlineRecorder(file_name)
         instrumented = recorder.prepare(source)
         if instrumented is None:
@@ -215,7 +328,8 @@ def main(code_path, options):
         else:
             code = instrumented
 
-    install_cpu_limit(options.get("cpu_seconds"))
+    if debugger is None:
+        install_cpu_limit(options.get("cpu_seconds"))
     if options.get("safe_mode"):
         install_safe_mode(os.environ.get("BC_SCRATCH"), [os.environ.get("BC_CACHE")])
 
@@ -231,7 +345,10 @@ def main(code_path, options):
     try:
         if recorder is not None:
             recorder.start()
-        exec(code, module.__dict__)
+        if debugger is not None:
+            debugger.run(code, module.__dict__)
+        else:
+            exec(code, module.__dict__)
     except SystemExit as error:
         status = error.code if isinstance(error.code, int) else 0
     except BaseException as error:  # noqa: BLE001 — on rapporte tout, y compris KeyboardInterrupt

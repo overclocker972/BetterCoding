@@ -533,3 +533,21 @@
 "palette.git.refresh" = "Git : Actualiser";
 "palette.git.stageAll" = "Git : Tout indexer";
 "palette.git.show" = "Git : Afficher le panneau";
+
+/* Débogueur */
+"bottom.debug" = "Débogage";
+"menu.debug" = "Débogage";
+"debug.start" = "Déboguer le fichier Python";
+"debug.continue" = "Continuer";
+"debug.stepOver" = "Ligne suivante";
+"debug.stepInto" = "Entrer dans la fonction";
+"debug.stepOut" = "Sortir de la fonction";
+"debug.stop" = "Arrêter le débogage";
+"debug.clearBreakpoints" = "Retirer les points d'arrêt du fichier";
+"debug.callStack" = "Pile d'appels";
+"debug.locals" = "Variables locales";
+"debug.globals" = "Variables globales";
+"debug.output" = "Sortie du programme";
+"debug.hint" = "Cliquez sur un numéro de ligne pour poser un point d'arrêt, puis lancez le débogage (⇧⌘D). Sans point d'arrêt, le programme s'arrête sur sa première ligne.";
+"debug.notPython" = "Le débogueur fonctionne avec les fichiers Python.";
+"debug.unavailable" = "Python est introuvable : le débogueur ne peut pas démarrer.";

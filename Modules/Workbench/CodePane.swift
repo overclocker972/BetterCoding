@@ -21,6 +21,7 @@ struct CodePane: View {
     @Environment(AIChatModel.self) private var chat
     @Environment(GitModel.self) private var git
     @Environment(LanguageServerModel.self) private var languageServer
+    @Environment(DebuggerModel.self) private var debugger
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,6 +82,11 @@ struct CodePane: View {
                     inlineValuesDimmed: live.inlineValues?.source != document.text,
                     gitBase: git.baseContent(for: document.url),
                     diagnostics: languageServer.diagnostics(for: document.url),
+                    breakpoints: document.language == .python ? debugger.breakpoints(in: document.id) : [],
+                    debugLine: debugger.pausedLine(in: document.id),
+                    onToggleBreakpoint: document.language == .python ? { line in
+                        debugger.toggleBreakpoint(line: line, in: document.id)
+                    } : nil,
                     onGoToDefinition: goToDefinitionHandler(for: document),
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)

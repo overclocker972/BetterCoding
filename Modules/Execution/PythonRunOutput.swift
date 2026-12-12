@@ -15,6 +15,8 @@ public struct PythonRunOutput: Sendable, Equatable {
     public var blockedActions: [String] = []
     public var durationMilliseconds: Double?
     public var exit: PythonExit?
+    /// Débogueur : dernière pause reçue (à effacer quand le programme repart).
+    public var pause: DebugPause?
 
     public init() {}
 
@@ -36,6 +38,7 @@ public struct PythonRunOutput: Sendable, Equatable {
             case .blocked(let action, _):
                 if !blockedActions.contains(action) { blockedActions.append(action) }
             case .done(let duration): durationMilliseconds = duration
+            case .paused(let pause): self.pause = pause
             case .unknown: break
             }
         }

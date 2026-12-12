@@ -144,6 +144,19 @@ extension AppModel {
         add("run.run", L("run.run"), "⌘R", "play.fill") { live.runManually() }
         add("run.stop", L("run.stop"), "⌘.", "stop.fill") { live.stop() }
         add("run.live", L("menu.run.live"), "⌃⌘L", "bolt") { settings.values.liveModeEnabled.toggle() }
+        let debugger = debugger
+        if workspace.selected?.language == .python, debugger.isAvailable {
+            add("debug.start", L("debug.start"), "⇧⌘D", "ant.fill") { [weak self] in self?.startDebugging() }
+        }
+        if debugger.isPaused {
+            add("debug.continue", L("debug.continue"), "⌃⌘Y", "play.fill") { debugger.send(.resume) }
+            add("debug.stepOver", L("debug.stepOver"), "F6", "arrow.turn.down.right") { debugger.send(.stepOver) }
+            add("debug.stepInto", L("debug.stepInto"), "F7", "arrow.down.to.line") { debugger.send(.stepInto) }
+            add("debug.stepOut", L("debug.stepOut"), "F8", "arrow.up.to.line") { debugger.send(.stepOut) }
+        }
+        if debugger.isActive {
+            add("debug.stop", L("debug.stop"), "⇧⌘.", "stop.fill") { debugger.stop() }
+        }
 
         add("view.sidebar", L("toolbar.sidebar"), "⌃⌘S", "sidebar.left") { layout.layout.showSidebar.toggle() }
         add("view.code", L("center.code"), nil, "chevron.left.forwardslash.chevron.right") { layout.layout.showCode.toggle() }

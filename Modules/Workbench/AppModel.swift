@@ -30,6 +30,8 @@ public final class AppModel {
     let git: GitModel
     /// Serveurs de langage (erreurs soulignées, aller à la définition).
     let languageServer: LanguageServerModel
+    /// Débogueur Python (points d'arrêt, pas à pas).
+    let debugger: DebuggerModel
     private var lastTreeRevision = 0
 
     public init() {
@@ -45,6 +47,7 @@ public final class AppModel {
         music = MusicPlayerModel()
         git = GitModel(workspace: workspace)
         languageServer = LanguageServerModel(workspace: workspace)
+        debugger = DebuggerModel(workspace: workspace)
 
         palette.commandsProvider = { [weak self] in self?.paletteCommands() ?? [] }
 
@@ -93,14 +96,23 @@ public final class AppModel {
         // Rien ne se perd en quittant : les frappes pas encore enregistrées partent tout de suite.
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
-        ) { [workspace, live, languageServer] _ in
+        ) { [workspace, live, languageServer, debugger] _ in
             MainActor.assumeIsolated {
+                debugger.stop()
                 workspace.saveAll()
                 live.stopDevServer()
                 live.stopWebApp()
                 languageServer.shutdown()
             }
         }
+    }
+
+    /// Lance le débogueur sur l'onglet Python affiché et ouvre l'onglet « Débogage ».
+    func startDebugging() {
+        guard let document = workspace.selected, document.language == .python else { return }
+        layout.layout.showBottomPanel = true
+        layout.layout.bottomTab = .debug
+        debugger.start(document, safeMode: settings.values.safeModeEnabled)
     }
 
     /// Onglet visé par une modification de l'IA : celui d'origine, sinon un onglet du même nom.
@@ -173,6 +185,7 @@ public extension View {
             .environment(model.palette)
             .environment(model.git)
             .environment(model.languageServer)
+            .environment(model.debugger)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

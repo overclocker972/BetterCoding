@@ -533,3 +533,21 @@
 "palette.git.refresh" = "Git: Refresh";
 "palette.git.stageAll" = "Git: Stage All";
 "palette.git.show" = "Git: Show Panel";
+
+/* Débogueur */
+"bottom.debug" = "Debug";
+"menu.debug" = "Debug";
+"debug.start" = "Debug Python File";
+"debug.continue" = "Continue";
+"debug.stepOver" = "Step Over";
+"debug.stepInto" = "Step Into";
+"debug.stepOut" = "Step Out";
+"debug.stop" = "Stop Debugging";
+"debug.clearBreakpoints" = "Remove Breakpoints in File";
+"debug.callStack" = "Call Stack";
+"debug.locals" = "Local Variables";
+"debug.globals" = "Global Variables";
+"debug.output" = "Program Output";
+"debug.hint" = "Click a line number to set a breakpoint, then start debugging (⇧⌘D). Without breakpoints, the program stops on its first line.";
+"debug.notPython" = "The debugger works with Python files.";
+"debug.unavailable" = "Python was not found: the debugger can't start.";

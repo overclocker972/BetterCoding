@@ -85,7 +85,7 @@ public struct PythonRunner: Sendable {
             let job = Job()
             continuation.onTermination = { _ in job.cancel() }
             do {
-                try start(request, job: job, continuation: continuation)
+                try start(request, job: job, continuation: continuation, debug: nil)
             } catch {
                 continuation.yield(.finished(.failedToStart(String(describing: error))))
                 continuation.finish()
@@ -93,20 +93,46 @@ public struct PythonRunner: Sendable {
         }
     }
 
+    /// Lance le code sous le débogueur : il s'arrête aux points d'arrêt et attend les ordres
+    /// envoyés par `PythonDebugSession.send`. Pas de limite de temps (l'utilisateur réfléchit).
+    public func debug(_ request: PythonRunRequest, breakpoints: Set<Int>, stopOnEntry: Bool = false) -> PythonDebugSession {
+        let channel = DebugChannel()
+        let settings = DebugSettings(breakpoints: breakpoints.sorted(), stopOnEntry: stopOnEntry, channel: channel)
+        let events = AsyncStream<PythonRunEvent> { continuation in
+            let job = Job()
+            continuation.onTermination = { _ in
+                job.cancel()
+                channel.close()
+            }
+            do {
+                try start(request, job: job, continuation: continuation, debug: settings)
+            } catch {
+                continuation.yield(.finished(.failedToStart(String(describing: error))))
+                continuation.finish()
+            }
+        }
+        return PythonDebugSession(events: events, channel: channel)
+    }
+
     private func start(
         _ request: PythonRunRequest,
         job: Job,
-        continuation: AsyncStream<PythonRunEvent>.Continuation
+        continuation: AsyncStream<PythonRunEvent>.Continuation,
+        debug: DebugSettings?
     ) throws {
-        let options: [String: Any] = [
+        var options: [String: Any] = [
             "safe_mode": request.safeMode,
             "file_name": request.fileName,
             "inline_values": request.inlineValues,
             "cpu_seconds": max(1, Int(request.timeout.components.seconds) + 1),
         ]
+        if let debug {
+            options["inline_values"] = false
+            options["debug"] = ["breakpoints": debug.breakpoints, "stop_on_entry": debug.stopOnEntry] as [String: Any]
+        }
         let key = WarmPool.Key(interpreter: interpreter.path, safeMode: request.safeMode)
         let launched: (process: SpawnedProcess, scratch: URL)
-        if let warm = warmPool?.take(key), dispatch(request, options: options, to: warm) {
+        if debug == nil, let warm = warmPool?.take(key), dispatch(request, options: options, to: warm) {
             launched = (warm.process, warm.scratch)
         } else {
             let scratch = try Self.makeScratch()
@@ -117,13 +143,15 @@ public struct PythonRunner: Sendable {
                 scratch: scratch,
                 safeMode: request.safeMode,
                 mode: .cold(codeFile: codeFile, options: optionsJSON),
-                workingDirectory: request.workingDirectory.path
+                workingDirectory: request.workingDirectory.path,
+                stdinPipe: debug != nil
             )
             launched = (process, scratch)
         }
         let process = launched.process
         let scratch = launched.scratch
-        refill(key)
+        if debug == nil { refill(key) }
+        if let debug, let stdin = process.stdin { debug.channel.attach(stdin) }
 
         job.attach(pid: process.pid)
 
@@ -171,6 +199,7 @@ public struct PythonRunner: Sendable {
         // Délai maximal : boucles infinies, attentes…
         let timeout = request.timeout
         let watchdog = Task.detached {
+            guard debug == nil else { return }
             try? await Task.sleep(for: timeout)
             if !Task.isCancelled { job.terminate(reason: .timedOut) }
         }
@@ -179,6 +208,7 @@ public struct PythonRunner: Sendable {
             var status: Int32 = 0
             while waitpid(process.pid, &status, 0) == -1 && errno == EINTR {}
             watchdog.cancel()
+            debug?.channel.close()
             // Tue d'éventuels petits-enfants restés dans le groupe.
             ProcessSpawner.killGroup(process.pid)
             try? FileManager.default.removeItem(at: scratch)
@@ -223,7 +253,9 @@ extension PythonRunner {
         return cache
     }
 
-    func spawn(scratch: URL, safeMode: Bool, mode: LaunchMode, workingDirectory: String) throws -> SpawnedProcess {
+    func spawn(
+        scratch: URL, safeMode: Bool, mode: LaunchMode, workingDirectory: String, stdinPipe: Bool = false
+    ) throws -> SpawnedProcess {
         let cache = Self.cacheDirectory
         var environment = [
             "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin",
@@ -257,7 +289,7 @@ extension PythonRunner {
             arguments: arguments,
             environment: environment,
             workingDirectory: workingDirectory,
-            stdinPipe: mode.isWarm
+            stdinPipe: mode.isWarm || stdinPipe
         )
     }
 
@@ -320,6 +352,74 @@ extension PythonRunner {
 extension PythonRunner.LaunchMode {
     var isWarm: Bool {
         if case .warm = self { true } else { false }
+    }
+}
+
+// MARK: - Débogueur
+
+/// Ordre donné au débogueur pendant une pause.
+public enum DebugCommand: String, Sendable {
+    /// Entre dans la fonction appelée.
+    case stepInto = "step"
+    /// Passe à la ligne suivante sans entrer dans les fonctions.
+    case stepOver = "next"
+    /// Termine la fonction courante.
+    case stepOut = "return"
+    /// Continue jusqu'au prochain point d'arrêt.
+    case resume = "continue"
+    /// Arrête le programme.
+    case stop
+}
+
+/// Exécution en cours sous le débogueur.
+public struct PythonDebugSession: Sendable {
+    /// Événements (sorties, `.message(.paused)`, fin). Abandonner le flux tue le processus.
+    public let events: AsyncStream<PythonRunEvent>
+    let channel: DebugChannel
+
+    /// Envoie un ordre au programme en pause ; `breakpoints` remplace les points d'arrêt.
+    /// `false` si le programme est déjà terminé.
+    @discardableResult
+    public func send(_ command: DebugCommand, breakpoints: Set<Int>? = nil) -> Bool {
+        var order: [String: Any] = ["cmd": command.rawValue]
+        if let breakpoints { order["breakpoints"] = breakpoints.sorted() }
+        guard var line = try? JSONSerialization.data(withJSONObject: order) else { return false }
+        line.append(0x0A)
+        return channel.write(line)
+    }
+}
+
+struct DebugSettings: Sendable {
+    var breakpoints: [Int]
+    var stopOnEntry: Bool
+    let channel: DebugChannel
+}
+
+/// Extrémité d'écriture du stdin du processus débogué, protégée par un verrou.
+final class DebugChannel: Sendable {
+    private let fd = OSAllocatedUnfairLock<Int32?>(initialState: nil)
+
+    func attach(_ descriptor: Int32) { fd.withLock { $0 = descriptor } }
+
+    func write(_ data: Data) -> Bool {
+        fd.withLock { fd -> Bool in
+            guard let descriptor = fd else { return false }
+            return data.withUnsafeBytes { buffer -> Bool in
+                var offset = 0
+                while offset < buffer.count {
+                    let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
+                    if count > 0 { offset += count } else if count == -1 && errno == EINTR { continue } else { return false }
+                }
+                return true
+            }
+        }
+    }
+
+    func close() {
+        fd.withLock { fd in
+            if let descriptor = fd { Darwin.close(descriptor) }
+            fd = nil
+        }
     }
 }
 
