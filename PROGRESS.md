@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 8 — Fonctions IDE
-**Sous-tâche en cours :** 8c Git (statut, branche, marques dans l'explorateur, diff dans la marge, panneau de commit)
-**Dernier fichier modifié :** Modules/Workbench/LocalModelsSection.swift (6f MLX)
+**Sous-tâche en cours :** 8d LSP (sourcekit-lsp / pyright : erreurs, aller à la définition)
+**Dernier fichier modifié :** Modules/Workbench/CodeTextView.swift (8c marques Git dans la marge)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -100,7 +100,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 
 - [x] 8a. Palette de commandes (⇧⌘P) et ouverture rapide de fichiers (⌘P) : recherche floue (`FuzzyMatch`), lettres trouvées en gras, ↑↓ Entrée Échap, « > » pour passer aux commandes
 - [x] 8b. L'IA écrit directement dans l'éditeur (mode Code actif par défaut, écriture en direct ligne par ligne pendant le flux, bouton Annuler ; si l'utilisateur tape, l'IA s'arrête et garde la proposition ; arrêt/erreur → fichier d'origine remis ; réglage « L'IA écrit dans l'éditeur »)
-- [ ] 8c. Git : état et branche, marques dans l'explorateur, différences dans la marge, panneau de commit
+- [x] 8c. Git : état et branche, marques dans l'explorateur, différences dans la marge, panneau de commit
 - [ ] 8d. LSP : sourcekit-lsp / pyright (erreurs, aller à la définition)
 - [ ] 8e. Débogueur Python (bdb) : points d'arrêt, pas à pas, variables
 - [ ] Livraison : app sur le disque SATA + push GitHub
