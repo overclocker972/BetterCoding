@@ -115,10 +115,18 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
 
+        // Git : statut, index, commit, branches, différences ligne à ligne (processus `git`).
+        .target(
+            name: "GitKit",
+            dependencies: ["Core"],
+            path: "Modules/GitKit",
+            swiftSettings: swiftSettings
+        ),
+
         // Fenêtre principale, panneaux, barre d'outils, menus, fenêtre de réglages.
         .target(
             name: "Workbench",
-            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels", "LocalInference", "MusicControl"],
+            dependencies: ["Core", "SettingsStore", "DesignSystem", "AIEngine", "Execution", "LivePreview", "TerminalKit", "SystemMonitor", "LocalModels", "LocalInference", "MusicControl", "GitKit"],
             path: "Modules/Workbench",
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
@@ -140,6 +148,7 @@ let package = Package(
         .testTarget(name: "LocalModelsTests", dependencies: ["LocalModels"], path: "Tests/LocalModelsTests"),
         .testTarget(name: "MusicControlTests", dependencies: ["MusicControl"], path: "Tests/MusicControlTests"),
         .testTarget(name: "LocalInferenceTests", dependencies: ["LocalInference", "AIEngine", "LocalModels"], path: "Tests/LocalInferenceTests"),
+        .testTarget(name: "GitKitTests", dependencies: ["GitKit"], path: "Tests/GitKitTests"),
         .testTarget(
             name: "SettingsStoreTests",
             dependencies: ["SettingsStore", "Core"],
