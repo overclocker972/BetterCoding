@@ -35,6 +35,10 @@ public struct WorkbenchCommands: Commands {
             } label: { Text(l: "tab.close") }
             .keyboardShortcut("w", modifiers: [.command, .option])
             .disabled(model.workspace.selectedID == nil)
+            Divider()
+            Button { model.history.show() } label: { Text(l: "history.open") }
+                .keyboardShortcut("h", modifiers: [.command, .control])
+                .disabled(model.workspace.selected == nil)
         }
 
         CommandGroup(after: .textEditing) {
@@ -71,6 +75,10 @@ public struct WorkbenchCommands: Commands {
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .control])
                 }
             } label: { Text(l: "layout.presets") }
+            Toggle(isOn: Binding(get: { model.layout.isFocusMode }, set: { _ in model.layout.toggleFocusMode() })) {
+                Text(l: "focus.mode")
+            }
+            .keyboardShortcut(.return, modifiers: [.command, .control])
             Divider()
         }
 

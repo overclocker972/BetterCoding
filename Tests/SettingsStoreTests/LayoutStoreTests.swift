@@ -89,4 +89,21 @@ struct LayoutStoreTests {
         store.apply(.previewFullscreen)
         #expect(LayoutStore(defaults: defaults).layout.showCode == false)
     }
+
+    @Test func focusModeShowsOnlyCodeAndRestores() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = LayoutStore(defaults: defaults)
+        store.layout.sidebarWidth = 260
+        store.toggleFocusMode()
+        #expect(store.isFocusMode)
+        #expect(store.layout.showCode && !store.layout.showSidebar && !store.layout.showPreview)
+        #expect(!store.layout.showAIPanel && !store.layout.showBottomPanel)
+        // La disposition enregistrée reste celle d'avant le focus.
+        #expect(LayoutStore(defaults: defaults).layout.showSidebar)
+
+        store.toggleFocusMode()
+        #expect(!store.isFocusMode)
+        #expect(store.layout.showSidebar && store.layout.showPreview && store.layout.sidebarWidth == 260)
+    }
 }

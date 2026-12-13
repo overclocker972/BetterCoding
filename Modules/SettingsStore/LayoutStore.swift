@@ -16,10 +16,15 @@ public final class LayoutStore {
     public var layout: WorkspaceLayout {
         didSet {
             guard layout != oldValue else { return }
-            layouts[projectID] = layout
+            // En mode focus, c'est la disposition d'avant qui reste enregistrée.
+            layouts[projectID] = layoutBeforeFocus ?? layout
             persist()
         }
     }
+
+    /// Disposition d'avant le mode focus ; `nil` hors du mode focus. Jamais écrite sur le disque.
+    public private(set) var layoutBeforeFocus: WorkspaceLayout?
+    public var isFocusMode: Bool { layoutBeforeFocus != nil }
 
     @ObservationIgnored private var layouts: [String: WorkspaceLayout]
     @ObservationIgnored private let defaults: UserDefaults
@@ -48,13 +53,33 @@ public final class LayoutStore {
     /// Bascule vers la disposition mémorisée d'un autre projet (ou la disposition par défaut).
     public func switchProject(to id: String) {
         guard id != projectID else { return }
+        if isFocusMode { toggleFocusMode() }
         projectID = id
         layout = (layouts[id] ?? WorkspaceLayout()).normalized()
     }
 
     /// Applique un préréglage au projet courant.
     public func apply(_ preset: LayoutPreset) {
+        // Un préréglage choisi fait sortir du mode focus.
+        layoutBeforeFocus = nil
         layout = layout.applying(preset)
+    }
+
+    /// Mode focus : seul le code reste affiché. Un second appel remet la disposition d'avant.
+    public func toggleFocusMode() {
+        if let saved = layoutBeforeFocus {
+            layoutBeforeFocus = nil
+            layout = saved
+        } else {
+            layoutBeforeFocus = layout
+            var focused = layout
+            focused.showSidebar = false
+            focused.showCode = true
+            focused.showPreview = false
+            focused.showAIPanel = false
+            focused.showBottomPanel = false
+            layout = focused
+        }
     }
 
     private func persist() {

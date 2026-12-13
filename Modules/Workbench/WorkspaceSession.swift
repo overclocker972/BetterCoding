@@ -62,6 +62,8 @@ public final class WorkspaceSession {
     @ObservationIgnored private var saveTasks: [EditorDocument.ID: Task<Void, Never>] = [:]
     /// Appelé après chaque enregistrement sur le disque (Git se met à jour).
     @ObservationIgnored var onSave: ((URL) -> Void)?
+    /// Appelé après l'ouverture d'un fichier dans un nouvel onglet (URL, texte lu).
+    @ObservationIgnored var onOpen: ((URL, String) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
     private enum Key {
@@ -147,6 +149,7 @@ public final class WorkspaceSession {
             let index = selectedID.flatMap { id in documents.firstIndex { $0.id == id } }.map { $0 + 1 } ?? documents.endIndex
             documents.insert(document, at: index)
             select(document.id)
+            onOpen?(url, text)
             return true
         } catch ProjectFiles.FileError.tooLarge {
             errorMessage = L("error.file.tooLarge \(url.lastPathComponent)")

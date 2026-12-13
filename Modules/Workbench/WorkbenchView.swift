@@ -23,6 +23,7 @@ public struct WorkbenchView: View {
     @Environment(MusicPlayerModel.self) private var music
     @Environment(PaletteModel.self) private var palette
     @Environment(PackagesModel.self) private var packages
+    @Environment(HistoryModel.self) private var history
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var windowWidth: Double = 1440
@@ -54,6 +55,9 @@ public struct WorkbenchView: View {
                         }
 
                         CenterArea(showCode: layout.showCode, showPreview: showPreview, compact: compact, compactTab: $compactTab)
+                            // Mode focus : le code seul, centré, sur une largeur confortable à lire.
+                            .frame(maxWidth: focusCodeWidth(layoutStore))
+                            .frame(maxWidth: .infinity)
 
                         if aiInline {
                             ResizeHandle(orientation: .vertical, value: $layoutStore.layout.aiPanelWidth,
@@ -90,6 +94,23 @@ public struct WorkbenchView: View {
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
 
+            if layoutStore.isFocusMode {
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button { layoutStore.toggleFocusMode() } label: {
+                            Label { Text(l: "focus.exit") } icon: { Image(systemName: "arrow.down.right.and.arrow.up.left") }
+                        }
+                        .buttonStyle(.glass)
+                        .help(Text(l: "focus.exit.help"))
+                    }
+                    Spacer()
+                }
+                .padding(.top, 10)
+                .padding(.trailing, 22)
+                .transition(.opacity)
+            }
+
             // Palette de commandes / ouverture rapide : un clic à côté la ferme.
             if palette.isPresented {
                 Color.black.opacity(0.001)
@@ -109,6 +130,7 @@ public struct WorkbenchView: View {
         .animation(panelAnimation, value: [layout.showSidebar, layout.showCode, layout.showPreview,
                                            layout.showAIPanel, layout.showBottomPanel])
         .animation(panelAnimation, value: aiOverlayOpen)
+        .animation(panelAnimation, value: layoutStore.isFocusMode)
         .frame(minWidth: 820, minHeight: 560)
         .toolbar { toolbarContent(showPreview: showPreview) }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -133,6 +155,9 @@ public struct WorkbenchView: View {
         }
         .sheet(isPresented: Binding(get: { packages.isPresented }, set: { packages.isPresented = $0 })) {
             PackagesView()
+        }
+        .sheet(isPresented: Binding(get: { history.isPresented }, set: { history.isPresented = $0 })) {
+            HistoryView()
         }
         .alert(
             Text(l: "unsafe.title"),
@@ -166,6 +191,12 @@ public struct WorkbenchView: View {
         } else {
             aiOverlayOpen.toggle()
         }
+    }
+
+    /// Largeur du code en mode focus ; aucune limite sinon.
+    private func focusCodeWidth(_ store: LayoutStore) -> CGFloat? {
+        guard store.isFocusMode, store.layout.showCode, !store.layout.showPreview else { return nil }
+        return 980
     }
 
     @ToolbarContentBuilder

@@ -141,6 +141,10 @@ extension AppModel {
             }
         }
 
+        if workspace.selected != nil {
+            add("file.history", L("history.open"), "⌃⌘H", "clock.arrow.circlepath") { [history] in history.show() }
+        }
+
         add("run.run", L("run.run"), "⌘R", "play.fill") { live.runManually() }
         add("run.stop", L("run.stop"), "⌘.", "stop.fill") { live.stop() }
         add("run.live", L("menu.run.live"), "⌃⌘L", "bolt") { settings.values.liveModeEnabled.toggle() }
@@ -176,6 +180,8 @@ extension AppModel {
         if settings.values.aiEnabled {
             add("view.ai", L("toolbar.ai"), "⌃⌘I", "sparkles") { layout.layout.showAIPanel.toggle() }
         }
+        add("view.focus", L(layout.isFocusMode ? "focus.exit" : "focus.mode"), "⌃⌘↩",
+            "arrow.up.left.and.arrow.down.right") { layout.toggleFocusMode() }
         for (index, preset) in LayoutPreset.allCases.enumerated() {
             add("layout.\(preset.rawValue)", L("palette.layout \(presetTitle(preset))"), "⌃⌘\(index + 1)",
                 presetIcon(preset)) { layout.apply(preset) }

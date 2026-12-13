@@ -601,3 +601,39 @@
 "tests.outcome.skipped" = "Ignoré";
 "tests.outcome.xfailed" = "Échec prévu";
 "tests.outcome.xpassed" = "Réussi alors qu'un échec était prévu";
+
+/* Historique local des fichiers */
+"history.open" = "Historique du fichier…";
+"history.title" = "Historique du fichier";
+"history.empty" = "Aucune version gardée pour ce fichier.\nUne copie est faite à l'ouverture, à chaque enregistrement et avant que l'IA n'écrive.";
+"history.mode.diff" = "Différences";
+"history.mode.full" = "Version complète";
+"history.diff.same" = "Identique au texte actuel";
+"history.diff.since" = "Changements depuis cette version";
+"history.diff.hidden %lld" = "⋯ %lld lignes identiques";
+"history.restore" = "Restaurer cette version";
+"history.restore.title" = "Restaurer cette version ?";
+"history.restore.message" = "Le texte actuel est gardé dans l'historique : vous pourrez revenir en arrière.";
+"history.clearFile" = "Effacer l'historique du fichier";
+"history.clearFile.title" = "Effacer toutes les versions gardées de ce fichier ?";
+"history.copy" = "Copier";
+"history.close" = "Fermer";
+"history.reason.opened" = "Ouverture";
+"history.reason.saved" = "Enregistrement";
+"history.reason.beforeRestore" = "Avant restauration";
+"history.reason.beforeAI" = "Avant l'IA";
+
+/* Mode focus */
+"focus.mode" = "Mode focus";
+"focus.exit" = "Quitter le mode focus";
+"focus.exit.help" = "Revenir à la disposition d'avant (⌃⌘↩)";
+
+/* Réglages de l'historique */
+"settings.history.section" = "Historique local";
+"settings.history" = "Garder un historique des fichiers";
+"settings.history.help" = "Copies sur ce Mac uniquement, à l'ouverture, à l'enregistrement et avant chaque écriture de l'IA.";
+"settings.history.max %lld" = "Versions gardées par fichier : %lld";
+"settings.history.size" = "Place utilisée";
+"settings.history.clear" = "Effacer tout l'historique";
+"settings.history.clear.title" = "Effacer tout l'historique ?";
+"settings.history.clear.message" = "Toutes les versions gardées de tous les fichiers seront supprimées. Vos fichiers ne changent pas.";

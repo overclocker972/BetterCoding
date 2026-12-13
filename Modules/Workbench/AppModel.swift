@@ -36,6 +36,8 @@ public final class AppModel {
     let packages: PackagesModel
     /// Tests pytest (onglet « Tests »).
     let tests: TestsModel
+    /// Historique local des fichiers (versions gardées, restauration).
+    let history: HistoryModel
     private var lastTreeRevision = 0
 
     public init() {
@@ -54,6 +56,7 @@ public final class AppModel {
         debugger = DebuggerModel(workspace: workspace)
         packages = PackagesModel(workspace: workspace)
         tests = TestsModel(workspace: workspace)
+        history = HistoryModel(workspace: workspace, settings: settings)
 
         // Les paquets installés avec pip sont visibles à chaque exécution et au débogage.
         live.extraPythonPaths = { [packages] in packages.searchPaths() }
@@ -68,8 +71,10 @@ public final class AppModel {
             read: { [workspace] target in
                 Self.document(for: target, in: workspace)?.text
             },
-            write: { [workspace] target, text, line in
+            write: { [workspace, history] target, text, line in
                 guard let document = Self.document(for: target, in: workspace) else { return }
+                // Une copie du fichier avant que l'IA n'y écrive, pour pouvoir revenir en arrière.
+                if document.text != text { history.recordBeforeAI(document.text, for: document.url) }
                 workspace.select(document.id)
                 workspace.updateText(text, for: document.id)
                 workspace.reveal(line: line)
@@ -96,7 +101,13 @@ public final class AppModel {
 
         // Git suit le projet ouvert et se relit après chaque enregistrement,
         // chaque changement dans l'explorateur et chaque retour dans l'app.
-        workspace.onSave = { [git] _ in git.scheduleRefresh() }
+        workspace.onSave = { [git, workspace, history] url in
+            git.scheduleRefresh()
+            if let document = workspace.documents.first(where: { $0.url == url }) {
+                history.record(document.text, for: url, reason: .saved)
+            }
+        }
+        workspace.onOpen = { [history] url, text in history.record(text, for: url, reason: .opened) }
         NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [git] _ in
@@ -208,6 +219,7 @@ public extension View {
             .environment(model.debugger)
             .environment(model.packages)
             .environment(model.tests)
+            .environment(model.history)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

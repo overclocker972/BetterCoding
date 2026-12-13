@@ -601,3 +601,39 @@
 "tests.outcome.skipped" = "Skipped";
 "tests.outcome.xfailed" = "Expected failure";
 "tests.outcome.xpassed" = "Passed unexpectedly";
+
+/* Local file history */
+"history.open" = "File History…";
+"history.title" = "File History";
+"history.empty" = "No saved versions for this file yet.\nA copy is made when it opens, on every save and before the AI writes.";
+"history.mode.diff" = "Changes";
+"history.mode.full" = "Full version";
+"history.diff.same" = "Same as the current text";
+"history.diff.since" = "Changes since this version";
+"history.diff.hidden %lld" = "⋯ %lld unchanged lines";
+"history.restore" = "Restore This Version";
+"history.restore.title" = "Restore this version?";
+"history.restore.message" = "The current text is kept in the history, so you can go back.";
+"history.clearFile" = "Clear File History";
+"history.clearFile.title" = "Delete every saved version of this file?";
+"history.copy" = "Copy";
+"history.close" = "Close";
+"history.reason.opened" = "Opened";
+"history.reason.saved" = "Saved";
+"history.reason.beforeRestore" = "Before restore";
+"history.reason.beforeAI" = "Before AI";
+
+/* Focus mode */
+"focus.mode" = "Focus Mode";
+"focus.exit" = "Exit Focus Mode";
+"focus.exit.help" = "Go back to the previous layout (⌃⌘↩)";
+
+/* History settings */
+"settings.history.section" = "Local history";
+"settings.history" = "Keep a history of files";
+"settings.history.help" = "Copies stay on this Mac, made on open, on save and before each AI write.";
+"settings.history.max %lld" = "Versions kept per file: %lld";
+"settings.history.size" = "Space used";
+"settings.history.clear" = "Clear All History";
+"settings.history.clear.title" = "Clear all history?";
+"settings.history.clear.message" = "Every saved version of every file will be deleted. Your files are not changed.";

@@ -100,6 +100,7 @@ public struct SettingsRootView: View {
                         .frame(width: 48, alignment: .trailing)
                 }
             } label: { Text(l: "settings.fontSize") }
+            HistorySettingsSection()
 
         case .execution:
             SwiftUI.Section {
@@ -164,5 +165,37 @@ public struct SettingsRootView: View {
             get: { Double(settings.values.liveDebounceMilliseconds) },
             set: { settings.values.liveDebounceMilliseconds = Int($0).clamped(to: LayoutLimits.liveDebounceMilliseconds) }
         )
+    }
+}
+
+/// Réglages de l'historique local des fichiers.
+private struct HistorySettingsSection: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(HistoryModel.self) private var history
+    @ViewState private var confirmsClear = false
+
+    var body: some View {
+        @Bindable var settings = settings
+        SwiftUI.Section {
+            Toggle(isOn: $settings.values.historyEnabled) {
+                Text(l: "settings.history")
+                Text(l: "settings.history.help")
+            }
+            Stepper(value: $settings.values.historyMaxEntries, in: 5...200, step: 5) {
+                Text(l: "settings.history.max \(settings.values.historyMaxEntries)")
+            }
+            .disabled(!settings.values.historyEnabled)
+            LabeledContent {
+                Button(role: .destructive) { confirmsClear = true } label: { Text(l: "settings.history.clear") }
+                    .disabled(history.totalSize == 0)
+            } label: {
+                Text(l: "settings.history.size")
+                Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(history.totalSize), countStyle: .file))
+            }
+        } header: { Text(l: "settings.history.section") }
+        .onAppear { history.refreshSize() }
+        .confirmationDialog(Text(l: "settings.history.clear.title"), isPresented: $confirmsClear) {
+            Button(role: .destructive) { history.clearAll() } label: { Text(l: "settings.history.clear") }
+        } message: { Text(l: "settings.history.clear.message") }
     }
 }

@@ -96,6 +96,10 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     /// Serveur de langage (LSP) : erreurs soulignées, aller à la définition.
     public var editorLanguageServer = true
     public var editorFontSize: Double = 13
+    /// Historique local : copies datées de chaque fichier, pour revenir en arrière.
+    public var historyEnabled = true
+    /// Nombre de versions gardées par fichier.
+    public var historyMaxEntries = 50
 
     // IA (Apple Intelligence)
     /// Interrupteur général : `false` masque le panneau IA et toutes les actions IA.
@@ -156,6 +160,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         copy.liveDebounceMilliseconds = liveDebounceMilliseconds.clamped(to: LayoutLimits.liveDebounceMilliseconds)
         copy.liveTimeoutSeconds = liveTimeoutSeconds.clamped(to: LayoutLimits.liveTimeoutSeconds)
         copy.editorFontSize = editorFontSize.clamped(to: 9...32)
+        copy.historyMaxEntries = historyMaxEntries.clamped(to: 5...200)
         copy.monitorIntervalSeconds = monitorIntervalSeconds.clamped(to: LayoutLimits.monitorIntervalSeconds)
         copy.veilOpacity = veilOpacity.clamped(to: AppearanceLimits.veilOpacity)
         copy.wallpaperBlur = wallpaperBlur.clamped(to: AppearanceLimits.wallpaperBlur)
@@ -195,6 +200,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
         case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorLanguageServer, editorFontSize
+        case historyEnabled, historyMaxEntries
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
         case musicEnabled, musicSource, musicShowInToolbar, musicShowArtwork
         case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
@@ -237,6 +243,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         editorShowInlineValues = value(.editorShowInlineValues, defaults.editorShowInlineValues)
         editorLanguageServer = value(.editorLanguageServer, defaults.editorLanguageServer)
         editorFontSize = value(.editorFontSize, defaults.editorFontSize)
+        historyEnabled = value(.historyEnabled, defaults.historyEnabled)
+        historyMaxEntries = value(.historyMaxEntries, defaults.historyMaxEntries)
         monitorEnabled = value(.monitorEnabled, defaults.monitorEnabled)
         monitorIntervalSeconds = value(.monitorIntervalSeconds, defaults.monitorIntervalSeconds)
         monitorShowInToolbar = value(.monitorShowInToolbar, defaults.monitorShowInToolbar)
