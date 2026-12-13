@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 9 terminée (livrée le 13/12/2026) — prochaine : 10–19 (leçons, notebooks, aperçus pygame / SwiftUI)
-**Sous-tâche en cours :** aucune (étape 9 livrée)
-**Dernier fichier modifié :** README.md (livraison 9)
+**Étape actuelle :** 11 (aperçus Python à fenêtre)
+**Sous-tâche en cours :** 11a (pygame dans le panneau d'aperçu)
+**Dernier fichier modifié :** PROGRESS.md (plan 11–19)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -27,6 +27,15 @@
 | 10c. Aperçu Python graphique | ✅ | turtle, matplotlib · bonus : apps web Python (Flask, Streamlit…) |
 | 10d. Lien code ↔ aperçu | ✅ | |
 | 10e. Préréglages | ✅ | |
+| 11. Aperçus Python à fenêtre | ⏳ | 11a pygame · 11b tkinter · 11c PyQt/PySide |
+| 12. Aperçu SwiftUI | ⬜ | |
+| 13. Notebooks Jupyter (.ipynb) | ⬜ | cellules, exécution par cellule |
+| 14. Leçons / mode professeur | ⬜ | parcours, exercices, quiz, indices, suivi |
+| 15. Inspecteur de données | ⬜ | DataFrames en tableau, plotly |
+| 16. Éditeur avancé | ⬜ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
+| 17. Historique IA et session | ⬜ | conversations IA par projet, restauration de session |
+| 18. Export | ⬜ | code, capture stylée, leçon terminée |
+| 19. Raccourcis et vue scindée | ⬜ | raccourcis personnalisables, éditeur scindé |
 
 ## Étape 1 — sous-tâches
 
@@ -113,6 +122,13 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 9d. Historique local des fichiers (`LocalHistory` + `HistoryDiff` + feuille « Historique du fichier », ⌃⌘H) : copie à l'ouverture, à chaque enregistrement et avant que l'IA n'écrive (au plus une toutes les 30 s) ; liste des versions avec la raison ; vue « Différences » ou « Version complète » ; Restaurer (le texte actuel est gardé avant) ; Copier ; effacer pour un fichier ou tout ; réglages : activer, nombre de versions (5…200), place utilisée. Mode focus (⌃⌘↩) : seul l'éditeur reste, centré, bouton « Quitter le mode focus » ; la disposition d'avant n'est jamais perdue (rien n'est enregistré en mode focus) ; 9 tests
 - [x] 9e. Finitions : Réglages > Raccourcis rempli (liste en lecture seule, 6 groupes, FR/EN, reprise des menus) ; chaque réglage vérifié (tous utilisés par l'app) ; 584 clés FR = 584 clés EN, aucun texte en dur ; conflit de nom `LineDiff` réglé (`HistoryDiff`) ; build sans avertissement ; app lancée : ~105 Mo, 0 % de processeur au repos ; tous les tests passent
 - [x] Livraison : push GitHub + app sur le disque SATA (13/12/2026)
+
+## Étape 11 — sous-tâches
+
+- [ ] 11a. pygame : pilote vidéo factice, images envoyées au panneau (≈30 i/s), clavier et souris renvoyés au programme
+- [ ] 11b. tkinter : fenêtre Tk affichée dans le panneau
+- [ ] 11c. PyQt / PySide : fenêtre Qt affichée dans le panneau
+- [ ] Livraison
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
