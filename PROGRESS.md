@@ -27,7 +27,7 @@
 | 10c. Aperçu Python graphique | ✅ | turtle, matplotlib · bonus : apps web Python (Flask, Streamlit…) |
 | 10d. Lien code ↔ aperçu | ✅ | |
 | 10e. Préréglages | ✅ | |
-| 11. Aperçus Python à fenêtre | ⏳ | 11a pygame · 11b tkinter · 11c PyQt/PySide |
+| 11. Aperçus Python à fenêtre | ✅ | 11a pygame · 11b tkinter · 11c PyQt/PySide |
 | 12. Aperçu SwiftUI | ⬜ | |
 | 13. Notebooks Jupyter (.ipynb) | ⬜ | cellules, exécution par cellule |
 | 14. Leçons / mode professeur | ⬜ | parcours, exercices, quiz, indices, suivi |

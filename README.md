@@ -49,6 +49,10 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Inspecteur web** de Safari : clic droit, puis « Inspecter l'élément ».
 - **Code en erreur** : le **dernier rendu valide** reste affiché sous un voile, avec un badge d'erreur cliquable qui mène à la ligne.
 - **Serveur de dev local** : bouton dans l'aperçu pour servir le dossier du projet (127.0.0.1, ports 8000–8099) — utile quand le HTML charge d'autres fichiers.
+- **Jeux et fenêtres Python** :
+  - **pygame** : le jeu s'affiche dans l'aperçu (≈30 images/s) ; clavier et souris lui sont renvoyés ;
+  - **tkinter** et **PyQt / PySide** : la vraie fenêtre, sans bordure, est posée sur l'aperçu et suit ses déplacements ; elle se cache quand l'aperçu n'est plus visible, et l'éditeur garde le clavier ;
+  - Qt n'est pas livré avec l'app : `pip install PySide6` (le bouton « installer le module manquant » le propose).
 - **Apps web Python** : un script Flask, FastAPI ou **Streamlit** est lancé à part et sa page s'affiche dans l'aperçu ; arrêté à la fermeture.
 - **Désactivable** : réglage « Aperçu en direct », bouton de la barre d'outils (⌥⌘P) et mode **aperçu manuel** (mise à jour avec ⌘R).
 
@@ -117,7 +121,7 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 2 | Éditeur complet (coloration maison incrémentale, minimap, multi-curseurs, repli), explorateur de projets | ✅ |
 | 3 | Python embarqué, bac à sable système, réserve de processus chauds, valeurs inline | ✅ |
 | 4 | Moniteur de ressources (CPU, mémoire, GPU, moteur neuronal, thermique, énergie, par processus) | ✅ |
-| 5 | Aperçu des frameworks web : serveur de dev ✅, Flask/Streamlit ✅ ; pygame, tkinter/PyQt, SwiftUI ⬜ | 🟡 |
+| 5 | Aperçu des frameworks web : serveur de dev ✅, Flask/Streamlit ✅, pygame/tkinter/PyQt ✅ ; SwiftUI ⬜ | 🟡 |
 | 6 | IA Apple Intelligence : chat, diff Appliquer/Refuser, débogage, clic droit, autocomplétion, réglages | ✅ |
 | 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, MLX, réglages, modèle par usage | ✅ |
 | 7 | Mini-lecteur de musique (Musique, Spotify) | ✅ |
