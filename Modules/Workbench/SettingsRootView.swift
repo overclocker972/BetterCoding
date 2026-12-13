@@ -156,7 +156,7 @@ public struct SettingsRootView: View {
             MusicSettingsView()
 
         case .shortcuts:
-            Text(l: "settings.comingSoon").foregroundStyle(.secondary)
+            ShortcutsSettingsView()
         }
     }
 

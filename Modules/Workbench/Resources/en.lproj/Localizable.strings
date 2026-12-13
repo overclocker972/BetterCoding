@@ -637,3 +637,13 @@
 "settings.history.clear" = "Clear All History";
 "settings.history.clear.title" = "Clear all history?";
 "settings.history.clear.message" = "Every saved version of every file will be deleted. Your files are not changed.";
+
+/* Settings > Shortcuts (9e) */
+"shortcuts.intro" = "BetterCoding keyboard shortcuts. You can also find them in the menus.";
+"shortcuts.group.file" = "Files";
+"shortcuts.group.edit" = "Editing";
+"shortcuts.group.view" = "View";
+"shortcuts.group.run" = "Run and tests";
+"shortcuts.group.debug" = "Debugging";
+"shortcuts.group.git" = "Git";
+"shortcuts.layoutPresets" = "Choose a layout";

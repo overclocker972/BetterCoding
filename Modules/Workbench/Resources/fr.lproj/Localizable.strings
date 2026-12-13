@@ -637,3 +637,13 @@
 "settings.history.clear" = "Effacer tout l'historique";
 "settings.history.clear.title" = "Effacer tout l'historique ?";
 "settings.history.clear.message" = "Toutes les versions gardées de tous les fichiers seront supprimées. Vos fichiers ne changent pas.";
+
+/* Réglages > Raccourcis (9e) */
+"shortcuts.intro" = "Raccourcis clavier de BetterCoding. Ils se trouvent aussi dans les menus.";
+"shortcuts.group.file" = "Fichiers";
+"shortcuts.group.edit" = "Édition";
+"shortcuts.group.view" = "Affichage";
+"shortcuts.group.run" = "Exécution et tests";
+"shortcuts.group.debug" = "Débogage";
+"shortcuts.group.git" = "Git";
+"shortcuts.layoutPresets" = "Choisir une disposition";
