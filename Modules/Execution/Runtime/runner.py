@@ -11,7 +11,8 @@ Le résultat structuré (erreurs, images, variables…) est envoyé en JSON, une
 par message, sur le descripteur 3. stdout et stderr restent ceux du programme.
 Options (variable BC_OPTIONS, JSON) : safe_mode, file_name, cpu_seconds, inline_values,
 debug ({"breakpoints": [lignes], "stop_on_entry": bool} : mode pas à pas, ordres lus sur stdin),
-interactive ("pygame" : images envoyées à l'app, clavier et souris lus sur stdin).
+interactive ("pygame" : images envoyées à l'app, clavier et souris lus sur stdin ;
+"tkinter", "qt" : vraie fenêtre posée sur l'aperçu, place du panneau lue sur stdin).
 """
 import json
 import linecache
@@ -330,9 +331,9 @@ def main(code_path, options):
         debugger = make_debugger(file_name, debug, commands)
 
     interactive = options.get("interactive")
-    if interactive in ("pygame", "tkinter") and debugger is None:
+    if interactive in ("pygame", "tkinter", "qt") and debugger is None:
         # Messages de l'app sur stdin (lignes JSON) : clavier et souris pour
-        # pygame, place du panneau d'aperçu pour tkinter.
+        # pygame, place du panneau d'aperçu pour tkinter et Qt.
         events = os.fdopen(os.dup(0), "rb")
         null = os.open(os.devnull, os.O_RDONLY)
         os.dup2(null, 0)
@@ -340,9 +341,12 @@ def main(code_path, options):
         if interactive == "pygame":
             import bc_pygame
             bc_pygame.install(events)
-        else:
+        elif interactive == "tkinter":
             import bc_tkinter
             bc_tkinter.install(events)
+        else:
+            import bc_qt
+            bc_qt.install(events)
 
     recorder = None
     if debugger is None and interactive is None and options.get("inline_values", True):

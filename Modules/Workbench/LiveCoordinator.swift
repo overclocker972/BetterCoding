@@ -156,9 +156,15 @@ final class LiveCoordinator {
         source.range(of: #"(?m)^\s*(import\s+tkinter\b|from\s+tkinter\b)"#, options: .regularExpression) != nil
     }
 
+    /// Une interface PyQt ou PySide s'ouvre, elle aussi, en vraie fenêtre posée sur l'aperçu.
+    nonisolated static func usesQt(_ source: String) -> Bool {
+        source.range(of: #"(?m)^\s*(import|from)\s+(PyQt[56]|PySide[26])\b"#, options: .regularExpression) != nil
+    }
+
     /// Programme interactif à faire tourner dans l'aperçu, s'il y en a un.
     nonisolated static func interactiveKind(of source: String) -> InteractiveKind? {
         if usesPygame(source) { return .pygame }
+        if usesQt(source) { return .qt }
         if usesTkinter(source) { return .tkinter }
         return nil
     }
@@ -335,7 +341,7 @@ final class LiveCoordinator {
         }
         let interactive = document.language == .python ? Self.interactiveKind(of: document.text) : nil
         if gameFrame != nil || gameSession != nil || nativeWindowKind != nil {
-            if interactive == nil || (interactive == .pygame && nativeWindowKind != nil) { endGame() }
+            if interactive == nil || (nativeWindowKind != nil && interactive != nativeWindowKind) { endGame() }
         }
         let values = settings.values
         let updatesPreview = values.livePreviewEnabled && (trigger == .manual || values.previewUpdatesLive)
@@ -475,8 +481,8 @@ final class LiveCoordinator {
         }
     }
 
-    /// Jeu pygame ou fenêtre tkinter : le processus reste vivant (images et clavier pour
-    /// pygame, place du panneau pour tkinter). Une nouvelle frappe annule la tâche, ce qui
+    /// Jeu pygame ou fenêtre tkinter/Qt : le processus reste vivant (images et clavier pour
+    /// pygame, place du panneau pour les fenêtres). Une nouvelle frappe annule la tâche, ce qui
     /// arrête le programme et le relance avec le nouveau code.
     private func runGame(_ request: PythonRunRequest, runner: PythonRunner, kind: InteractiveKind) async {
         gameSession?.send(.quit)
@@ -485,9 +491,9 @@ final class LiveCoordinator {
         let generation = gameGeneration
         gameSession = session
         isGameRunning = true
-        if kind == .tkinter {
+        if kind.usesNativeWindow {
             gameFrame = nil
-            nativeWindowKind = .tkinter
+            nativeWindowKind = kind
             nativeWindowPID = session.processID
             if let rect = windowPlacement {
                 session.send(.place(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))

@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 11 (aperçus Python à fenêtre)
-**Sous-tâche en cours :** 11c (PyQt / PySide : fenêtre Qt posée sur l'aperçu)
-**Dernier fichier modifié :** Modules/Execution/Runtime/shims/bc_tkinter.py
+**Étape actuelle :** 11 (aperçus Python à fenêtre) — terminée, livraison
+**Sous-tâche en cours :** livraison de l'étape 11, puis 12a (aperçu SwiftUI)
+**Dernier fichier modifié :** Tests/ExecutionTests/InteractiveGameTests.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -127,7 +127,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 
 - [x] 11a. pygame : pilote vidéo factice, images envoyées au panneau (≈30 i/s), clavier et souris renvoyés au programme
 - [x] 11b. tkinter : vraie fenêtre Tk sans bordure posée sur le panneau (suit ses déplacements, se cache quand il n'est plus visible, l'éditeur garde le clavier)
-- [ ] 11c. PyQt / PySide : fenêtre Qt affichée dans le panneau
+- [x] 11c. PyQt / PySide : vraie fenêtre Qt sans bordure posée sur le panneau (même principe que tkinter ; Qt s'installe avec pip, le bouton « installer le module » le propose)
 - [ ] Livraison
 
 ## Revue du travail de l'autre IA (11/12/2026)

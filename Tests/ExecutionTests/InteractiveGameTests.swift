@@ -187,3 +187,75 @@ struct InteractiveTkinterTests {
         #expect(result.output.exit == .exited(0))
     }
 }
+
+@Suite("Types de fenêtres")
+struct InteractiveKindTests {
+    @Test func qtUsesNativeWindow() {
+        #expect(InteractiveKind.qt.usesNativeWindow)
+        #expect(InteractiveKind.tkinter.usesNativeWindow)
+        #expect(!InteractiveKind.pygame.usesNativeWindow)
+        #expect(InteractiveKind.qt.rawValue == "qt")
+    }
+}
+
+/// Dossier facultatif où PySide6 est installé (variable BC_QT_SITE), sinon l'interpréteur seul.
+private let qtExtraPaths: [URL] = {
+    guard let site = ProcessInfo.processInfo.environment["BC_QT_SITE"], !site.isEmpty else { return [] }
+    return [URL(fileURLWithPath: site)]
+}()
+
+/// PySide6 est-il installé ? Qt n'est pas fourni avec l'app : l'utilisateur l'installe avec pip.
+private let qtAvailable: Bool = {
+    guard let python = PythonLocator.defaultInterpreter() else { return false }
+    let process = Process()
+    process.executableURL = python
+    process.arguments = ["-c", "import PySide6.QtWidgets"]
+    var environment = ProcessInfo.processInfo.environment
+    if let site = qtExtraPaths.first { environment["PYTHONPATH"] = site.path }
+    process.environment = environment
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    do { try process.run() } catch { return false }
+    process.waitUntilExit()
+    return process.terminationStatus == 0
+}()
+
+/// Vraie fenêtre Qt : elle s'ouvre, puis se ferme quand l'app le demande.
+@Suite("Fenêtres Qt", .enabled(if: qtAvailable, "PySide6 non installé"))
+struct InteractiveQtTests {
+    let runner = PythonRunner(interpreter: PythonLocator.defaultInterpreter()!)
+
+    @Test func opensAndClosesWindow() async {
+        let code = """
+        from PySide6.QtWidgets import QApplication, QWidget
+        from PySide6.QtCore import QTimer
+        app = QApplication([])
+        w = QWidget()
+        w.resize(200, 100)
+        w.show()
+        QTimer.singleShot(300, lambda: print("ready", w.isVisible(), flush=True))
+        app.exec()
+        print("closed")
+        """
+        let request = PythonRunRequest(
+            code: code, safeMode: false, timeout: .seconds(30),
+            workingDirectory: FileManager.default.temporaryDirectory, inlineValues: false,
+            extraPaths: qtExtraPaths
+        )
+        let session = runner.interactive(request, kind: .qt)
+        var output = PythonRunOutput()
+        var sentQuit = false
+        for await event in session.events {
+            output.apply(event)
+            if case .stdout = event, output.stdout.contains("ready"), !sentQuit {
+                sentQuit = true
+                session.send(.place(x: 100, y: 100, width: 300, height: 200))
+                session.send(.visibility(false))
+                session.send(.quit)
+            }
+        }
+        #expect(output.stdout.contains("ready"))
+        #expect(output.stdout.contains("closed"))
+        #expect(output.exit == .exited(0))
+    }
+}

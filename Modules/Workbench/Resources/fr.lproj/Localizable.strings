@@ -655,3 +655,5 @@
 "preview.tk.label" = "Fenêtre tkinter";
 "preview.tk.hint" = "Ta fenêtre tkinter s'affiche ici — clique dedans pour l'utiliser";
 "preview.tk.ended" = "Fenêtre fermée — modifie le code ou ⌘R pour la rouvrir";
+"preview.qt.label" = "Fenêtre Qt";
+"preview.qt.hint" = "Ta fenêtre Qt s'affiche ici — clique dedans pour l'utiliser";

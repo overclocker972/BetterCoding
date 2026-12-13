@@ -1,11 +1,13 @@
 import AppKit
 import SwiftUI
 import DesignSystem
+import Execution
 
-/// Emplacement d'une fenêtre tkinter : le vrai programme ouvre sa fenêtre, posée
+/// Emplacement d'une fenêtre tkinter ou Qt : le vrai programme ouvre sa fenêtre, posée
 /// exactement sur le panneau d'aperçu et déplacée avec lui. Cette vue affiche
 /// seulement un fond et un petit message, et donne sa place à l'écran.
 struct NativeWindowHost: View {
+    let kind: InteractiveKind
     let isRunning: Bool
     let processID: pid_t?
     let place: (CGRect?, Bool) -> Void
@@ -14,10 +16,10 @@ struct NativeWindowHost: View {
         ZStack(alignment: .bottom) {
             Palette.editorBackground
             NativeWindowAnchor(processID: processID, place: place)
-                .accessibilityLabel(Text(l: "preview.tk.label"))
+                .accessibilityLabel(Text(l: kind == .qt ? "preview.qt.label" : "preview.tk.label"))
             Group {
                 if isRunning {
-                    Label { Text(l: "preview.tk.hint") } icon: { Image(systemName: "macwindow") }
+                    Label { Text(l: kind == .qt ? "preview.qt.hint" : "preview.tk.hint") } icon: { Image(systemName: "macwindow") }
                 } else {
                     Label { Text(l: "preview.tk.ended") } icon: { Image(systemName: "stop.circle") }
                 }

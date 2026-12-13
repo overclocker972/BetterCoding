@@ -121,7 +121,7 @@ public struct PythonRunner: Sendable {
     /// Lance un programme interactif, sans limite de temps (il tourne jusqu'à l'abandon du flux).
     /// - pygame : les images arrivent en `.message(.frame)`, le clavier et la souris partent
     ///   par `PythonInteractiveSession.send` ;
-    /// - tkinter : vraie fenêtre sans bordure, que l'app place sur l'aperçu
+    /// - tkinter, Qt : vraie fenêtre sans bordure, que l'app place sur l'aperçu
     ///   (`.place`, `.visibility`).
     public func interactive(_ request: PythonRunRequest, kind: InteractiveKind = .pygame) -> PythonInteractiveSession {
         let channel = DebugChannel()
@@ -435,6 +435,11 @@ public struct PythonDebugSession: Sendable {
 public enum InteractiveKind: String, Sendable {
     case pygame
     case tkinter
+    /// PyQt5/6 ou PySide2/6, installé par l'utilisateur (Qt n'est pas fourni avec l'app).
+    case qt
+
+    /// Vraie fenêtre du programme, posée sur l'aperçu (et non des images envoyées à l'app).
+    public var usesNativeWindow: Bool { self != .pygame }
 }
 
 /// Action du joueur envoyée au jeu. Les touches portent leur nom SDL (`left`, `space`, `a`…).
