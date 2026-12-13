@@ -172,6 +172,10 @@ private struct PreviewCanvas: View {
 
                 if let frame = live.gameFrame {
                     GameView(frame: frame, isRunning: live.isGameRunning) { live.sendGameInput($0) }
+                } else if live.nativeWindowKind == .tkinter {
+                    NativeWindowHost(isRunning: live.isGameRunning, processID: live.nativeWindowPID) { rect, visible in
+                        live.placeNativeWindow(rect, visible: visible)
+                    }
                 } else if preview.document != nil {
                     ScrollView([.horizontal, .vertical]) {
                         PreviewWebView(session: preview, pageZoom: viewport.pageZoom)

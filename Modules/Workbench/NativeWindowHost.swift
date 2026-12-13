@@ -1,0 +1,168 @@
+import AppKit
+import SwiftUI
+import DesignSystem
+
+/// Emplacement d'une fenêtre tkinter : le vrai programme ouvre sa fenêtre, posée
+/// exactement sur le panneau d'aperçu et déplacée avec lui. Cette vue affiche
+/// seulement un fond et un petit message, et donne sa place à l'écran.
+struct NativeWindowHost: View {
+    let isRunning: Bool
+    let processID: pid_t?
+    let place: (CGRect?, Bool) -> Void
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Palette.editorBackground
+            NativeWindowAnchor(processID: processID, place: place)
+                .accessibilityLabel(Text(l: "preview.tk.label"))
+            Group {
+                if isRunning {
+                    Label { Text(l: "preview.tk.hint") } icon: { Image(systemName: "macwindow") }
+                } else {
+                    Label { Text(l: "preview.tk.ended") } icon: { Image(systemName: "stop.circle") }
+                }
+            }
+            .font(.callout)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.ultraThinMaterial, in: Capsule())
+            .padding(.bottom, 12)
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct NativeWindowAnchor: NSViewRepresentable {
+    let processID: pid_t?
+    let place: (CGRect?, Bool) -> Void
+
+    func makeNSView(context: Context) -> NativeAnchorView {
+        let view = NativeAnchorView()
+        view.processID = processID
+        view.place = place
+        return view
+    }
+
+    func updateNSView(_ view: NativeAnchorView, context: Context) {
+        view.processID = processID
+        view.place = place
+        view.refresh()
+    }
+
+    static func dismantleNSView(_ view: NativeAnchorView, coordinator: ()) {
+        view.stop()
+    }
+}
+
+/// Calcule la place de la vue à l'écran (points, origine en haut à gauche de l'écran
+/// principal, comme Tk) et décide si la fenêtre tkinter doit se montrer.
+final class NativeAnchorView: NSView {
+    var processID: pid_t?
+    var place: (CGRect?, Bool) -> Void = { _, _ in }
+    private var observers: [any NSObjectProtocol] = []
+    private var timer: Timer?
+    private var lastRect: CGRect?
+    private var lastVisible: Bool?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        removeObservers()
+        guard let window else {
+            send(nil, false)
+            return
+        }
+        let center = NotificationCenter.default
+        let names: [Notification.Name] = [
+            NSWindow.didMoveNotification, NSWindow.didResizeNotification,
+            NSWindow.didBecomeMainNotification, NSWindow.didResignMainNotification,
+            NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification,
+            NSWindow.didChangeOcclusionStateNotification,
+            NSWindow.willBeginSheetNotification, NSWindow.didEndSheetNotification,
+            NSWindow.didEnterFullScreenNotification, NSWindow.didExitFullScreenNotification,
+        ]
+        for name in names {
+            observers.append(center.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            })
+        }
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            })
+        }
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        })
+        // Filet de sécurité : animations de mise en page que rien ne signale.
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+        refresh()
+    }
+
+    override func layout() {
+        super.layout()
+        refresh()
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        refresh()
+    }
+
+    func stop() {
+        removeObservers()
+        send(nil, false)
+    }
+
+    func refresh() {
+        guard let window, let screen = NSScreen.screens.first else {
+            send(nil, false)
+            return
+        }
+        let inWindow = convert(bounds, to: nil)
+        let onScreen = window.convertToScreen(inWindow)
+        let rect = CGRect(
+            x: onScreen.minX.rounded(),
+            y: (screen.frame.maxY - onScreen.maxY).rounded(),
+            width: onScreen.width.rounded(),
+            height: onScreen.height.rounded()
+        )
+        send(rect.width >= 20 && rect.height >= 20 ? rect : nil, isShown(in: window))
+    }
+
+    private func isShown(in window: NSWindow) -> Bool {
+        guard window.isVisible, !window.isMiniaturized,
+              window.occlusionState.contains(.visible),
+              window.attachedSheet == nil, !isHiddenOrHasHiddenAncestor
+        else { return false }
+        if NSApp.isActive { return window.isMainWindow }
+        // La fenêtre tkinter elle-même a le clavier : on reste affiché.
+        if let processID, NSWorkspace.shared.frontmostApplication?.processIdentifier == processID {
+            return true
+        }
+        return false
+    }
+
+    private func send(_ rect: CGRect?, _ visible: Bool) {
+        let shown = visible && rect != nil
+        guard rect != lastRect || shown != lastVisible else { return }
+        if rect != nil { lastRect = rect }
+        lastVisible = shown
+        place(rect, shown)
+    }
+
+    private func removeObservers() {
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
+        observers = []
+        timer?.invalidate()
+        timer = nil
+    }
+}

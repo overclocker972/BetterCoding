@@ -330,14 +330,19 @@ def main(code_path, options):
         debugger = make_debugger(file_name, debug, commands)
 
     interactive = options.get("interactive")
-    if interactive == "pygame" and debugger is None:
-        # Clavier et souris envoyés par l'app sur stdin (lignes JSON).
+    if interactive in ("pygame", "tkinter") and debugger is None:
+        # Messages de l'app sur stdin (lignes JSON) : clavier et souris pour
+        # pygame, place du panneau d'aperçu pour tkinter.
         events = os.fdopen(os.dup(0), "rb")
         null = os.open(os.devnull, os.O_RDONLY)
         os.dup2(null, 0)
         os.close(null)
-        import bc_pygame
-        bc_pygame.install(events)
+        if interactive == "pygame":
+            import bc_pygame
+            bc_pygame.install(events)
+        else:
+            import bc_tkinter
+            bc_tkinter.install(events)
 
     recorder = None
     if debugger is None and interactive is None and options.get("inline_values", True):

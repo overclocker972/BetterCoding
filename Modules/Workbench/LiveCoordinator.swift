@@ -49,8 +49,13 @@ final class LiveCoordinator {
     private(set) var pythonUnavailable = false
     /// Dernière image du jeu pygame affiché dans l'aperçu.
     private(set) var gameFrame: GameFrame?
-    /// Vrai tant que le jeu pygame tourne (clavier et souris transmis).
+    /// Vrai tant que le jeu pygame ou la fenêtre tkinter tourne.
     private(set) var isGameRunning = false
+    /// Fenêtre tkinter posée sur l'aperçu (reste réglé après la fin du programme,
+    /// jusqu'à la sortie de ce mode).
+    private(set) var nativeWindowKind: InteractiveKind?
+    /// Processus Python de la fenêtre tkinter, pour savoir s'il est au premier plan.
+    private(set) var nativeWindowPID: pid_t?
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let workspace: WorkspaceSession
@@ -64,6 +69,9 @@ final class LiveCoordinator {
     @ObservationIgnored private var webAppProcess: Process?
     @ObservationIgnored private var gameSession: PythonInteractiveSession?
     @ObservationIgnored private var gameGeneration = 0
+    /// Dernière place connue du panneau d'aperçu, renvoyée à chaque nouvelle fenêtre tkinter.
+    @ObservationIgnored private var windowPlacement: CGRect?
+    @ObservationIgnored private var windowVisible = false
     private var webAppURLFound = false
 
     init(settings: AppSettings, workspace: WorkspaceSession, preview: PreviewSession) {
@@ -107,13 +115,29 @@ final class LiveCoordinator {
         preview.markReady()
     }
 
-    /// Arrête le jeu pygame en cours et retire sa dernière image de l'aperçu.
+    /// Arrête le jeu pygame ou la fenêtre tkinter en cours et nettoie l'aperçu.
     private func endGame() {
         gameSession?.send(.quit)
         gameSession = nil
         gameGeneration += 1
         isGameRunning = false
         gameFrame = nil
+        nativeWindowKind = nil
+        nativeWindowPID = nil
+    }
+
+    /// Place du panneau d'aperçu à l'écran (points, origine en haut à gauche de l'écran
+    /// principal) et visibilité : la fenêtre tkinter suit le panneau.
+    func placeNativeWindow(_ rect: CGRect?, visible: Bool) {
+        if let rect, rect != windowPlacement {
+            windowPlacement = rect
+            gameSession?.send(.place(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))
+        }
+        let shown = visible && rect != nil
+        if shown != windowVisible {
+            windowVisible = shown
+            gameSession?.send(.visibility(shown))
+        }
     }
 
     /// Transmet une touche ou un geste de souris au jeu en cours.
@@ -125,6 +149,18 @@ final class LiveCoordinator {
     /// Un programme pygame est joué dans l'aperçu au lieu d'être exécuté jusqu'au bout.
     nonisolated static func usesPygame(_ source: String) -> Bool {
         source.range(of: #"(?m)^\s*(import\s+pygame\b|from\s+pygame\b)"#, options: .regularExpression) != nil
+    }
+
+    /// Une interface tkinter s'ouvre en vraie fenêtre posée sur l'aperçu.
+    nonisolated static func usesTkinter(_ source: String) -> Bool {
+        source.range(of: #"(?m)^\s*(import\s+tkinter\b|from\s+tkinter\b)"#, options: .regularExpression) != nil
+    }
+
+    /// Programme interactif à faire tourner dans l'aperçu, s'il y en a un.
+    nonisolated static func interactiveKind(of source: String) -> InteractiveKind? {
+        if usesPygame(source) { return .pygame }
+        if usesTkinter(source) { return .tkinter }
+        return nil
     }
 
     /// Confirmation donnée : relance sans le mode sûr.
@@ -297,9 +333,9 @@ final class LiveCoordinator {
             problems = []
             return
         }
-        if gameFrame != nil || gameSession != nil,
-           !(document.language == .python && Self.usesPygame(document.text)) {
-            endGame()
+        let interactive = document.language == .python ? Self.interactiveKind(of: document.text) : nil
+        if gameFrame != nil || gameSession != nil || nativeWindowKind != nil {
+            if interactive == nil || (interactive == .pygame && nativeWindowKind != nil) { endGame() }
         }
         let values = settings.values
         let updatesPreview = values.livePreviewEnabled && (trigger == .manual || values.previewUpdatesLive)
@@ -382,10 +418,10 @@ final class LiveCoordinator {
             extraPaths: extraPythonPaths()
         )
 
-        if Self.usesPygame(document.text) {
+        if let interactive = Self.interactiveKind(of: document.text) {
             var gameRequest = request
             gameRequest.inlineValues = false
-            await runGame(gameRequest, runner: runner)
+            await runGame(gameRequest, runner: runner, kind: interactive)
             return
         }
         isRunning = true
@@ -439,15 +475,28 @@ final class LiveCoordinator {
         }
     }
 
-    /// Jeu pygame : le processus reste vivant, envoie ses images et lit clavier et souris.
-    /// Une nouvelle frappe annule la tâche, ce qui arrête le jeu et le relance avec le nouveau code.
-    private func runGame(_ request: PythonRunRequest, runner: PythonRunner) async {
+    /// Jeu pygame ou fenêtre tkinter : le processus reste vivant (images et clavier pour
+    /// pygame, place du panneau pour tkinter). Une nouvelle frappe annule la tâche, ce qui
+    /// arrête le programme et le relance avec le nouveau code.
+    private func runGame(_ request: PythonRunRequest, runner: PythonRunner, kind: InteractiveKind) async {
         gameSession?.send(.quit)
-        let session = runner.interactive(request)
+        let session = runner.interactive(request, kind: kind)
         gameGeneration += 1
         let generation = gameGeneration
         gameSession = session
         isGameRunning = true
+        if kind == .tkinter {
+            gameFrame = nil
+            nativeWindowKind = .tkinter
+            nativeWindowPID = session.processID
+            if let rect = windowPlacement {
+                session.send(.place(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))
+            }
+            session.send(.visibility(windowVisible))
+        } else {
+            nativeWindowKind = nil
+            nativeWindowPID = nil
+        }
         isRunning = true
         var result = PythonRunOutput()
         for await event in session.events {

@@ -118,10 +118,12 @@ public struct PythonRunner: Sendable {
         return PythonDebugSession(events: events, channel: channel)
     }
 
-    /// Lance un programme interactif (jeu pygame) : ses images arrivent en `.message(.frame)`,
-    /// le clavier et la souris partent par `PythonInteractiveSession.send`.
-    /// Pas de limite de temps : le jeu tourne jusqu'à l'arrêt (abandon du flux).
-    public func interactive(_ request: PythonRunRequest) -> PythonInteractiveSession {
+    /// Lance un programme interactif, sans limite de temps (il tourne jusqu'à l'abandon du flux).
+    /// - pygame : les images arrivent en `.message(.frame)`, le clavier et la souris partent
+    ///   par `PythonInteractiveSession.send` ;
+    /// - tkinter : vraie fenêtre sans bordure, que l'app place sur l'aperçu
+    ///   (`.place`, `.visibility`).
+    public func interactive(_ request: PythonRunRequest, kind: InteractiveKind = .pygame) -> PythonInteractiveSession {
         let channel = DebugChannel()
         let events = AsyncStream<PythonRunEvent>(bufferingPolicy: .bufferingNewest(256)) { continuation in
             let job = Job()
@@ -130,7 +132,7 @@ public struct PythonRunner: Sendable {
                 channel.close()
             }
             do {
-                try start(request, job: job, continuation: continuation, debug: nil, interactive: channel)
+                try start(request, job: job, continuation: continuation, debug: nil, interactive: (channel, kind))
             } catch {
                 continuation.yield(.finished(.failedToStart(String(describing: error))))
                 continuation.finish()
@@ -144,11 +146,11 @@ public struct PythonRunner: Sendable {
         job: Job,
         continuation: AsyncStream<PythonRunEvent>.Continuation,
         debug: DebugSettings?,
-        interactive: DebugChannel?
+        interactive: (channel: DebugChannel, kind: InteractiveKind)?
     ) throws {
         // Débogueur et jeux : processus à froid, sans délai, qui lit les ordres de l'app sur stdin.
         let longLived = debug != nil || interactive != nil
-        let inputChannel = debug?.channel ?? interactive
+        let inputChannel = debug?.channel ?? interactive?.channel
         var options: [String: Any] = [
             "safe_mode": request.safeMode,
             "file_name": request.fileName,
@@ -162,9 +164,9 @@ public struct PythonRunner: Sendable {
             options["inline_values"] = false
             options["debug"] = ["breakpoints": debug.breakpoints, "stop_on_entry": debug.stopOnEntry] as [String: Any]
         }
-        if interactive != nil {
+        if let interactive {
             options["inline_values"] = false
-            options["interactive"] = "pygame"
+            options["interactive"] = interactive.kind.rawValue
             options["cpu_seconds"] = 0
         }
         let key = WarmPool.Key(interpreter: interpreter.path, safeMode: request.safeMode)
@@ -191,6 +193,7 @@ public struct PythonRunner: Sendable {
         if let inputChannel, let stdin = process.stdin { inputChannel.attach(stdin) }
 
         job.attach(pid: process.pid)
+        interactive?.channel.processID = process.pid
 
         let readers = DispatchGroup()
         let outputBudget = OutputBudget(limit: interactive != nil ? max(maxOutputBytes, 8_000_000) : maxOutputBytes)
@@ -426,7 +429,13 @@ public struct PythonDebugSession: Sendable {
     }
 }
 
-// MARK: - Programmes interactifs (jeux)
+// MARK: - Programmes interactifs (jeux, fenêtres)
+
+/// Bibliothèque graphique du programme interactif.
+public enum InteractiveKind: String, Sendable {
+    case pygame
+    case tkinter
+}
 
 /// Action du joueur envoyée au jeu. Les touches portent leur nom SDL (`left`, `space`, `a`…).
 public enum InteractiveInput: Sendable, Equatable {
@@ -439,6 +448,11 @@ public enum InteractiveInput: Sendable, Equatable {
     case wheel(dx: Int, dy: Int)
     /// Demande au jeu de se fermer (événement QUIT).
     case quit
+    /// tkinter : rectangle du panneau d'aperçu, en points depuis le coin haut-gauche
+    /// de l'écran principal. La fenêtre s'y centre à sa taille naturelle.
+    case place(x: Double, y: Double, width: Double, height: Double)
+    /// tkinter : montre ou cache la fenêtre (panneau caché, autre app au premier plan…).
+    case visibility(Bool)
 
     var json: [String: Any] {
         switch self {
@@ -449,6 +463,8 @@ public enum InteractiveInput: Sendable, Equatable {
         case .mouseUp(let x, let y, let button): ["type": "mouseup", "x": x, "y": y, "button": button]
         case .wheel(let dx, let dy): ["type": "wheel", "dx": dx, "dy": dy]
         case .quit: ["type": "quit"]
+        case .place(let x, let y, let width, let height): ["type": "place", "x": x, "y": y, "w": width, "h": height]
+        case .visibility(let visible): ["type": "visibility", "visible": visible]
         }
     }
 }
@@ -458,6 +474,9 @@ public struct PythonInteractiveSession: Sendable {
     /// Événements (sorties, `.message(.frame)`, fin). Abandonner le flux tue le processus.
     public let events: AsyncStream<PythonRunEvent>
     let channel: DebugChannel
+
+    /// Numéro du processus Python, une fois lancé.
+    public var processID: pid_t? { channel.processID }
 
     /// Transmet une action du joueur. `false` si le jeu est terminé.
     @discardableResult
@@ -477,6 +496,12 @@ struct DebugSettings: Sendable {
 /// Extrémité d'écriture du stdin du processus débogué, protégée par un verrou.
 final class DebugChannel: Sendable {
     private let fd = OSAllocatedUnfairLock<Int32?>(initialState: nil)
+    private let pid = OSAllocatedUnfairLock<pid_t?>(initialState: nil)
+
+    var processID: pid_t? {
+        get { pid.withLock { $0 } }
+        set { pid.withLock { $0 = newValue } }
+    }
 
     func attach(_ descriptor: Int32) { fd.withLock { $0 = descriptor } }
 

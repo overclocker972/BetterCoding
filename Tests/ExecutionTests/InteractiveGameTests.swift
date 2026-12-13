@@ -108,3 +108,82 @@ struct InteractiveGameTests {
         #expect(result.output.exit == .exited(0))
     }
 }
+
+/// tkinter est-il installé dans l'interpréteur utilisé par les tests ?
+private let tkinterAvailable: Bool = {
+    guard let python = PythonLocator.defaultInterpreter() else { return false }
+    let process = Process()
+    process.executableURL = python
+    process.arguments = ["-c", "import tkinter"]
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    do { try process.run() } catch { return false }
+    process.waitUntilExit()
+    return process.terminationStatus == 0
+}()
+
+@Suite("Messages des fenêtres tkinter")
+struct NativeWindowMessageTests {
+    @Test func encodesPlacementAndVisibility() {
+        let place = InteractiveInput.place(x: 10, y: 20, width: 300, height: 200).json
+        #expect(place["type"] as? String == "place")
+        #expect(place["x"] as? Double == 10)
+        #expect(place["y"] as? Double == 20)
+        #expect(place["w"] as? Double == 300)
+        #expect(place["h"] as? Double == 200)
+        let visible = InteractiveInput.visibility(true).json
+        #expect(visible["type"] as? String == "visibility")
+        #expect(visible["visible"] as? Bool == true)
+    }
+}
+
+/// Vraie fenêtre tkinter : elle reste invisible tant que l'app n'a pas donné sa place,
+/// et se ferme proprement quand l'app le demande.
+@Suite("Fenêtres tkinter", .enabled(if: tkinterAvailable, "tkinter non installé"))
+struct InteractiveTkinterTests {
+    let runner = PythonRunner(interpreter: PythonLocator.defaultInterpreter()!)
+
+    func open(safeMode: Bool) async -> (pid: pid_t?, output: PythonRunOutput) {
+        let code = """
+        import tkinter
+        root = tkinter.Tk()
+        root.geometry("200x100")
+        tkinter.Label(root, text="hi").pack()
+        root.after(300, lambda: print("ready", root.winfo_width() > 0, flush=True))
+        root.mainloop()
+        print("closed")
+        """
+        let request = PythonRunRequest(
+            code: code, safeMode: safeMode, timeout: .seconds(20),
+            workingDirectory: FileManager.default.temporaryDirectory, inlineValues: false
+        )
+        let session = runner.interactive(request, kind: .tkinter)
+        var output = PythonRunOutput()
+        var pid: pid_t?
+        var sentQuit = false
+        for await event in session.events {
+            output.apply(event)
+            if pid == nil { pid = session.processID }
+            if case .stdout = event, output.stdout.contains("ready"), !sentQuit {
+                sentQuit = true
+                session.send(.visibility(false))
+                session.send(.quit)
+            }
+        }
+        return (pid, output)
+    }
+
+    @Test func opensAndClosesWindow() async {
+        let result = await open(safeMode: false)
+        #expect(result.pid != nil)
+        #expect(result.output.stdout.contains("ready True"))
+        #expect(result.output.stdout.contains("closed"))
+        #expect(result.output.exit == .exited(0))
+    }
+
+    @Test func runsInSafeMode() async {
+        let result = await open(safeMode: true)
+        #expect(result.output.stdout.contains("ready True"))
+        #expect(result.output.exit == .exited(0))
+    }
+}

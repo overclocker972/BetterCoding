@@ -652,3 +652,6 @@
 "preview.game.label" = "pygame game";
 "preview.game.clickToPlay" = "Click the game to play with the keyboard";
 "preview.game.ended" = "Game over — edit the code or press ⌘R to restart";
+"preview.tk.label" = "tkinter window";
+"preview.tk.hint" = "Your tkinter window shows here — click inside to use it";
+"preview.tk.ended" = "Window closed — edit the code or press ⌘R to reopen it";
