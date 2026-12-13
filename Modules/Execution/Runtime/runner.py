@@ -10,7 +10,8 @@ importés tout de suite, puis le runner attend sur stdin une ligne JSON
 Le résultat structuré (erreurs, images, variables…) est envoyé en JSON, une ligne
 par message, sur le descripteur 3. stdout et stderr restent ceux du programme.
 Options (variable BC_OPTIONS, JSON) : safe_mode, file_name, cpu_seconds, inline_values,
-debug ({"breakpoints": [lignes], "stop_on_entry": bool} : mode pas à pas, ordres lus sur stdin).
+debug ({"breakpoints": [lignes], "stop_on_entry": bool} : mode pas à pas, ordres lus sur stdin),
+interactive ("pygame" : images envoyées à l'app, clavier et souris lus sur stdin).
 """
 import json
 import linecache
@@ -328,8 +329,18 @@ def main(code_path, options):
         os.close(null)
         debugger = make_debugger(file_name, debug, commands)
 
+    interactive = options.get("interactive")
+    if interactive == "pygame" and debugger is None:
+        # Clavier et souris envoyés par l'app sur stdin (lignes JSON).
+        events = os.fdopen(os.dup(0), "rb")
+        null = os.open(os.devnull, os.O_RDONLY)
+        os.dup2(null, 0)
+        os.close(null)
+        import bc_pygame
+        bc_pygame.install(events)
+
     recorder = None
-    if debugger is None and options.get("inline_values", True):
+    if debugger is None and interactive is None and options.get("inline_values", True):
         recorder = bc_inline.InlineRecorder(file_name)
         instrumented = recorder.prepare(source)
         if instrumented is None:

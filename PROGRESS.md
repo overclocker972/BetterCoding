@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 11 (aperçus Python à fenêtre)
-**Sous-tâche en cours :** 11a (pygame dans le panneau d'aperçu)
-**Dernier fichier modifié :** PROGRESS.md (plan 11–19)
+**Sous-tâche en cours :** 11b (tkinter : vraie fenêtre posée sur l'aperçu)
+**Dernier fichier modifié :** Modules/Workbench/GameView.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -125,7 +125,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 
 ## Étape 11 — sous-tâches
 
-- [ ] 11a. pygame : pilote vidéo factice, images envoyées au panneau (≈30 i/s), clavier et souris renvoyés au programme
+- [x] 11a. pygame : pilote vidéo factice, images envoyées au panneau (≈30 i/s), clavier et souris renvoyés au programme
 - [ ] 11b. tkinter : fenêtre Tk affichée dans le panneau
 - [ ] 11c. PyQt / PySide : fenêtre Qt affichée dans le panneau
 - [ ] Livraison

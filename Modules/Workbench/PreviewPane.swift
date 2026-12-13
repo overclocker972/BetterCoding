@@ -156,6 +156,7 @@ private struct PreviewCanvas: View {
     @Environment(PreviewSession.self) private var preview
     @Environment(WorkspaceSession.self) private var workspace
     @Environment(LayoutStore.self) private var layout
+    @Environment(LiveCoordinator.self) private var live
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -169,7 +170,9 @@ private struct PreviewCanvas: View {
             ZStack {
                 Palette.editorBackground
 
-                if preview.document != nil {
+                if let frame = live.gameFrame {
+                    GameView(frame: frame, isRunning: live.isGameRunning) { live.sendGameInput($0) }
+                } else if preview.document != nil {
                     ScrollView([.horizontal, .vertical]) {
                         PreviewWebView(session: preview, pageZoom: viewport.pageZoom)
                             .frame(width: viewport.frame.width, height: viewport.frame.height)

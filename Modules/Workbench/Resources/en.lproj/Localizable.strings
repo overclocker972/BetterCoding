@@ -647,3 +647,8 @@
 "shortcuts.group.debug" = "Debugging";
 "shortcuts.group.git" = "Git";
 "shortcuts.layoutPresets" = "Choose a layout";
+
+/* pygame games in the preview */
+"preview.game.label" = "pygame game";
+"preview.game.clickToPlay" = "Click the game to play with the keyboard";
+"preview.game.ended" = "Game over — edit the code or press ⌘R to restart";

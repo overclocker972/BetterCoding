@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import Execution
@@ -46,6 +47,10 @@ final class LiveCoordinator {
     var unsafeRunRequest: UnsafeRunRequest?
     /// Message affiché quand aucun interpréteur Python n'est trouvé.
     private(set) var pythonUnavailable = false
+    /// Dernière image du jeu pygame affiché dans l'aperçu.
+    private(set) var gameFrame: GameFrame?
+    /// Vrai tant que le jeu pygame tourne (clavier et souris transmis).
+    private(set) var isGameRunning = false
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let workspace: WorkspaceSession
@@ -57,6 +62,8 @@ final class LiveCoordinator {
     /// Dossiers de paquets pip (venv du projet, paquets de l'app), fournis par `AppModel`.
     @ObservationIgnored var extraPythonPaths: @MainActor () -> [URL] = { [] }
     @ObservationIgnored private var webAppProcess: Process?
+    @ObservationIgnored private var gameSession: PythonInteractiveSession?
+    @ObservationIgnored private var gameGeneration = 0
     private var webAppURLFound = false
 
     init(settings: AppSettings, workspace: WorkspaceSession, preview: PreviewSession) {
@@ -96,7 +103,28 @@ final class LiveCoordinator {
         task?.cancel()
         task = nil
         isRunning = false
+        endGame()
         preview.markReady()
+    }
+
+    /// Arrête le jeu pygame en cours et retire sa dernière image de l'aperçu.
+    private func endGame() {
+        gameSession?.send(.quit)
+        gameSession = nil
+        gameGeneration += 1
+        isGameRunning = false
+        gameFrame = nil
+    }
+
+    /// Transmet une touche ou un geste de souris au jeu en cours.
+    func sendGameInput(_ input: InteractiveInput) {
+        guard isGameRunning, let gameSession else { return }
+        gameSession.send(input)
+    }
+
+    /// Un programme pygame est joué dans l'aperçu au lieu d'être exécuté jusqu'au bout.
+    nonisolated static func usesPygame(_ source: String) -> Bool {
+        source.range(of: #"(?m)^\s*(import\s+pygame\b|from\s+pygame\b)"#, options: .regularExpression) != nil
     }
 
     /// Confirmation donnée : relance sans le mode sûr.
@@ -269,6 +297,10 @@ final class LiveCoordinator {
             problems = []
             return
         }
+        if gameFrame != nil || gameSession != nil,
+           !(document.language == .python && Self.usesPygame(document.text)) {
+            endGame()
+        }
         let values = settings.values
         let updatesPreview = values.livePreviewEnabled && (trigger == .manual || values.previewUpdatesLive)
 
@@ -350,6 +382,12 @@ final class LiveCoordinator {
             extraPaths: extraPythonPaths()
         )
 
+        if Self.usesPygame(document.text) {
+            var gameRequest = request
+            gameRequest.inlineValues = false
+            await runGame(gameRequest, runner: runner)
+            return
+        }
         isRunning = true
         if updatesPreview { preview.markRendering() }
         var result = PythonRunOutput()
@@ -401,6 +439,39 @@ final class LiveCoordinator {
         }
     }
 
+    /// Jeu pygame : le processus reste vivant, envoie ses images et lit clavier et souris.
+    /// Une nouvelle frappe annule la tâche, ce qui arrête le jeu et le relance avec le nouveau code.
+    private func runGame(_ request: PythonRunRequest, runner: PythonRunner) async {
+        gameSession?.send(.quit)
+        let session = runner.interactive(request)
+        gameGeneration += 1
+        let generation = gameGeneration
+        gameSession = session
+        isGameRunning = true
+        isRunning = true
+        var result = PythonRunOutput()
+        for await event in session.events {
+            if case .message(.frame(let frame)) = event {
+                if let image = GameFrame(frame) { gameFrame = image }
+                continue
+            }
+            result.apply(event)
+            if case .stdout = event, !result.isSyntaxInvalid { output = result; outputIsStale = false }
+        }
+        guard !Task.isCancelled else { return }
+        if gameGeneration == generation { gameSession = nil }
+        isGameRunning = false
+        isRunning = false
+        problems = Self.problems(from: result)
+        if result.isSyntaxInvalid {
+            outputIsStale = output != nil
+            return
+        }
+        output = result
+        outputIsStale = false
+        inlineValues = nil
+    }
+
     private static func describe(_ result: PythonRunOutput) -> String {
         let summary = result.failureSummary ?? ""
         guard let line = result.failureLine else { return summary }
@@ -422,6 +493,20 @@ final class LiveCoordinator {
             problems.append(Problem(severity: .warning, message: L("problems.blocked \(action)"), line: nil))
         }
         return problems
+    }
+}
+
+/// Image décodée d'un jeu pygame, avec sa taille en pixels du jeu.
+struct GameFrame {
+    let image: NSImage
+    let width: Int
+    let height: Int
+
+    init?(_ frame: LiveFrame) {
+        guard let data = Data(base64Encoded: frame.data), let image = NSImage(data: data) else { return nil }
+        self.image = image
+        width = max(1, frame.width)
+        height = max(1, frame.height)
     }
 }
 

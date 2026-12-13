@@ -11,11 +11,13 @@ public enum RuntimeMessage: Sendable, Equatable, Decodable {
     case done(durationMilliseconds: Double)
     /// Débogueur : le programme est en pause sur une ligne.
     case paused(DebugPause)
+    /// Programme interactif (pygame) : nouvelle image de l'écran du jeu.
+    case frame(LiveFrame)
     case unknown(type: String)
 
     private enum CodingKeys: String, CodingKey {
         case type, line, column, message, name, traceback, format, data, source, svg, items, action, detail, truncated
-        case function, stack, locals, globals
+        case function, stack, locals, globals, width, height
         case durationMs = "duration_ms"
     }
 
@@ -65,6 +67,13 @@ public enum RuntimeMessage: Sendable, Equatable, Decodable {
                 stack: try c.decodeIfPresent([DebugFrame].self, forKey: .stack) ?? [],
                 locals: try c.decodeIfPresent([VariableSnapshot].self, forKey: .locals) ?? [],
                 globals: try c.decodeIfPresent([VariableSnapshot].self, forKey: .globals) ?? []
+            ))
+        case "frame":
+            self = .frame(LiveFrame(
+                format: try c.decode(String.self, forKey: .format),
+                data: try c.decode(String.self, forKey: .data),
+                width: try c.decode(Int.self, forKey: .width),
+                height: try c.decode(Int.self, forKey: .height)
             ))
         default:
             self = .unknown(type: type)
@@ -146,5 +155,19 @@ public struct DebugFrame: Sendable, Equatable, Decodable, Hashable {
     public init(name: String, line: Int) {
         self.name = name
         self.line = line
+    }
+}
+
+/// Image de l'écran d'un jeu (JPEG en base64) et sa taille en pixels.
+public struct LiveFrame: Sendable, Equatable {
+    public var format: String
+    public var data: String
+    public var width: Int
+    public var height: Int
+    public init(format: String, data: String, width: Int, height: Int) {
+        self.format = format
+        self.data = data
+        self.width = width
+        self.height = height
     }
 }

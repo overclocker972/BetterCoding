@@ -17,6 +17,8 @@ public struct PythonRunOutput: Sendable, Equatable {
     public var exit: PythonExit?
     /// Débogueur : dernière pause reçue (à effacer quand le programme repart).
     public var pause: DebugPause?
+    /// Programme interactif : dernière image de l'écran du jeu.
+    public var frame: LiveFrame?
 
     public init() {}
 
@@ -39,6 +41,7 @@ public struct PythonRunOutput: Sendable, Equatable {
                 if !blockedActions.contains(action) { blockedActions.append(action) }
             case .done(let duration): durationMilliseconds = duration
             case .paused(let pause): self.pause = pause
+            case .frame(let frame): self.frame = frame
             case .unknown: break
             }
         }

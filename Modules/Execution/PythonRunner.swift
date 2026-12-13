@@ -89,7 +89,7 @@ public struct PythonRunner: Sendable {
             let job = Job()
             continuation.onTermination = { _ in job.cancel() }
             do {
-                try start(request, job: job, continuation: continuation, debug: nil)
+                try start(request, job: job, continuation: continuation, debug: nil, interactive: nil)
             } catch {
                 continuation.yield(.finished(.failedToStart(String(describing: error))))
                 continuation.finish()
@@ -109,7 +109,7 @@ public struct PythonRunner: Sendable {
                 channel.close()
             }
             do {
-                try start(request, job: job, continuation: continuation, debug: settings)
+                try start(request, job: job, continuation: continuation, debug: settings, interactive: nil)
             } catch {
                 continuation.yield(.finished(.failedToStart(String(describing: error))))
                 continuation.finish()
@@ -118,12 +118,37 @@ public struct PythonRunner: Sendable {
         return PythonDebugSession(events: events, channel: channel)
     }
 
+    /// Lance un programme interactif (jeu pygame) : ses images arrivent en `.message(.frame)`,
+    /// le clavier et la souris partent par `PythonInteractiveSession.send`.
+    /// Pas de limite de temps : le jeu tourne jusqu'à l'arrêt (abandon du flux).
+    public func interactive(_ request: PythonRunRequest) -> PythonInteractiveSession {
+        let channel = DebugChannel()
+        let events = AsyncStream<PythonRunEvent>(bufferingPolicy: .bufferingNewest(256)) { continuation in
+            let job = Job()
+            continuation.onTermination = { _ in
+                job.cancel()
+                channel.close()
+            }
+            do {
+                try start(request, job: job, continuation: continuation, debug: nil, interactive: channel)
+            } catch {
+                continuation.yield(.finished(.failedToStart(String(describing: error))))
+                continuation.finish()
+            }
+        }
+        return PythonInteractiveSession(events: events, channel: channel)
+    }
+
     private func start(
         _ request: PythonRunRequest,
         job: Job,
         continuation: AsyncStream<PythonRunEvent>.Continuation,
-        debug: DebugSettings?
+        debug: DebugSettings?,
+        interactive: DebugChannel?
     ) throws {
+        // Débogueur et jeux : processus à froid, sans délai, qui lit les ordres de l'app sur stdin.
+        let longLived = debug != nil || interactive != nil
+        let inputChannel = debug?.channel ?? interactive
         var options: [String: Any] = [
             "safe_mode": request.safeMode,
             "file_name": request.fileName,
@@ -137,9 +162,14 @@ public struct PythonRunner: Sendable {
             options["inline_values"] = false
             options["debug"] = ["breakpoints": debug.breakpoints, "stop_on_entry": debug.stopOnEntry] as [String: Any]
         }
+        if interactive != nil {
+            options["inline_values"] = false
+            options["interactive"] = "pygame"
+            options["cpu_seconds"] = 0
+        }
         let key = WarmPool.Key(interpreter: interpreter.path, safeMode: request.safeMode)
         let launched: (process: SpawnedProcess, scratch: URL)
-        if debug == nil, let warm = warmPool?.take(key), dispatch(request, options: options, to: warm) {
+        if !longLived, let warm = warmPool?.take(key), dispatch(request, options: options, to: warm) {
             launched = (warm.process, warm.scratch)
         } else {
             let scratch = try Self.makeScratch()
@@ -151,19 +181,19 @@ public struct PythonRunner: Sendable {
                 safeMode: request.safeMode,
                 mode: .cold(codeFile: codeFile, options: optionsJSON),
                 workingDirectory: request.workingDirectory.path,
-                stdinPipe: debug != nil
+                stdinPipe: longLived
             )
             launched = (process, scratch)
         }
         let process = launched.process
         let scratch = launched.scratch
-        if debug == nil { refill(key) }
-        if let debug, let stdin = process.stdin { debug.channel.attach(stdin) }
+        if !longLived { refill(key) }
+        if let inputChannel, let stdin = process.stdin { inputChannel.attach(stdin) }
 
         job.attach(pid: process.pid)
 
         let readers = DispatchGroup()
-        let outputBudget = OutputBudget(limit: maxOutputBytes)
+        let outputBudget = OutputBudget(limit: interactive != nil ? max(maxOutputBytes, 8_000_000) : maxOutputBytes)
 
         func readText(_ fd: Int32, _ wrap: @escaping @Sendable (String) -> PythonRunEvent) {
             readers.enter()
@@ -206,7 +236,7 @@ public struct PythonRunner: Sendable {
         // Délai maximal : boucles infinies, attentes…
         let timeout = request.timeout
         let watchdog = Task.detached {
-            guard debug == nil else { return }
+            guard !longLived else { return }
             try? await Task.sleep(for: timeout)
             if !Task.isCancelled { job.terminate(reason: .timedOut) }
         }
@@ -215,7 +245,7 @@ public struct PythonRunner: Sendable {
             var status: Int32 = 0
             while waitpid(process.pid, &status, 0) == -1 && errno == EINTR {}
             watchdog.cancel()
-            debug?.channel.close()
+            inputChannel?.close()
             // Tue d'éventuels petits-enfants restés dans le groupe.
             ProcessSpawner.killGroup(process.pid)
             try? FileManager.default.removeItem(at: scratch)
@@ -391,6 +421,48 @@ public struct PythonDebugSession: Sendable {
         var order: [String: Any] = ["cmd": command.rawValue]
         if let breakpoints { order["breakpoints"] = breakpoints.sorted() }
         guard var line = try? JSONSerialization.data(withJSONObject: order) else { return false }
+        line.append(0x0A)
+        return channel.write(line)
+    }
+}
+
+// MARK: - Programmes interactifs (jeux)
+
+/// Action du joueur envoyée au jeu. Les touches portent leur nom SDL (`left`, `space`, `a`…).
+public enum InteractiveInput: Sendable, Equatable {
+    case keyDown(key: String, text: String = "", modifiers: [String] = [])
+    case keyUp(key: String, modifiers: [String] = [])
+    case mouseMove(x: Int, y: Int)
+    /// `button` : 1 gauche, 2 milieu, 3 droit.
+    case mouseDown(x: Int, y: Int, button: Int)
+    case mouseUp(x: Int, y: Int, button: Int)
+    case wheel(dx: Int, dy: Int)
+    /// Demande au jeu de se fermer (événement QUIT).
+    case quit
+
+    var json: [String: Any] {
+        switch self {
+        case .keyDown(let key, let text, let modifiers): ["type": "keydown", "key": key, "text": text, "mods": modifiers]
+        case .keyUp(let key, let modifiers): ["type": "keyup", "key": key, "mods": modifiers]
+        case .mouseMove(let x, let y): ["type": "mousemove", "x": x, "y": y]
+        case .mouseDown(let x, let y, let button): ["type": "mousedown", "x": x, "y": y, "button": button]
+        case .mouseUp(let x, let y, let button): ["type": "mouseup", "x": x, "y": y, "button": button]
+        case .wheel(let dx, let dy): ["type": "wheel", "dx": dx, "dy": dy]
+        case .quit: ["type": "quit"]
+        }
+    }
+}
+
+/// Jeu en cours d'exécution.
+public struct PythonInteractiveSession: Sendable {
+    /// Événements (sorties, `.message(.frame)`, fin). Abandonner le flux tue le processus.
+    public let events: AsyncStream<PythonRunEvent>
+    let channel: DebugChannel
+
+    /// Transmet une action du joueur. `false` si le jeu est terminé.
+    @discardableResult
+    public func send(_ input: InteractiveInput) -> Bool {
+        guard var line = try? JSONSerialization.data(withJSONObject: input.json) else { return false }
         line.append(0x0A)
         return channel.write(line)
     }
