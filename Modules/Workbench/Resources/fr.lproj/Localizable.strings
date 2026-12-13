@@ -575,3 +575,29 @@
 "packages.installMissing %@" = "Installer « %@ »";
 "packages.installMissing.help %@" = "Le module « %@ » est introuvable : l'installer avec pip.";
 "common.done" = "Terminé";
+
+/* Tests (pytest) */
+"bottom.tests" = "Tests";
+"tests.runAll" = "Lancer tous les tests";
+"tests.runFile" = "Lancer les tests du fichier";
+"tests.stop" = "Arrêter les tests";
+"tests.stopped" = "— Tests arrêtés —";
+"tests.noPython" = "Python est introuvable : les tests ne peuvent pas être lancés.";
+"tests.missing" = "pytest n'est pas installé";
+"tests.missing.detail" = "pytest trouve et lance les fonctions test_… de vos fichiers test_*.py.";
+"tests.install" = "Installer pytest";
+"tests.hint" = "Écrivez des fonctions test_… dans des fichiers test_*.py, puis lancez-les avec ⌘U.";
+"tests.passed" = "Réussis";
+"tests.failed" = "Échoués";
+"tests.skipped" = "Ignorés";
+"tests.progress %lld %lld" = "%lld / %lld";
+"tests.noneFound" = "Aucun test trouvé.";
+"tests.showOutput" = "Sortie";
+"tests.reveal" = "Ouvrir le test dans l'éditeur";
+"tests.details" = "Afficher la trace";
+"tests.outcome.passed" = "Réussi";
+"tests.outcome.failed" = "Échoué";
+"tests.outcome.error" = "Erreur";
+"tests.outcome.skipped" = "Ignoré";
+"tests.outcome.xfailed" = "Échec prévu";
+"tests.outcome.xpassed" = "Réussi alors qu'un échec était prévu";

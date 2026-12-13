@@ -12,6 +12,7 @@ struct BottomPanel: View {
     @Environment(LiveCoordinator.self) private var live
     @Environment(PreviewSession.self) private var preview
     @Environment(TerminalSessions.self) private var terminals
+    @Environment(TestsModel.self) private var tests
 
     var body: some View {
         @Bindable var layout = layout
@@ -23,6 +24,7 @@ struct BottomPanel: View {
                     Text(problemsTitle).tag(BottomTab.problems)
                     Text(consoleTitle).tag(BottomTab.previewConsole)
                     Text(l: "bottom.debug").tag(BottomTab.debug)
+                    Text(testsTitle).tag(BottomTab.tests)
                 } label: { EmptyView() }
                 .pickerStyle(.segmented)
                 .fixedSize()
@@ -45,6 +47,7 @@ struct BottomPanel: View {
                 case .problems: ProblemsContent()
                 case .previewConsole: PreviewConsoleContent()
                 case .debug: DebugContent()
+                case .tests: TestsContent()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,6 +58,11 @@ struct BottomPanel: View {
     private var problemsTitle: String {
         let count = live.problems.count + preview.errorCount
         return count == 0 ? L("bottom.problems") : "\(L("bottom.problems")) (\(count))"
+    }
+
+    private var testsTitle: String {
+        let count = tests.failureCount
+        return count == 0 ? L("bottom.tests") : "\(L("bottom.tests")) (\(count))"
     }
 
     private var consoleTitle: String {
@@ -81,6 +89,8 @@ struct BottomPanel: View {
             EmptyView()
         case .debug:
             DebugControls()
+        case .tests:
+            TestsControls()
         }
     }
 }
@@ -244,6 +254,200 @@ private struct DebugContent: View {
         errors.foregroundColor = .red
         text.append(errors)
         return text
+    }
+
+    private func message(systemImage: String, text: Text) -> some View {
+        ContentUnavailableView { Label { text } icon: { Image(systemName: systemImage) } }
+    }
+}
+
+// MARK: - Tests
+
+/// Boutons des tests : tout lancer, fichier actif, arrêter.
+struct TestsControls: View {
+    @Environment(TestsModel.self) private var tests
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if tests.isRunning {
+                ProgressView().controlSize(.small)
+                Button { tests.stop() } label: { Image(systemName: "stop.fill") }
+                    .help(L("tests.stop"))
+            } else {
+                Button { tests.runCurrentFile(safeMode: settings.values.safeModeEnabled) } label: {
+                    Image(systemName: "doc.badge.gearshape")
+                }
+                .help(L("tests.runFile"))
+                .disabled(!tests.canRunCurrentFile)
+                Button { tests.runAll(safeMode: settings.values.safeModeEnabled) } label: {
+                    Image(systemName: "play.fill")
+                }
+                .help(L("tests.runAll"))
+            }
+        }
+        .buttonStyle(.borderless)
+        .disabled(!tests.isAvailable)
+    }
+}
+
+private struct TestsContent: View {
+    @Environment(TestsModel.self) private var tests
+    @Environment(PackagesModel.self) private var packages
+    @Environment(AppSettings.self) private var settings
+    @ViewState private var showOutput = false
+    @ViewState private var expanded: Set<String> = []
+
+    var body: some View {
+        if !tests.isAvailable {
+            message(systemImage: "exclamationmark.triangle", text: Text(l: "tests.noPython"))
+        } else if tests.pytestMissing {
+            ContentUnavailableView {
+                Label { Text(l: "tests.missing") } icon: { Image(systemName: "shippingbox") }
+            } description: {
+                Text(l: "tests.missing.detail")
+            } actions: {
+                Button { packages.present(installing: "pytest") } label: { Text(l: "tests.install") }
+            }
+        } else if tests.results.isEmpty && tests.output.isEmpty && tests.errorMessage == nil {
+            if tests.isRunning {
+                ProgressView().controlSize(.small)
+            } else {
+                message(systemImage: "checkmark.diamond", text: Text(l: "tests.hint"))
+            }
+        } else {
+            VStack(spacing: 0) {
+                summary
+                Divider()
+                if showOutput || tests.results.isEmpty {
+                    outputView
+                } else {
+                    resultList
+                }
+            }
+        }
+    }
+
+    private var summary: some View {
+        HStack(spacing: 12) {
+            if let scope = tests.scopeName {
+                Label { Text(verbatim: scope) } icon: { Image(systemName: "doc") }
+                    .foregroundStyle(.secondary)
+            }
+            count(tests.passedCount, "checkmark.circle.fill", .green, "tests.passed")
+            count(tests.failureCount, "xmark.circle.fill", .red, "tests.failed")
+            count(tests.skippedCount, "minus.circle.fill", .secondary, "tests.skipped")
+            if let collected = tests.collected, tests.isRunning {
+                Text(l: "tests.progress \(tests.results.count) \(collected)")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            if let error = tests.errorMessage {
+                Text(verbatim: "⚠︎ " + error).foregroundStyle(.red).lineLimit(1)
+            } else if !tests.isRunning, tests.exitCode == 5 {
+                Text(l: "tests.noneFound").foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Toggle(isOn: $showOutput) { Text(l: "tests.showOutput") }
+                .toggleStyle(.button)
+                .controlSize(.small)
+                .disabled(tests.output.isEmpty)
+        }
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private func count(_ value: Int, _ image: String, _ color: Color, _ key: String) -> some View {
+        Label { Text(verbatim: "\(value)").monospacedDigit() } icon: {
+            Image(systemName: image).foregroundStyle(value == 0 ? Color.secondary : color)
+        }
+        .help(L(dynamic: key))
+    }
+
+    private var resultList: some View {
+        List {
+            ForEach(tests.groups, id: \.file) { group in
+                Section {
+                    ForEach(group.results) { result in row(result) }
+                } header: {
+                    Text(verbatim: group.file)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    private func row(_ result: TestResult) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                icon(result.outcome)
+                Button { tests.open(result) } label: {
+                    Text(verbatim: result.name).lineLimit(1)
+                }
+                .buttonStyle(.plain)
+                .help(L("tests.reveal"))
+                if !result.message.isEmpty {
+                    Text(verbatim: result.message)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                Spacer(minLength: 4)
+                if result.duration >= 0.01 {
+                    Text(verbatim: String(format: "%.2f s", result.duration))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                if !result.details.isEmpty {
+                    Button {
+                        if expanded.contains(result.id) { expanded.remove(result.id) } else { expanded.insert(result.id) }
+                    } label: {
+                        Image(systemName: expanded.contains(result.id) ? "chevron.down" : "chevron.right")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(L("tests.details"))
+                }
+            }
+            if expanded.contains(result.id) {
+                Text(verbatim: result.details)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.red)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 22)
+            }
+        }
+        .font(.callout)
+    }
+
+    private func icon(_ outcome: TestResult.Outcome) -> some View {
+        let (name, color): (String, Color) = switch outcome {
+        case .passed: ("checkmark.circle.fill", .green)
+        case .xfailed: ("checkmark.circle", .green)
+        case .failed, .error: ("xmark.circle.fill", .red)
+        case .xpassed: ("exclamationmark.circle.fill", .orange)
+        case .skipped: ("minus.circle.fill", .secondary)
+        }
+        return Image(systemName: name).foregroundStyle(color).frame(width: 14)
+            .help(L(dynamic: "tests.outcome.\(outcome.rawValue)"))
+    }
+
+    private var outputView: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: tests.output.joined(separator: "\n"))
+                        .font(.system(size: 12, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Color.clear.frame(height: 1).id("end")
+                }
+                .padding(12)
+            }
+            .onChange(of: tests.output.count) { proxy.scrollTo("end", anchor: .bottom) }
+        }
     }
 
     private func message(systemImage: String, text: Text) -> some View {

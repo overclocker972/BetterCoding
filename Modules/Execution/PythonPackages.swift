@@ -289,7 +289,8 @@ public struct PythonPackages: Sendable {
     /// Lance une commande et renvoie sa sortie (stdout + stderr) ligne par ligne.
     /// Une sortie en erreur termine le flux avec `Failure.commandFailed` ; l'annulation arrête le processus.
     static func run(_ executable: URL, _ arguments: [String],
-                    environment extra: [String: String] = [:]) -> AsyncThrowingStream<String, any Error> {
+                    environment extra: [String: String] = [:],
+                    directory: URL? = nil) -> AsyncThrowingStream<String, any Error> {
         let (stream, continuation) = AsyncThrowingStream<String, any Error>.makeStream()
         let process = Process()
         process.executableURL = executable
@@ -302,6 +303,7 @@ public struct PythonPackages: Sendable {
         environment["PIP_NO_CACHE_DIR"] = "1"
         environment.merge(extra) { $1 }
         process.environment = environment
+        if let directory { process.currentDirectoryURL = directory }
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe

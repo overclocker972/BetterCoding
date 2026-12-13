@@ -34,6 +34,8 @@ public final class AppModel {
     let debugger: DebuggerModel
     /// Paquets Python (pip, .venv du projet).
     let packages: PackagesModel
+    /// Tests pytest (onglet « Tests »).
+    let tests: TestsModel
     private var lastTreeRevision = 0
 
     public init() {
@@ -51,10 +53,13 @@ public final class AppModel {
         languageServer = LanguageServerModel(workspace: workspace)
         debugger = DebuggerModel(workspace: workspace)
         packages = PackagesModel(workspace: workspace)
+        tests = TestsModel(workspace: workspace)
 
         // Les paquets installés avec pip sont visibles à chaque exécution et au débogage.
         live.extraPythonPaths = { [packages] in packages.searchPaths() }
         debugger.extraPythonPaths = { [packages] in packages.searchPaths() }
+        tests.extraPythonPaths = { [packages] in packages.searchPaths() }
+        tests.projectFolder = { [packages] in packages.projectFolder }
 
         palette.commandsProvider = { [weak self] in self?.paletteCommands() ?? [] }
 
@@ -120,6 +125,14 @@ public final class AppModel {
         layout.layout.showBottomPanel = true
         layout.layout.bottomTab = .debug
         debugger.start(document, safeMode: settings.values.safeModeEnabled)
+    }
+
+    /// Lance pytest (tout le projet ou le fichier actif) et ouvre l'onglet « Tests ».
+    func runTests(currentFile: Bool = false) {
+        layout.layout.showBottomPanel = true
+        layout.layout.bottomTab = .tests
+        let safeMode = settings.values.safeModeEnabled
+        if currentFile { tests.runCurrentFile(safeMode: safeMode) } else { tests.runAll(safeMode: safeMode) }
     }
 
     /// Onglet visé par une modification de l'IA : celui d'origine, sinon un onglet du même nom.
@@ -194,6 +207,7 @@ public extension View {
             .environment(model.languageServer)
             .environment(model.debugger)
             .environment(model.packages)
+            .environment(model.tests)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

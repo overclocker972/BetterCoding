@@ -145,6 +145,14 @@ extension AppModel {
         add("run.stop", L("run.stop"), "⌘.", "stop.fill") { live.stop() }
         add("run.live", L("menu.run.live"), "⌃⌘L", "bolt") { settings.values.liveModeEnabled.toggle() }
         add("packages.open", L("packages.open"), nil, "shippingbox") { [packages] in packages.present() }
+        if tests.isAvailable {
+            add("tests.runAll", L("tests.runAll"), "⌘U", "checkmark.diamond") { [weak self] in self?.runTests() }
+            if tests.canRunCurrentFile {
+                add("tests.runFile", L("tests.runFile"), "⇧⌘U", "checkmark.diamond") { [weak self] in
+                    self?.runTests(currentFile: true)
+                }
+            }
+        }
         let debugger = debugger
         if workspace.selected?.language == .python, debugger.isAvailable {
             add("debug.start", L("debug.start"), "⇧⌘D", "ant.fill") { [weak self] in self?.startDebugging() }

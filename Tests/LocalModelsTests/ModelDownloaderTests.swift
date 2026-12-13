@@ -66,8 +66,9 @@ private final class StubProtocol: URLProtocol, @unchecked Sendable {
         client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         if call == 1, let cut = route.cutFirstRequestAfter {
             client.urlProtocol(self, didLoad: body.prefix(cut))
-            // Laisse URLSession livrer les octets avant la coupure, comme sur un vrai réseau.
-            DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) {
+            // Laisse URLSession livrer les octets avant la coupure, comme sur un vrai réseau
+            // (marge large : la suite complète charge beaucoup la machine).
+            DispatchQueue.global().asyncAfter(deadline: .now() + 1.0) {
                 client.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
             }
             return

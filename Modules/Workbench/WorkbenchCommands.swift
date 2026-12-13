@@ -88,6 +88,13 @@ public struct WorkbenchCommands: Commands {
                 .keyboardShortcut(".", modifiers: .command)
             Divider()
             Button { model.packages.present() } label: { Text(l: "packages.open") }
+            Divider()
+            Button { model.runTests() } label: { Text(l: "tests.runAll") }
+                .keyboardShortcut("u", modifiers: .command)
+                .disabled(!model.tests.isAvailable)
+            Button { model.runTests(currentFile: true) } label: { Text(l: "tests.runFile") }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
+                .disabled(!model.tests.canRunCurrentFile)
         }
 
         CommandMenu(Text(l: "menu.debug")) {

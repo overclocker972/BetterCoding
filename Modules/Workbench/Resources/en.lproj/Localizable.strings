@@ -575,3 +575,29 @@
 "packages.installMissing %@" = "Install “%@”";
 "packages.installMissing.help %@" = "The module “%@” wasn't found: install it with pip.";
 "common.done" = "Done";
+
+/* Tests (pytest) */
+"bottom.tests" = "Tests";
+"tests.runAll" = "Run All Tests";
+"tests.runFile" = "Run Tests in File";
+"tests.stop" = "Stop Tests";
+"tests.stopped" = "— Tests stopped —";
+"tests.noPython" = "Python can't be found: tests can't run.";
+"tests.missing" = "pytest isn't installed";
+"tests.missing.detail" = "pytest finds and runs the test_… functions in your test_*.py files.";
+"tests.install" = "Install pytest";
+"tests.hint" = "Write test_… functions in test_*.py files, then run them with ⌘U.";
+"tests.passed" = "Passed";
+"tests.failed" = "Failed";
+"tests.skipped" = "Skipped";
+"tests.progress %lld %lld" = "%lld / %lld";
+"tests.noneFound" = "No tests found.";
+"tests.showOutput" = "Output";
+"tests.reveal" = "Open the test in the editor";
+"tests.details" = "Show the traceback";
+"tests.outcome.passed" = "Passed";
+"tests.outcome.failed" = "Failed";
+"tests.outcome.error" = "Error";
+"tests.outcome.skipped" = "Skipped";
+"tests.outcome.xfailed" = "Expected failure";
+"tests.outcome.xpassed" = "Passed unexpectedly";
