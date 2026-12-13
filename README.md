@@ -66,6 +66,11 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Processus chauds** : un Python déjà prêt, numpy et matplotlib préchargés, attend la prochaine exécution — les graphiques s'affichent presque tout de suite.
 - **Mode classique** : bouton ▶ Exécuter (⌘R) et ■ Arrêter (⌘.).
 
+### Autres langages, paquets et tests
+- **Plus de 20 langages** avec ▶ Exécuter (⌘R) : JavaScript, TypeScript, Swift, C, C++, Objective-C, Go, Rust, Java, Kotlin, Ruby, Perl, PHP, Lua, R, Julia, Dart, Elixir, Haskell, sh, zsh. Les outils sont cherchés dans le PATH, Homebrew et Xcode ; les langages compilés sont compilés puis lancés. Les erreurs s'affichent dans l'éditeur, à la bonne ligne. Le mode Live marche pour les langages interprétés. Si un outil manque, l'app donne la commande Homebrew à taper.
+- **Paquets Python** (menu Exécution > Gérer les paquets Python…) : installer ou supprimer avec pip, soit pour tous les projets, soit dans le `.venv` du projet (créé en un clic). Journal de pip en direct. Après une erreur `ModuleNotFoundError`, un bouton propose d'installer le paquet (cv2 → opencv-python…). Les paquets livrés avec l'app ne sont jamais supprimés.
+- **Tests pytest** : ⌘U lance tous les tests du projet, ⇧⌘U ceux du fichier ouvert. Onglet **Tests** du panneau du bas : résultats en direct, groupés par fichier, avec durée, message et trace ; un clic ouvre le test à la bonne ligne. pytest est livré avec l'app.
+
 ### IA locale (Apple Intelligence)
 Tout tourne sur le Mac, rien n'est envoyé sur Internet.
 - **Panneau de chat** à droite : réponse en flux, blocs de code à copier, arrêt, vitesse en jetons/s. L'IA lit le projet (lecture seule, limitée au dossier du projet).
@@ -92,13 +97,14 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - Pilotage par AppleScript : la première fois, macOS demande l'autorisation (Réglages Système > Confidentialité et sécurité > Automatisation). Un lecteur fermé n'est jamais lancé. Rien n'est interrogé quand l'app n'est pas au premier plan.
 
 ### Reste de l'interface
-- Éditeur provisoire : numéros de ligne, coloration légère (Python, HTML), indentation automatique, retour à la ligne optionnel.
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
 - **Git** : branche et état dans la barre, marques de couleur dans l'explorateur (modifié, ajouté, non suivi), barres de différences dans la marge de l'éditeur, panneau de commit (indexer, désindexer, message, valider).
 - **Serveur de langage (LSP)** : erreurs soulignées en vague rouge ou orange avec une infobulle, ⌘-clic ou clic droit « Aller à la définition ». sourcekit-lsp pour Swift et C, jedi-language-server livré dans l'app pour Python, pyright / pylsp / typescript-language-server s'ils sont installés. Réglage dans Éditeur > Serveur de langage.
 - **Débogueur Python** : clic dans la marge pour poser un point d'arrêt (pastille rouge), la ligne en pause est surlignée en jaune. Onglet **Débogage** du panneau du bas : pile d'appels (clic = aller à la ligne), variables locales et globales, sortie du programme. Menu Débogage : démarrer ⇧⌘D, continuer ⌃⌘Y, pas à pas F6 / F7 / F8, arrêter ⇧⌘.
 - **Palette de commandes** (⇧⌘P) et **ouverture rapide** de fichiers (⌘P) : recherche floue, lettres trouvées en gras, « > » pour passer aux commandes.
-- Réglages en 10 sections, interface en **français et en anglais**.
+- **Historique local des fichiers** (⌃⌘H) : une copie à l'ouverture, à chaque enregistrement et avant que l'IA n'écrive. Liste des versions, différences ou version complète, Restaurer (le texte actuel est gardé avant), Copier. Réglages : activer, nombre de versions gardées, place utilisée, tout effacer. Tout reste sur le Mac.
+- **Mode focus** (⌃⌘↩) : seul l'éditeur reste à l'écran, centré. La disposition d'avant revient telle quelle en sortant.
+- Réglages en 10 sections, interface en **français et en anglais**. Réglages > Raccourcis liste tous les raccourcis clavier.
 - **Moniteur de ressources** : CPU, mémoire, GPU, moteur neuronal, thermique, énergie, détail par processus (app, Python, terminal) ; mesures hors du fil principal, rythme ralenti en Économie d'énergie ; widget dans la barre d'outils.
 
 ## Feuille de route
@@ -116,7 +122,7 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, MLX, réglages, modèle par usage | ✅ |
 | 7 | Mini-lecteur de musique (Musique, Spotify) | ✅ |
 | 8 | Fonctions IDE : palette, l'IA écrit dans l'éditeur, Git, LSP, débogueur Python | ✅ |
-| 9 | Autres langages, réglages, finitions | 🟡 |
+| 9 | Autres langages, paquets Python, pytest, historique local, mode focus, réglages complets | ✅ |
 | 10–19 | Leçons, notebooks, aperçus pygame / SwiftUI | ⏳ |
 
 **Limites actuelles, en toute transparence :**

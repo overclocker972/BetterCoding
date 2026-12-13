@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 9 — Autres langages, réglages, polish
-**Sous-tâche en cours :** Livraison de l'étape 9
-**Dernier fichier modifié :** Modules/Workbench/ShortcutsSettingsView.swift (9e)
+**Étape actuelle :** 9 terminée (livrée le 13/12/2026) — prochaine : 10–19 (leçons, notebooks, aperçus pygame / SwiftUI)
+**Sous-tâche en cours :** aucune (étape 9 livrée)
+**Dernier fichier modifié :** README.md (livraison 9)
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -21,7 +21,7 @@
 | 6. Modèles locaux | ✅ | 6a–6e ✅ (catalogue, téléchargement, llama.cpp, gestionnaire, modèle par usage) · 6f MLX ✅ (via Python intégré + mlx-lm, installé à la demande) |
 | 7. Musique | ✅ | 7a ✅ (module `MusicControl`) · 7b ✅ (mini-lecteur) · 7c ✅ (réglages, pochette) |
 | 8. Fonctions IDE | ✅ | Terminal ✅ · 8a palette ✅ · 8b IA directe ✅ · 8c Git ✅ · 8d LSP ✅ · 8e débogueur ✅ |
-| 9. Autres langages, réglages, polish | 🟡 | Réglages 10 sections FR/EN ✅ · 9a autres langages ✅ · 9b paquets Python ✅ · 9c pytest ✅ · 9d focus + historique ✅ · 9e finitions ✅ |
+| 9. Autres langages, réglages, polish | ✅ | Réglages 10 sections FR/EN ✅ · 9a autres langages ✅ · 9b paquets Python ✅ · 9c pytest ✅ · 9d focus + historique ✅ · 9e finitions ✅ |
 | 10a. Disposition | ✅ | |
 | 10b. Aperçu HTML | ✅ | Un seul fichier HTML · bonus : serveur de dev local (dossier du projet) |
 | 10c. Aperçu Python graphique | ✅ | turtle, matplotlib · bonus : apps web Python (Flask, Streamlit…) |
@@ -112,7 +112,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 9c. Tests pytest (`PythonTestRunner` + plugin `bc_pytest.py` + onglet « Tests » du panneau du bas) : pytest fourni avec l'app ; ⌘U lance tous les tests du projet, ⇧⌘U ceux du fichier courant ; résultats en direct, groupés par fichier, avec durée, message et trace dépliable ; clic → ouvre le fichier à la bonne ligne ; compteurs réussis/échoués/ignorés ; bouton Arrêter ; si pytest manque (venv), bouton « Installer pytest » ; mode sûr respecté ; 6 tests (+ marge du faux serveur dans le test de reprise des téléchargements)
 - [x] 9d. Historique local des fichiers (`LocalHistory` + `HistoryDiff` + feuille « Historique du fichier », ⌃⌘H) : copie à l'ouverture, à chaque enregistrement et avant que l'IA n'écrive (au plus une toutes les 30 s) ; liste des versions avec la raison ; vue « Différences » ou « Version complète » ; Restaurer (le texte actuel est gardé avant) ; Copier ; effacer pour un fichier ou tout ; réglages : activer, nombre de versions (5…200), place utilisée. Mode focus (⌃⌘↩) : seul l'éditeur reste, centré, bouton « Quitter le mode focus » ; la disposition d'avant n'est jamais perdue (rien n'est enregistré en mode focus) ; 9 tests
 - [x] 9e. Finitions : Réglages > Raccourcis rempli (liste en lecture seule, 6 groupes, FR/EN, reprise des menus) ; chaque réglage vérifié (tous utilisés par l'app) ; 584 clés FR = 584 clés EN, aucun texte en dur ; conflit de nom `LineDiff` réglé (`HistoryDiff`) ; build sans avertissement ; app lancée : ~105 Mo, 0 % de processeur au repos ; tous les tests passent
-- [ ] Livraison : app sur le disque SATA + push GitHub
+- [x] Livraison : app sur le disque SATA + push GitHub (13/12/2026)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
