@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 13 (notebooks Jupyter)
-**Sous-tâche en cours :** étape 14 à démarrer
-**Dernier fichier modifié :** Tests/WorkbenchTests/NotebookExecutionTests.swift
+**Étape actuelle :** 14 (leçons / mode professeur)
+**Sous-tâche en cours :** 14b (vérification des exercices)
+**Dernier fichier modifié :** Tests/CoreTests/LessonsTests.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -30,7 +30,7 @@
 | 11. Aperçus Python à fenêtre | ✅ | 11a pygame · 11b tkinter · 11c PyQt/PySide |
 | 12. Aperçu SwiftUI | ✅ | 12a fenêtre native, 12b choix du #Preview |
 | 13. Notebooks Jupyter (.ipynb) | ✅ | cellules, noyau Python, exécution par cellule |
-| 14. Leçons / mode professeur | ⬜ | parcours, exercices, quiz, indices, suivi |
+| 14. Leçons / mode professeur | 🟡 | parcours, exercices, quiz, indices, suivi |
 | 15. Inspecteur de données | ⬜ | DataFrames en tableau, plotly |
 | 16. Éditeur avancé | ⬜ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
 | 17. Historique IA et session | ⬜ | conversations IA par projet, restauration de session |
@@ -141,6 +141,13 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 13b — Noyau Python persistant (`Runtime/bc_kernel.py`) et sa session Swift (`PythonKernel`) : variables gardées, sorties riches, `input()`, figures matplotlib, Ctrl-C qui garde les variables ; 13 tests. Correctif : les processus lancés partent avec un masque de signaux vide (sinon SIGINT restait bloqué)
 - [x] 13c — Exécution des cellules : bouton ▶ par cellule, ⇧↩ (exécute et passe à la suivante), ⌘↩ (exécute sur place), « Tout exécuter » (s'arrête à la première erreur, les suivantes sont marquées « annulée »), Interrompre, Redémarrer, état du noyau (pastille), champ `input()` dans la cellule, sorties et compteurs enregistrés dans le .ipynb. Un noyau par notebook, lancé dans le dossier du fichier, avec les paquets du projet et le mode sécurisé ; arrêté à la fermeture de l'onglet ou de l'app. Nouvelle cible de tests WorkbenchTests : NotebookExecutionTests (10).
 - [x] Livraison : app sur le disque SATA + README + push GitHub (14/12/2026)
+
+## Étape 14 — sous-tâches
+- [x] 14a — Modèle des leçons (`Core/Lessons.swift`) : parcours, leçon (explication, exercice, vérifications, 3 indices, quiz) en français et en anglais ; parcours Python intégré ; suivi de progression enregistré (exercices réussis, indices vus, essais, meilleur score aux quiz)
+- [ ] 14b — Vérification des exercices (`Execution/LessonChecker` + `Runtime/bc_lesson.py`) : le code de l'élève est exécuté à part (mode sûr, délai), puis chaque vérification est évaluée ; résultat par vérification
+- [ ] 14c — Mode Leçons dans l'app : onglet « Leçons » de la barre latérale (parcours, progression), panneau de la leçon (explication, « Vérifier », indices un par un, solution débloquée après 3 indices ou 3 essais, quiz), exercice ouvert dans l'éditeur, relecture par l'IA sans donner la solution
+- [ ] 14d — Exercices générés par l'IA selon le niveau (format JSON vérifié, avec indices et vérifications) + tests
+- [ ] Livraison : app sur le disque SATA + README + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
