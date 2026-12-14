@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 14 (leçons / mode professeur)
-**Sous-tâche en cours :** Livraison de l'étape 14
-**Dernier fichier modifié :** Tests/AIEngineTests/LessonGeneratorTests.swift
+**Étape actuelle :** 15 (inspecteur de données)
+**Sous-tâche en cours :** 15a — préparation
+**Dernier fichier modifié :** README.md
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -30,7 +30,7 @@
 | 11. Aperçus Python à fenêtre | ✅ | 11a pygame · 11b tkinter · 11c PyQt/PySide |
 | 12. Aperçu SwiftUI | ✅ | 12a fenêtre native, 12b choix du #Preview |
 | 13. Notebooks Jupyter (.ipynb) | ✅ | cellules, noyau Python, exécution par cellule |
-| 14. Leçons / mode professeur | 🟡 | parcours, exercices, quiz, indices, suivi |
+| 14. Leçons / mode professeur | ✅ | parcours, exercices, quiz, indices, suivi |
 | 15. Inspecteur de données | ⬜ | DataFrames en tableau, plotly |
 | 16. Éditeur avancé | ⬜ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
 | 17. Historique IA et session | ⬜ | conversations IA par projet, restauration de session |
@@ -147,7 +147,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 14b — Vérification des exercices (`Execution/LessonChecker` + `Runtime/bc_lesson.py`) : le code de l'élève est exécuté à part (mode sûr, délai), puis chaque vérification est évaluée ; résultat par vérification
 - [x] 14c — Mode Leçons dans l'app : onglet « Leçons » de la barre latérale (parcours, progression), panneau de la leçon (explication, « Vérifier », indices un par un, solution débloquée après 3 indices ou 3 essais, quiz), exercice ouvert dans l'éditeur, relecture par l'IA sans donner la solution. `LessonsModel.swift` + `LessonPane.swift` (remplace l'aperçu pendant une leçon, disposition « Leçon »), exercices dans `Application Support/BetterCoding/Lessons`. Tests : LessonsModelTests (7)
 - [x] 14d — Exercices générés par l'IA selon le niveau (format JSON vérifié, avec indices et vérifications) + tests — `AIEngine/LessonGenerator.swift` (demande + lecture du JSON, vérifications dangereuses refusées), `LessonsModel.generate` (2 essais, la solution doit réussir et le code de départ échouer, vérifié avec Python), section « Exercice de l'IA » dans la liste des leçons (sujet facultatif, suppression par clic droit) ; tests LessonGeneratorTests (7) + LessonsGenerationTests (3)
-- [ ] Livraison : app sur le disque SATA + README + push GitHub
+- [x] Livraison : app sur le disque SATA + README + push GitHub (14/12/2026)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 

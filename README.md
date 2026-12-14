@@ -107,6 +107,13 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - **Réglages > Musique** : activer, choisir le lecteur (automatique, Musique ou Spotify), afficher dans la barre, afficher la pochette.
 - Pilotage par AppleScript : la première fois, macOS demande l'autorisation (Réglages Système > Confidentialité et sécurité > Automatisation). Un lecteur fermé n'est jamais lancé. Rien n'est interrogé quand l'app n'est pas au premier plan.
 
+### Leçons (mode professeur)
+- **Parcours Python** pas à pas : chaque leçon explique une notion, puis propose un exercice à faire **directement dans l'éditeur**.
+- **Vérifier** : le code est lancé et contrôlé (résultats attendus, sortie) ; les vérifications réussies ou ratées s'affichent une par une.
+- **Indices** dévoilés un à un, **solution** débloquée après quelques essais, petit **quiz** à la fin de la leçon.
+- **Progression** gardée sur le Mac (leçons terminées, essais, indices utilisés).
+- **Exercices créés par l'IA** : on tape un sujet (« listes », « boucles while »…), l'IA écrit un exercice adapté à votre niveau. Avant de le proposer, l'app vérifie que la solution passe toutes les vérifications et que le code de départ ne les passe pas ; sinon l'IA recommence. Clic droit pour supprimer un exercice créé.
+
 ### Reste de l'interface
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
 - **Git** : branche et état dans la barre, marques de couleur dans l'explorateur (modifié, ajouté, non suivi), barres de différences dans la marge de l'éditeur, panneau de commit (indexer, désindexer, message, valider).
@@ -137,7 +144,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 10–11 | Jeux pygame dans l'aperçu, fenêtres tkinter / Qt | ✅ |
 | 12 | Aperçu SwiftUI : fenêtre native, choix du #Preview, ancienne vue gardée pendant la recompilation | ✅ |
 | 13 | Notebooks Jupyter : lecture, édition, noyau Python, exécution des cellules | ✅ |
-| 14–19 | Leçons, inspecteur de données, éditeur avancé, historique IA, export, raccourcis | ⏳ |
+| 14 | Leçons : parcours Python, vérification dans l'éditeur, indices, quiz, progression, exercices créés par l'IA | ✅ |
+| 15–19 | Inspecteur de données, éditeur avancé, historique IA, export, raccourcis | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).
