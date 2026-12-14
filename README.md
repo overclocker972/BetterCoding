@@ -53,6 +53,7 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
   - **pygame** : le jeu s'affiche dans l'aperçu (≈30 images/s) ; clavier et souris lui sont renvoyés ;
   - **tkinter** et **PyQt / PySide** : la vraie fenêtre, sans bordure, est posée sur l'aperçu et suit ses déplacements ; elle se cache quand l'aperçu n'est plus visible, et l'éditeur garde le clavier ;
   - Qt n'est pas livré avec l'app : `pip install PySide6` (le bouton « installer le module manquant » le propose).
+- **Aperçu SwiftUI** : un fichier Swift avec `#Preview` (ou une vue `View`) est compilé à part et sa **vraie fenêtre native** est posée sur l'aperçu. S'il y a plusieurs `#Preview`, une barre permet de choisir lequel afficher. Pendant la recompilation, l'ancienne vue reste affichée (« Mise à jour… ») ; si la compilation échoue, elle reste aussi et les erreurs s'affichent dans l'éditeur. Il faut les outils Swift (Command Line Tools ou Xcode).
 - **Apps web Python** : un script Flask, FastAPI ou **Streamlit** est lancé à part et sa page s'affiche dans l'aperçu ; arrêté à la fermeture.
 - **Désactivable** : réglage « Aperçu en direct », bouton de la barre d'outils (⌥⌘P) et mode **aperçu manuel** (mise à jour avec ⌘R).
 
@@ -121,13 +122,15 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 2 | Éditeur complet (coloration maison incrémentale, minimap, multi-curseurs, repli), explorateur de projets | ✅ |
 | 3 | Python embarqué, bac à sable système, réserve de processus chauds, valeurs inline | ✅ |
 | 4 | Moniteur de ressources (CPU, mémoire, GPU, moteur neuronal, thermique, énergie, par processus) | ✅ |
-| 5 | Aperçu des frameworks web : serveur de dev ✅, Flask/Streamlit ✅, pygame/tkinter/PyQt ✅ ; SwiftUI ⬜ | 🟡 |
+| 5 | Aperçu des frameworks web : serveur de dev, Flask/Streamlit, pygame/tkinter/PyQt, SwiftUI | ✅ |
 | 6 | IA Apple Intelligence : chat, diff Appliquer/Refuser, débogage, clic droit, autocomplétion, réglages | ✅ |
 | 6 bis | Modèles locaux : catalogue, téléchargement, llama.cpp, MLX, réglages, modèle par usage | ✅ |
 | 7 | Mini-lecteur de musique (Musique, Spotify) | ✅ |
 | 8 | Fonctions IDE : palette, l'IA écrit dans l'éditeur, Git, LSP, débogueur Python | ✅ |
 | 9 | Autres langages, paquets Python, pytest, historique local, mode focus, réglages complets | ✅ |
-| 10–19 | Leçons, notebooks, aperçus pygame / SwiftUI | ⏳ |
+| 10–11 | Jeux pygame dans l'aperçu, fenêtres tkinter / Qt | ✅ |
+| 12 | Aperçu SwiftUI : fenêtre native, choix du #Preview, ancienne vue gardée pendant la recompilation | ✅ |
+| 13–19 | Notebooks, leçons, inspecteur de données, éditeur avancé, historique IA, export, raccourcis | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).
