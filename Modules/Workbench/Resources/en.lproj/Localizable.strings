@@ -684,3 +684,17 @@
 "notebook.markdown.placeholder" = "Empty text cell — double-click to write.";
 "notebook.output.truncated" = "… output cut (too long).";
 "notebook.output.unsupported" = "This output can't be shown here.";
+"notebook.runAll" = "Run All";
+"notebook.runAll.help" = "Run every code cell in order (stops at the first error)";
+"notebook.interrupt" = "Interrupt the running cell (variables are kept)";
+"notebook.restart" = "Restart the kernel (all variables are forgotten)";
+"notebook.kernel.busy" = "Python kernel busy";
+"notebook.kernel.idle" = "Python kernel ready";
+"notebook.kernel.off" = "Kernel stopped — it starts on the first run";
+"notebook.kernel.noPython" = "Python not found: install Python 3 to run cells.";
+"notebook.kernel.unsupported" = "Only Python notebooks can be run here.";
+"notebook.cell.run" = "Run cell (⌘↩; ⇧↩ runs and moves to the next one)";
+"notebook.run.cancelled" = "Not run: an earlier cell failed or was interrupted.";
+"notebook.run.dead" = "The kernel stopped while running. Run the cell again to start a new one.";
+"notebook.input.placeholder" = "Your answer";
+"notebook.input.send" = "Send the answer";

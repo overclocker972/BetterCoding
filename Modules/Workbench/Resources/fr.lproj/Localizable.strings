@@ -684,3 +684,17 @@
 "notebook.markdown.placeholder" = "Cellule de texte vide — double-clique pour écrire.";
 "notebook.output.truncated" = "… sortie coupée (trop longue).";
 "notebook.output.unsupported" = "Sortie non affichable ici.";
+"notebook.runAll" = "Tout exécuter";
+"notebook.runAll.help" = "Exécute toutes les cellules de code dans l'ordre (s'arrête à la première erreur)";
+"notebook.interrupt" = "Interrompre la cellule en cours (les variables restent)";
+"notebook.restart" = "Redémarrer le noyau (toutes les variables sont oubliées)";
+"notebook.kernel.busy" = "Noyau Python occupé";
+"notebook.kernel.idle" = "Noyau Python prêt";
+"notebook.kernel.off" = "Noyau arrêté — il démarre à la première exécution";
+"notebook.kernel.noPython" = "Python introuvable : installe Python 3 pour exécuter les cellules.";
+"notebook.kernel.unsupported" = "Seuls les notebooks Python peuvent être exécutés ici.";
+"notebook.cell.run" = "Exécuter la cellule (⌘↩ ; ⇧↩ exécute et passe à la suivante)";
+"notebook.run.cancelled" = "Pas exécutée : une cellule précédente a échoué ou a été interrompue.";
+"notebook.run.dead" = "Le noyau s'est arrêté pendant l'exécution. Relance la cellule pour en démarrer un neuf.";
+"notebook.input.placeholder" = "Ta réponse";
+"notebook.input.send" = "Envoyer la réponse";

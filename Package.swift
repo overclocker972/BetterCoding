@@ -157,6 +157,7 @@ let package = Package(
         .testTarget(name: "LocalInferenceTests", dependencies: ["LocalInference", "AIEngine", "LocalModels"], path: "Tests/LocalInferenceTests"),
         .testTarget(name: "GitKitTests", dependencies: ["GitKit"], path: "Tests/GitKitTests"),
         .testTarget(name: "LanguageServerTests", dependencies: ["LanguageServer"], path: "Tests/LanguageServerTests"),
+        .testTarget(name: "WorkbenchTests", dependencies: ["Workbench", "Core", "Execution"], path: "Tests/WorkbenchTests"),
         .testTarget(
             name: "SettingsStoreTests",
             dependencies: ["SettingsStore", "Core"],

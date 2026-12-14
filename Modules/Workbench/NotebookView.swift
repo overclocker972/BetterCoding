@@ -3,6 +3,7 @@ import AppKit
 import Core
 import DesignSystem
 import SettingsStore
+import Execution
 
 /// Un notebook Jupyter (`.ipynb`) affiché en cellules : code coloré, texte Markdown
 /// mis en forme, sorties (texte, images, erreurs).
@@ -58,6 +59,10 @@ struct NotebookView: View {
                             canMoveUp: index > 0,
                             canMoveDown: index < notebook.cells.count - 1,
                             wantsFocus: editor.focusRequest == cell.id,
+                            isRunning: editor.pendingCells.contains(cell.id),
+                            note: editor.cellNotes[cell.id],
+                            inputRequest: editor.inputRequest?.cellID == cell.id ? editor.inputRequest : nil,
+                            canRun: editor.canRun,
                             editor: editor
                         )
                         .equatable()
@@ -131,15 +136,16 @@ private struct NotebookToolbar: View {
     var body: some View {
         HStack(spacing: 10) {
             NotebookAddButtons(editor: editor, after: editor.selectedCellID)
+            Divider().frame(height: 16)
+            runButtons
             Spacer(minLength: 8)
-            Label {
-                Text(verbatim: kernelName)
-            } icon: {
-                Image(systemName: "cpu")
+            if editor.pythonMissing {
+                Label { Text(l: "notebook.kernel.noPython") } icon: { Image(systemName: "exclamationmark.triangle.fill") }
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .lineLimit(1)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
+            kernelStatus
             Button {
                 editor.clearAllOutputs()
             } label: {
@@ -164,6 +170,48 @@ private struct NotebookToolbar: View {
 
     private var kernelName: String {
         notebook.metadata["kernelspec"]?["display_name"]?.stringValue ?? notebook.language.capitalized
+    }
+
+    @ViewBuilder private var runButtons: some View {
+        let unsupported = !editor.canRun
+        Button {
+            editor.flush()
+            editor.runAll()
+        } label: {
+            Label { Text(l: "notebook.runAll") } icon: { Image(systemName: "play.fill") }
+        }
+        .disabled(unsupported || !notebook.cells.contains { $0.kind == .code })
+        .help(unsupported ? L("notebook.kernel.unsupported") : L("notebook.runAll.help"))
+        Button {
+            editor.interrupt()
+        } label: {
+            Image(systemName: "stop.fill")
+        }
+        .disabled(!editor.isBusy)
+        .help(L("notebook.interrupt"))
+        Button {
+            editor.restartKernel()
+        } label: {
+            Image(systemName: "arrow.counterclockwise")
+        }
+        .disabled(!editor.hasKernel)
+        .help(L("notebook.restart"))
+    }
+
+    /// Nom du noyau et pastille : occupé (orange), prêt (vert), arrêté (gris).
+    private var kernelStatus: some View {
+        let (color, key): (Color, String) =
+            if editor.isBusy { (.orange, "notebook.kernel.busy") }
+            else if editor.hasKernel { (.green, "notebook.kernel.idle") }
+            else { (.secondary, "notebook.kernel.off") }
+        return HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(verbatim: kernelName)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .help(L(dynamic: key))
     }
 }
 
@@ -203,6 +251,10 @@ private struct NotebookCellView: View, Equatable {
     let canMoveUp: Bool
     let canMoveDown: Bool
     let wantsFocus: Bool
+    let isRunning: Bool
+    let note: KernelCellStatus?
+    let inputRequest: NotebookInputRequest?
+    let canRun: Bool
     let editor: NotebookEditor
 
     @ViewState private var isHovered = false
@@ -211,7 +263,9 @@ private struct NotebookCellView: View, Equatable {
         lhs.cell == rhs.cell && lhs.syntax == rhs.syntax && lhs.fontSize == rhs.fontSize
             && lhs.isSelected == rhs.isSelected && lhs.isEditingMarkdown == rhs.isEditingMarkdown
             && lhs.canMoveUp == rhs.canMoveUp && lhs.canMoveDown == rhs.canMoveDown
-            && lhs.wantsFocus == rhs.wantsFocus && lhs.editor === rhs.editor
+            && lhs.wantsFocus == rhs.wantsFocus && lhs.isRunning == rhs.isRunning
+            && lhs.note == rhs.note && lhs.inputRequest == rhs.inputRequest
+            && lhs.canRun == rhs.canRun && lhs.editor === rhs.editor
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 8, style: .continuous) }
@@ -223,11 +277,28 @@ private struct NotebookCellView: View, Equatable {
                 .padding(.top, 9)
             VStack(alignment: .leading, spacing: 0) {
                 input
-                if cell.kind == .code, !cell.outputs.isEmpty {
+                if cell.kind == .code, !cell.outputs.isEmpty || note != nil || inputRequest != nil {
                     Rectangle().fill(Palette.hairline).frame(height: 1)
-                    NotebookOutputsView(outputs: cell.outputs, fontSize: fontSize)
-                        .equatable()
-                        .padding(10)
+                    VStack(alignment: .leading, spacing: 8) {
+                        if !cell.outputs.isEmpty {
+                            NotebookOutputsView(outputs: cell.outputs, fontSize: fontSize)
+                                .equatable()
+                        }
+                        if let inputRequest {
+                            NotebookInputField(request: inputRequest, fontSize: fontSize, editor: editor)
+                                .id(inputRequest.prompt)
+                        }
+                        if let note {
+                            Label {
+                                Text(l: note == .dead ? "notebook.run.dead" : "notebook.run.cancelled")
+                            } icon: {
+                                Image(systemName: note == .dead ? "bolt.slash" : "forward.end")
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(10)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -257,7 +328,7 @@ private struct NotebookCellView: View, Equatable {
 
     @ViewBuilder private var gutter: some View {
         if cell.kind == .code {
-            Text(verbatim: "[\(cell.executionCount.map(String.init) ?? " ")]:")
+            Text(verbatim: isRunning ? "[*]:" : "[\(cell.executionCount.map(String.init) ?? " ")]:")
                 .font(.system(size: max(fontSize - 2, 9), design: .monospaced))
                 .foregroundStyle(isSelected ? Color.accentColor : .secondary)
         }
@@ -288,7 +359,8 @@ private struct NotebookCellView: View, Equatable {
                 wantsFocus: wantsFocus,
                 onChange: { [editor, id = cell.id] text in editor.setSource(text, of: id) },
                 onFocus: { [editor, id = cell.id] in editor.select(id) },
-                onShiftReturn: { [editor, id = cell.id] in editor.advance(from: id) },
+                onShiftReturn: { [editor, id = cell.id] in editor.runAndAdvance(id) },
+                onCommandReturn: { [editor, id = cell.id] in editor.run([id]) },
                 onEscape: { [editor, id = cell.id] in editor.finishMarkdown(id) },
                 onFocusHandled: { [editor] in editor.focusRequest = nil }
             )
@@ -315,6 +387,15 @@ private struct NotebookCellView: View, Equatable {
             .menuStyle(.borderlessButton)
             .fixedSize()
             .help(L("notebook.cell.type"))
+            if cell.kind == .code {
+                toolButton(
+                    isRunning ? "hourglass" : "play.fill",
+                    help: canRun ? L("notebook.cell.run") : L("notebook.kernel.unsupported"),
+                    enabled: canRun && !isRunning
+                ) {
+                    editor.run([cell.id])
+                }
+            }
             toolButton("arrow.up", help: L("notebook.cell.moveUp"), enabled: canMoveUp) {
                 editor.moveCell(cell.id, by: -1)
             }
@@ -492,6 +573,46 @@ struct NotebookOutputsView: View, Equatable {
 // MARK: - Éditeur de texte d'une cellule
 
 /// Un petit éditeur AppKit par cellule : coloration, annuler, hauteur qui suit le texte.
+// MARK: - Réponse à input()
+
+/// Champ affiché sous une cellule qui attend `input()` ; ↩ envoie la réponse au noyau.
+private struct NotebookInputField: View {
+    let request: NotebookInputRequest
+    let fontSize: Double
+    let editor: NotebookEditor
+
+    @ViewState private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if !request.prompt.isEmpty {
+                Text(verbatim: request.prompt)
+                    .foregroundStyle(.secondary)
+            }
+            Group {
+                if request.password {
+                    SecureField(L("notebook.input.placeholder"), text: $text)
+                } else {
+                    TextField(L("notebook.input.placeholder"), text: $text)
+                }
+            }
+            .textFieldStyle(.roundedBorder)
+            .focused($focused)
+            .onSubmit { editor.provideInput(text) }
+            Button {
+                editor.provideInput(text)
+            } label: {
+                Image(systemName: "return")
+            }
+            .buttonStyle(.borderless)
+            .help(L("notebook.input.send"))
+        }
+        .font(.system(size: fontSize, design: .monospaced))
+        .onAppear { focused = true }
+    }
+}
+
 private struct CellTextView: NSViewRepresentable {
     let text: String
     let syntax: SyntaxLanguage
@@ -501,6 +622,7 @@ private struct CellTextView: NSViewRepresentable {
     let onChange: @MainActor (String) -> Void
     let onFocus: @MainActor () -> Void
     let onShiftReturn: @MainActor () -> Void
+    let onCommandReturn: @MainActor () -> Void
     let onEscape: @MainActor () -> Void
     let onFocusHandled: @MainActor () -> Void
 
@@ -543,6 +665,7 @@ private struct CellTextView: NSViewRepresentable {
         coordinator.parent = self
         textView.onFocus = onFocus
         textView.onShiftReturn = onShiftReturn
+        textView.onCommandReturn = onCommandReturn
         textView.onEscape = onEscape
 
         let highlighter = coordinator.highlighter
@@ -612,10 +735,11 @@ private struct CellTextView: NSViewRepresentable {
     }
 }
 
-/// NSTextView d'une cellule : signale le focus, ⇧↩ et Échap.
+/// NSTextView d'une cellule : signale le focus, ⇧↩ (exécuter et avancer), ⌘↩ (exécuter) et Échap.
 final class CellNSTextView: NSTextView {
     var onFocus: (@MainActor () -> Void)?
     var onShiftReturn: (@MainActor () -> Void)?
+    var onCommandReturn: (@MainActor () -> Void)?
     var onEscape: (@MainActor () -> Void)?
     private var pendingFocus = false
 
@@ -623,6 +747,17 @@ final class CellNSTextView: NSTextView {
         let accepted = super.becomeFirstResponder()
         if accepted { onFocus?() }
         return accepted
+    }
+
+    /// ⌘↩ passe par les raccourcis avant `keyDown` : on le prend ici quand la cellule a le focus.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if (event.keyCode == 36 || event.keyCode == 76), modifiers == .command,
+           window?.firstResponder === self, let onCommandReturn {
+            onCommandReturn()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 
     override func keyDown(with event: NSEvent) {

@@ -7,6 +7,7 @@ import SystemMonitor
 import AIEngine
 import MusicControl
 import AppKit
+import Execution
 
 /// Racine de l'état de l'app : créée une fois, partagée par toutes les fenêtres.
 @MainActor
@@ -66,6 +67,14 @@ public final class AppModel {
         debugger.extraPythonPaths = { [packages] in packages.searchPaths() }
         tests.extraPythonPaths = { [packages] in packages.searchPaths() }
         tests.projectFolder = { [packages] in packages.projectFolder }
+        // Un noyau Python par notebook, lancé dans le dossier du fichier.
+        notebooks.makeKernel = { [settings, packages] file in
+            guard let python = PythonLocator.defaultInterpreter() else { return nil }
+            return PythonKernel(
+                interpreter: python, workingDirectory: file.deletingLastPathComponent(),
+                extraPaths: packages.searchPaths(), sandboxed: settings.values.safeModeEnabled
+            )
+        }
 
         palette.commandsProvider = { [weak self] in self?.paletteCommands() ?? [] }
 
@@ -122,9 +131,10 @@ public final class AppModel {
         // Rien ne se perd en quittant : les frappes pas encore enregistrées partent tout de suite.
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
-        ) { [workspace, live, languageServer, debugger] _ in
+        ) { [workspace, live, languageServer, debugger, notebooks] _ in
             MainActor.assumeIsolated {
                 debugger.stop()
+                notebooks.shutdownAll()
                 workspace.saveAll()
                 live.stopDevServer()
                 live.stopWebApp()

@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 13 (notebooks Jupyter)
-**Sous-tâche en cours :** 13c (exécution des cellules)
-**Dernier fichier modifié :** Tests/ExecutionTests/PythonKernelTests.swift
+**Sous-tâche en cours :** livraison de l'étape 13
+**Dernier fichier modifié :** Tests/WorkbenchTests/NotebookExecutionTests.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -139,7 +139,8 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 ## Étape 13 — sous-tâches
 - [x] 13a — Lecture, affichage et édition des .ipynb : `Core/Notebook.swift` (format nbformat 4, JSON réécrit à l'identique), `Core/MarkdownBlocks.swift` (cellules de texte), `NotebookModel.swift` + `NotebookView.swift` (cellules colorées, Markdown mis en forme, sorties texte/images/erreurs, ⇧↩, ajouter/déplacer/supprimer, vue JSON). Tests : NotebookTests (10), MarkdownBlocksTests (7).
 - [x] 13b — Noyau Python persistant (`Runtime/bc_kernel.py`) et sa session Swift (`PythonKernel`) : variables gardées, sorties riches, `input()`, figures matplotlib, Ctrl-C qui garde les variables ; 13 tests. Correctif : les processus lancés partent avec un masque de signaux vide (sinon SIGINT restait bloqué)
-- [ ] 13c — Exécution des cellules (⇧↩, tout exécuter, redémarrer, interrompre, sorties enregistrées)
+- [x] 13c — Exécution des cellules : bouton ▶ par cellule, ⇧↩ (exécute et passe à la suivante), ⌘↩ (exécute sur place), « Tout exécuter » (s'arrête à la première erreur, les suivantes sont marquées « annulée »), Interrompre, Redémarrer, état du noyau (pastille), champ `input()` dans la cellule, sorties et compteurs enregistrés dans le .ipynb. Un noyau par notebook, lancé dans le dossier du fichier, avec les paquets du projet et le mode sécurisé ; arrêté à la fermeture de l'onglet ou de l'app. Nouvelle cible de tests WorkbenchTests : NotebookExecutionTests (10).
+- [ ] Livraison : app sur le disque SATA + README + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
