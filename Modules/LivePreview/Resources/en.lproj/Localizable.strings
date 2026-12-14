@@ -4,3 +4,4 @@
 "Sortie" = "Output";
 "Variables" = "Variables";
 "Le script n'a rien affiché." = "The script didn't display anything.";
+"%lld lignes sur %lld — grille complète dans l'onglet Variables." = "%lld of %lld rows — full grid in the Variables tab.";

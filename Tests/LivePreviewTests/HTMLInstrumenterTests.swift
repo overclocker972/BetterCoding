@@ -96,4 +96,23 @@ struct PythonReportRendererTests {
         #expect(html.contains("<svg data-bc-line=\"3\"></svg>"))
         #expect(html.contains("<th>x</th>"))
     }
+
+    @Test func showsFirstRowsOfDataTables() {
+        let rows = (0..<30).map { ["\($0)", "<nom\($0)>"] }
+        let table = DataTable(columns: ["n", "nom"], kinds: [.number, .text],
+                              index: (0..<30).map { "r\($0)" }, rows: rows,
+                              totalRows: 1000, totalColumns: 2)
+        var output = PythonRunOutput()
+        output.apply(.message(.variables([
+            VariableSnapshot(name: "df", type: "DataFrame", repr: "…", table: table),
+        ])))
+        let html = PythonReportRenderer.render(output).html
+        #expect(html.contains("class=\"dataframe\""))
+        #expect(html.contains("df · 1000 × 2"))
+        #expect(html.contains("&lt;nom19&gt;"))
+        #expect(!html.contains("&lt;nom20&gt;"))
+        #expect(html.contains("<td class=\"num\">7</td>"))
+        #expect(html.contains("<th class=\"index\">r3</th>"))
+        #expect(html.contains("1000"))
+    }
 }

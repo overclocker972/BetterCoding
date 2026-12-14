@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 15 (inspecteur de données)
-**Sous-tâche en cours :** 15b — onglet Variables et vue de données
-**Dernier fichier modifié :** Tests/ExecutionTests/DataTableTests.swift
+**Sous-tâche en cours :** 15c — graphiques plotly
+**Dernier fichier modifié :** Modules/Workbench/VariablesPane.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -151,7 +151,9 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 
 ## Étape 15 — sous-tâches
 - [x] 15a — Tableaux côté Python (`describe_table` dans runner.py : DataFrame, Series, ndarray, listes de lignes ou de dicts ; 500 lignes, 50 colonnes, 20 000 cellules au plus ; pandas/numpy jamais importés par le runtime) + modèle Swift `DataTable` (tri numérique, recherche, statistiques, CSV) / `VariableSnapshot.table` ; tests DataTableTests (5) + RuntimeTableTests (2)
-- [ ] 15b — Onglet « Variables » du panneau du bas, vue de données (grille, tri, recherche, statistiques, copie CSV), petit tableau dans l'aperçu
+- [x] 15b — Onglet « Variables » du panneau du bas, vue de données (grille, tri, recherche, statistiques, copie CSV), petit tableau dans l'aperçu
+  - `VariablesPane.swift` : liste filtrable + `DataGridView` (en-têtes cliquables : croissant → décroissant → ordre d'origine, recherche, ligne Σ min/max/moyenne/vides, copie CSV des lignes affichées, mention « aperçu » si tronqué).
+  - `BottomTab.variables` ; `PythonReportRenderer.tableHTML` (20 premières lignes). Test : `PythonReportRendererTests.showsFirstRowsOfDataTables`.
 - [ ] 15c — Graphiques plotly dans l'aperçu (paquet embarqué, shim `bc_plotly`, plotly.min.js intégré)
 - [ ] Livraison : app sur le disque SATA + README + push GitHub
 

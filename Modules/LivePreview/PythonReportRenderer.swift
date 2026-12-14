@@ -35,6 +35,9 @@ public enum PythonReportRenderer {
                 body += "<tr><th>\(escape(variable.name))</th><td class=\"type\">\(escape(variable.type))</td><td><code>\(escape(variable.repr))</code></td></tr>"
             }
             body += "</table></section>"
+            for variable in output.variables {
+                if let table = variable.table { body += tableHTML(name: variable.name, table: table) }
+            }
         }
         if body.isEmpty {
             body = #"<p class="empty">\#(escape(String(localized: "Le script n'a rien affiché.", bundle: .module)))</p>"#
@@ -47,6 +50,38 @@ public enum PythonReportRenderer {
         <body>\(body)</body></html>
         """
         return PreviewDocument(kind: .report, html: html, baseURL: baseURL)
+    }
+
+    /// Nombre de lignes d'un tableau montrées dans le rapport (la grille complète
+    /// est dans l'onglet « Variables »).
+    static let previewRows = 20
+
+    /// Petit aperçu HTML d'un DataFrame / tableau : 20 premières lignes.
+    static func tableHTML(name: String, table: DataTable) -> String {
+        var html = #"<section class="dataframe"><h3>\#(escape(name)) · \#(escape(table.shapeText))</h3><div class="scroll"><table>"#
+        html += "<tr>"
+        if table.index != nil { html += "<th></th>" }
+        for column in table.columns { html += "<th>\(escape(column))</th>" }
+        html += "</tr>"
+        let shown = min(table.rows.count, previewRows)
+        for row in 0..<shown {
+            html += "<tr>"
+            if let index = table.index, row < index.count {
+                html += #"<th class="index">\#(escape(index[row]))</th>"#
+            }
+            for column in table.columns.indices {
+                let numeric = table.kind(of: column) == .number
+                html += numeric ? #"<td class="num">"# : "<td>"
+                html += escape(table.cell(row, column)) + "</td>"
+            }
+            html += "</tr>"
+        }
+        html += "</table></div>"
+        if table.totalRows > shown || table.totalColumns > table.columns.count {
+            let format = String(localized: "%lld lignes sur %lld — grille complète dans l'onglet Variables.", bundle: .module)
+            html += #"<p class="more">\#(escape(String(format: format, shown, table.totalRows)))</p>"#
+        }
+        return html + "</section>"
     }
 
     private static func imageHTML(_ image: RenderedImage) -> String {
@@ -101,6 +136,13 @@ public enum PythonReportRenderer {
     th { font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
     td.type { color: var(--muted); font-size: 12px; white-space: nowrap; }
     td code { word-break: break-word; }
+    .dataframe .scroll { overflow-x: auto; }
+    .dataframe table { width: auto; font: 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
+    .dataframe th, .dataframe td { white-space: nowrap; padding: 3px 10px; }
+    .dataframe tr:first-child th { border-bottom: 1px solid var(--line); }
+    .dataframe th.index { color: var(--muted); font-weight: 400; }
+    .dataframe td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .dataframe .more { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
     .empty { color: var(--muted); text-align: center; margin-top: 30vh; }
     """
 }

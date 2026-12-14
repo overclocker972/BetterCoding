@@ -743,3 +743,16 @@
 "lessons.generate.noAI" = "Aucune IA n'est disponible : choisissez-en une dans les Réglages.";
 "lessons.generate.failed" = "L'IA n'a pas réussi à créer un exercice valable. Réessayez.";
 "lessons.generate.remove" = "Supprimer cet exercice";
+
+/* Onglet Variables (étape 15) */
+"bottom.variables" = "Variables";
+"variables.empty" = "Aucune variable";
+"variables.empty.hint" = "Lance un script Python : ses variables, DataFrame et tableaux apparaîtront ici.";
+"variables.filter" = "Filtrer les variables";
+"variables.search" = "Rechercher dans le tableau";
+"variables.matches %lld" = "%lld ligne(s) trouvée(s)";
+"variables.stats" = "Statistiques des colonnes numériques";
+"variables.copyCSV" = "Copier les lignes affichées en CSV";
+"variables.truncated %lld %lld %lld %lld" = "Aperçu : %1$lld lignes × %2$lld colonnes sur %3$lld × %4$lld.";
+"variables.sortHelp %@" = "Trier par « %@ »";
+"variables.missing %lld" = "%lld vide(s)";

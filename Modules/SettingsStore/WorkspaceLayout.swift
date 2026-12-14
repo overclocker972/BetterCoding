@@ -2,7 +2,7 @@ import Core
 
 /// Onglets du panneau du bas.
 public enum BottomTab: String, Codable, CaseIterable, Sendable {
-    case terminal, output, problems, previewConsole, debug, tests
+    case terminal, output, problems, previewConsole, debug, tests, variables
 }
 
 /// Préréglages de disposition accessibles en un clic.

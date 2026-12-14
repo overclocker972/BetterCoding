@@ -25,6 +25,7 @@ struct BottomPanel: View {
                     Text(consoleTitle).tag(BottomTab.previewConsole)
                     Text(l: "bottom.debug").tag(BottomTab.debug)
                     Text(testsTitle).tag(BottomTab.tests)
+                    Text(l: "bottom.variables").tag(BottomTab.variables)
                 } label: { EmptyView() }
                 .pickerStyle(.segmented)
                 .fixedSize()
@@ -48,6 +49,7 @@ struct BottomPanel: View {
                 case .previewConsole: PreviewConsoleContent()
                 case .debug: DebugContent()
                 case .tests: TestsContent()
+                case .variables: VariablesContent()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -91,6 +93,8 @@ struct BottomPanel: View {
             DebugControls()
         case .tests:
             TestsControls()
+        case .variables:
+            EmptyView()
         }
     }
 }

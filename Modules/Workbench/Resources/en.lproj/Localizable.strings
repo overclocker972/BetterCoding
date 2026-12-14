@@ -743,3 +743,16 @@
 "lessons.generate.noAI" = "No AI is available: choose one in Settings.";
 "lessons.generate.failed" = "The AI could not create a valid exercise. Try again.";
 "lessons.generate.remove" = "Delete this exercise";
+
+/* Variables tab (step 15) */
+"bottom.variables" = "Variables";
+"variables.empty" = "No variables";
+"variables.empty.hint" = "Run a Python script: its variables, DataFrames and arrays will show up here.";
+"variables.filter" = "Filter variables";
+"variables.search" = "Search the table";
+"variables.matches %lld" = "%lld matching row(s)";
+"variables.stats" = "Numeric column statistics";
+"variables.copyCSV" = "Copy shown rows as CSV";
+"variables.truncated %lld %lld %lld %lld" = "Preview: %1$lld rows × %2$lld columns of %3$lld × %4$lld.";
+"variables.sortHelp %@" = "Sort by “%@”";
+"variables.missing %lld" = "%lld missing";
