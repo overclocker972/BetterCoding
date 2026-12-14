@@ -407,6 +407,10 @@ final class LiveCoordinator {
         case .python:
             await runPython(document, trigger: trigger, safeMode: safeMode, updatesPreview: updatesPreview)
 
+        case .notebook:
+            // Les notebooks s'exécutent cellule par cellule (noyau du notebook), pas en direct.
+            problems = []
+
         case .other:
             guard let language = CodeLanguage(fileName: document.name) else {
                 problems = []

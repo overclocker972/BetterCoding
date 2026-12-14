@@ -5,12 +5,13 @@ import Core
 
 /// Langage d'un document, déduit de son extension.
 public enum DocumentLanguage: String, Sendable {
-    case python, html, other
+    case python, html, notebook, other
 
     init(fileName: String) {
         switch (fileName as NSString).pathExtension.lowercased() {
         case "py", "pyw": self = .python
         case "html", "htm": self = .html
+        case "ipynb": self = .notebook
         default: self = .other
         }
     }
@@ -19,6 +20,7 @@ public enum DocumentLanguage: String, Sendable {
         switch self {
         case .python: "chevron.left.forwardslash.chevron.right"
         case .html: "globe"
+        case .notebook: "book.pages"
         case .other: "doc.text"
         }
     }

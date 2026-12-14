@@ -22,6 +22,7 @@ struct CodePane: View {
     @Environment(GitModel.self) private var git
     @Environment(LanguageServerModel.self) private var languageServer
     @Environment(DebuggerModel.self) private var debugger
+    @Environment(NotebookStore.self) private var notebooks
 
     var body: some View {
         VStack(spacing: 0) {
@@ -69,7 +70,14 @@ struct CodePane: View {
             .background(Palette.editorChrome)
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.hairline).frame(height: 1) }
 
-            if let document = workspace.selected {
+            if let document = workspace.selected, document.language == .notebook,
+               !notebooks.editor(for: document.id).showsRawText {
+                NotebookView(document: document)
+                    .id(document.id)
+            } else if let document = workspace.selected {
+                if document.language == .notebook {
+                    NotebookRawBar(editor: notebooks.editor(for: document.id))
+                }
                 CodeTextView(
                     documentID: document.id,
                     text: document.text,
@@ -90,7 +98,7 @@ struct CodePane: View {
                     onGoToDefinition: goToDefinitionHandler(for: document),
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)
-                        live.textDidChange()
+                        if document.language != .notebook { live.textDidChange() }
                     },
                     onCursorLine: { line, causedByEdit in
                         workspace.cursorLine = line
@@ -147,6 +155,18 @@ struct CodePane: View {
 
 enum CompactCenterTab: Hashable { case code, preview }
 
+extension DocumentLanguage {
+    /// Couleur de l'icône de l'onglet.
+    var tint: Color {
+        switch self {
+        case .python: .yellow
+        case .html: .orange
+        case .notebook: .purple
+        case .other: .secondary
+        }
+    }
+}
+
 private struct DocumentTab: View {
     let document: EditorDocument
     let isSelected: Bool
@@ -158,7 +178,7 @@ private struct DocumentTab: View {
         HStack(spacing: 6) {
             Image(systemName: document.language.systemImage)
                 .font(.caption)
-                .foregroundStyle(document.language == .python ? .yellow : document.language == .html ? .orange : .secondary)
+                .foregroundStyle(document.language.tint)
             Text(verbatim: document.name).font(.callout).lineLimit(1)
             Button(action: close) {
                 Image(systemName: "xmark")

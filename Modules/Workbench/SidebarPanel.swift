@@ -351,6 +351,7 @@ private struct ProjectRow: View {
         switch DocumentLanguage(fileName: row.item.name) {
         case .python: return "chevron.left.forwardslash.chevron.right"
         case .html: return "globe"
+        case .notebook: return "book.pages"
         case .other:
             switch (row.item.name as NSString).pathExtension.lowercased() {
             case "png", "jpg", "jpeg", "gif", "svg", "webp", "heic": return "photo"
@@ -368,6 +369,7 @@ private struct ProjectRow: View {
         switch DocumentLanguage(fileName: row.item.name) {
         case .python: return .yellow
         case .html: return .orange
+        case .notebook: return .orange
         case .other: return .secondary
         }
     }

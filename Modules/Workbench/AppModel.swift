@@ -38,6 +38,8 @@ public final class AppModel {
     let tests: TestsModel
     /// Historique local des fichiers (versions gardées, restauration).
     let history: HistoryModel
+    /// Notebooks Jupyter ouverts (cellules, sélection).
+    let notebooks: NotebookStore
     private var lastTreeRevision = 0
 
     public init() {
@@ -57,6 +59,7 @@ public final class AppModel {
         packages = PackagesModel(workspace: workspace)
         tests = TestsModel(workspace: workspace)
         history = HistoryModel(workspace: workspace, settings: settings)
+        notebooks = NotebookStore(workspace: workspace)
 
         // Les paquets installés avec pip sont visibles à chaque exécution et au débogage.
         live.extraPythonPaths = { [packages] in packages.searchPaths() }
@@ -220,6 +223,7 @@ public extension View {
             .environment(model.packages)
             .environment(model.tests)
             .environment(model.history)
+            .environment(model.notebooks)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

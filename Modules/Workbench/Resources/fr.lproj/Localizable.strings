@@ -663,3 +663,24 @@
 "preview.swiftui.unnamed %lld" = "Aperçu %lld";
 "preview.swiftui.choose" = "Choisir l'aperçu";
 "preview.swiftui.updating" = "Mise à jour…";
+
+/* Notebooks Jupyter */
+"notebook.addCode" = "Code";
+"notebook.addMarkdown" = "Texte";
+"notebook.clearOutputs" = "Effacer les sorties";
+"notebook.showJSON" = "Voir le JSON";
+"notebook.showCells" = "Revenir au notebook";
+"notebook.error.title" = "Notebook illisible";
+"notebook.error.invalidJSON" = "Le fichier n'est pas du JSON valide. Ouvre le JSON pour le réparer.";
+"notebook.error.notANotebook" = "Ce JSON n'est pas un notebook Jupyter (il manque la liste « cells »).";
+"notebook.error.unsupported %lld" = "Format de notebook trop ancien (version %lld). Seule la version 4 est prise en charge.";
+"notebook.cell.code" = "Code";
+"notebook.cell.markdown" = "Markdown";
+"notebook.cell.raw" = "Brut";
+"notebook.cell.type" = "Type de cellule";
+"notebook.cell.moveUp" = "Monter la cellule";
+"notebook.cell.moveDown" = "Descendre la cellule";
+"notebook.cell.delete" = "Supprimer la cellule";
+"notebook.markdown.placeholder" = "Cellule de texte vide — double-clique pour écrire.";
+"notebook.output.truncated" = "… sortie coupée (trop longue).";
+"notebook.output.unsupported" = "Sortie non affichable ici.";
