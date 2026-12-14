@@ -657,3 +657,6 @@
 "preview.tk.ended" = "Fenêtre fermée — modifie le code ou ⌘R pour la rouvrir";
 "preview.qt.label" = "Fenêtre Qt";
 "preview.qt.hint" = "Ta fenêtre Qt s'affiche ici — clique dedans pour l'utiliser";
+"preview.swiftui.label" = "Aperçu SwiftUI";
+"preview.swiftui.hint" = "Ta vue SwiftUI s'affiche ici — clique dedans pour l'utiliser";
+"preview.swiftui.compiling" = "Compilation de ta vue SwiftUI…";

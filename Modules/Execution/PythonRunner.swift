@@ -437,6 +437,8 @@ public enum InteractiveKind: String, Sendable {
     case tkinter
     /// PyQt5/6 ou PySide2/6, installé par l'utilisateur (Qt n'est pas fourni avec l'app).
     case qt
+    /// Vue SwiftUI compilée avec swiftc (aperçu de fichier `.swift`).
+    case swiftui
 
     /// Vraie fenêtre du programme, posée sur l'aperçu (et non des images envoyées à l'app).
     public var usesNativeWindow: Bool { self != .pygame }
@@ -500,34 +502,61 @@ struct DebugSettings: Sendable {
 
 /// Extrémité d'écriture du stdin du processus débogué, protégée par un verrou.
 final class DebugChannel: Sendable {
-    private let fd = OSAllocatedUnfairLock<Int32?>(initialState: nil)
+    private struct State {
+        var fd: Int32?
+        /// Messages envoyés avant que le processus existe (ex. compilation SwiftUI en cours).
+        var pending = Data()
+        var closed = false
+    }
+    private let state = OSAllocatedUnfairLock(initialState: State())
     private let pid = OSAllocatedUnfairLock<pid_t?>(initialState: nil)
+    private static let pendingLimit = 64 * 1024
 
     var processID: pid_t? {
         get { pid.withLock { $0 } }
         set { pid.withLock { $0 = newValue } }
     }
 
-    func attach(_ descriptor: Int32) { fd.withLock { $0 = descriptor } }
+    func attach(_ descriptor: Int32) {
+        state.withLock { state in
+            guard !state.closed else { Darwin.close(descriptor); return }
+            if !state.pending.isEmpty {
+                _ = Self.writeAll(state.pending, to: descriptor)
+                state.pending = Data()
+            }
+            state.fd = descriptor
+        }
+    }
 
     func write(_ data: Data) -> Bool {
-        fd.withLock { fd -> Bool in
-            guard let descriptor = fd else { return false }
-            return data.withUnsafeBytes { buffer -> Bool in
-                var offset = 0
-                while offset < buffer.count {
-                    let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
-                    if count > 0 { offset += count } else if count == -1 && errno == EINTR { continue } else { return false }
-                }
+        state.withLock { state -> Bool in
+            guard !state.closed else { return false }
+            guard let descriptor = state.fd else {
+                guard state.pending.count + data.count <= Self.pendingLimit else { return false }
+                state.pending.append(data)
                 return true
             }
+            return Self.writeAll(data, to: descriptor)
         }
     }
 
     func close() {
-        fd.withLock { fd in
-            if let descriptor = fd { Darwin.close(descriptor) }
-            fd = nil
+        state.withLock { state in
+            if let descriptor = state.fd { Darwin.close(descriptor) }
+            state.fd = nil
+            state.pending = Data()
+            state.closed = true
+        }
+    }
+
+    private static func writeAll(_ data: Data, to descriptor: Int32) -> Bool {
+        data.withUnsafeBytes { buffer -> Bool in
+            var offset = 0
+            while offset < buffer.count {
+                let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
+                if count > 0 { offset += count } else if count == -1 && errno == EINTR { continue } else { return false }
+            }
+            return true
         }
     }
 }

@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 11 (aperçus Python à fenêtre) — terminée, livraison
-**Sous-tâche en cours :** livraison de l'étape 11, puis 12a (aperçu SwiftUI)
-**Dernier fichier modifié :** Tests/ExecutionTests/InteractiveGameTests.swift
+**Étape actuelle :** 12 (aperçu SwiftUI)
+**Sous-tâche en cours :** 12b (choix du #Preview, ancienne fenêtre gardée pendant la recompilation)
+**Dernier fichier modifié :** Modules/Workbench/LiveCoordinator.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -28,7 +28,7 @@
 | 10d. Lien code ↔ aperçu | ✅ | |
 | 10e. Préréglages | ✅ | |
 | 11. Aperçus Python à fenêtre | ✅ | 11a pygame · 11b tkinter · 11c PyQt/PySide |
-| 12. Aperçu SwiftUI | ⬜ | |
+| 12. Aperçu SwiftUI | 🔄 | 12a fenêtre native |
 | 13. Notebooks Jupyter (.ipynb) | ⬜ | cellules, exécution par cellule |
 | 14. Leçons / mode professeur | ⬜ | parcours, exercices, quiz, indices, suivi |
 | 15. Inspecteur de données | ⬜ | DataFrames en tableau, plotly |
@@ -128,6 +128,12 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 11a. pygame : pilote vidéo factice, images envoyées au panneau (≈30 i/s), clavier et souris renvoyés au programme
 - [x] 11b. tkinter : vraie fenêtre Tk sans bordure posée sur le panneau (suit ses déplacements, se cache quand il n'est plus visible, l'éditeur garde le clavier)
 - [x] 11c. PyQt / PySide : vraie fenêtre Qt sans bordure posée sur le panneau (même principe que tkinter ; Qt s'installe avec pip, le bouton « installer le module » le propose)
+- [x] Livraison : app sur le disque SATA + push GitHub (13/12/2026)
+
+## Étape 12 — sous-tâches
+
+- [x] 12a. Aperçu SwiftUI (`SwiftUIPreviewSource` + `SwiftUIPreviewRunner`) : un fichier `.swift` qui importe SwiftUI est compilé avec swiftc (macros #Preview réécrites en vues, `@Previewable` devient une propriété, `@main` retiré ; sans #Preview : `ContentView` ou la première vue), puis ouvert en vraie fenêtre sans bordure posée sur le panneau d'aperçu (comme tkinter) ; binaire en cache (10 au plus) ; bac à sable en Live ; erreurs de compilation sur la bonne ligne ; message « Compilation… » pendant la compilation ; messages si Xcode manque ; 11 tests
+- [ ] 12b. Choix du #Preview quand il y en a plusieurs ; garder l'ancienne fenêtre pendant la recompilation
 - [ ] Livraison
 
 ## Revue du travail de l'autre IA (11/12/2026)

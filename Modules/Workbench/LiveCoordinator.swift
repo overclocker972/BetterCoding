@@ -169,6 +169,18 @@ final class LiveCoordinator {
         return nil
     }
 
+    /// Programme interactif du document : jeu ou fenêtre Python, ou vue SwiftUI à prévisualiser.
+    nonisolated static func interactiveKind(of document: EditorDocument) -> InteractiveKind? {
+        switch document.language {
+        case .python:
+            return interactiveKind(of: document.text)
+        case .other where CodeLanguage(fileName: document.name) == .swift:
+            return SwiftUIPreviewSource.isPreviewable(document.text) ? .swiftui : nil
+        default:
+            return nil
+        }
+    }
+
     /// Confirmation donnée : relance sans le mode sûr.
     func confirmUnsafeRun() {
         unsafeRunRequest = nil
@@ -339,7 +351,7 @@ final class LiveCoordinator {
             problems = []
             return
         }
-        let interactive = document.language == .python ? Self.interactiveKind(of: document.text) : nil
+        let interactive = Self.interactiveKind(of: document)
         if gameFrame != nil || gameSession != nil || nativeWindowKind != nil {
             if interactive == nil || (nativeWindowKind != nil && interactive != nativeWindowKind) { endGame() }
         }
@@ -364,6 +376,16 @@ final class LiveCoordinator {
         case .other:
             guard let language = CodeLanguage(fileName: document.name) else {
                 problems = []
+                return
+            }
+            if interactive == .swiftui {
+                // Aperçu SwiftUI : recompilé après chaque pause de frappe (binaire en cache).
+                guard trigger == .manual || updatesPreview else { return }
+                let session = SwiftUIPreviewRunner.session(
+                    source: document.text, fileName: document.name,
+                    workingDirectory: workspace.directory, sandboxed: trigger == .live && safeMode
+                )
+                await runInteractive(session, kind: .swiftui)
                 return
             }
             // En Live, seuls les langages rapides à lancer sont exécutés à chaque frappe.
@@ -486,7 +508,12 @@ final class LiveCoordinator {
     /// arrête le programme et le relance avec le nouveau code.
     private func runGame(_ request: PythonRunRequest, runner: PythonRunner, kind: InteractiveKind) async {
         gameSession?.send(.quit)
-        let session = runner.interactive(request, kind: kind)
+        await runInteractive(runner.interactive(request, kind: kind), kind: kind)
+    }
+
+    /// Fait vivre une session interactive (Python ou SwiftUI) jusqu'à sa fin.
+    private func runInteractive(_ session: PythonInteractiveSession, kind: InteractiveKind) async {
+        gameSession?.send(.quit)
         gameGeneration += 1
         let generation = gameGeneration
         gameSession = session
@@ -499,6 +526,18 @@ final class LiveCoordinator {
                 session.send(.place(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))
             }
             session.send(.visibility(windowVisible))
+            if session.processID == nil {
+                // SwiftUI : le processus n'existe qu'après la compilation.
+                Task { [weak self] in
+                    while let self, self.gameGeneration == generation, self.isGameRunning {
+                        if let pid = session.processID {
+                            self.nativeWindowPID = pid
+                            return
+                        }
+                        try? await Task.sleep(for: .milliseconds(150))
+                    }
+                }
+            }
         } else {
             nativeWindowKind = nil
             nativeWindowPID = nil

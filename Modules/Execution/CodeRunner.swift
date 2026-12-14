@@ -258,7 +258,7 @@ public struct CodeRunner: Sendable {
 }
 
 /// État d'une exécution en plusieurs étapes : processus courant et raison d'arrêt.
-private final class CodeJob: Sendable {
+final class CodeJob: Sendable {
     private struct State {
         var pid: pid_t?
         var reason: PythonExit?

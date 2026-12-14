@@ -16,10 +16,14 @@ struct NativeWindowHost: View {
         ZStack(alignment: .bottom) {
             Palette.editorBackground
             NativeWindowAnchor(processID: processID, place: place)
-                .accessibilityLabel(Text(l: kind == .qt ? "preview.qt.label" : "preview.tk.label"))
+                .accessibilityLabel(Text(l: labelKey))
             Group {
                 if isRunning {
-                    Label { Text(l: kind == .qt ? "preview.qt.hint" : "preview.tk.hint") } icon: { Image(systemName: "macwindow") }
+                    if kind == .swiftui && processID == nil {
+                        Label { Text(l: "preview.swiftui.compiling") } icon: { ProgressView().controlSize(.small) }
+                    } else {
+                        Label { Text(l: hintKey) } icon: { Image(systemName: "macwindow") }
+                    }
                 } else {
                     Label { Text(l: "preview.tk.ended") } icon: { Image(systemName: "stop.circle") }
                 }
@@ -30,6 +34,22 @@ struct NativeWindowHost: View {
             .background(.ultraThinMaterial, in: Capsule())
             .padding(.bottom, 12)
             .allowsHitTesting(false)
+        }
+    }
+
+    private var labelKey: LocalizedStringKey {
+        switch kind {
+        case .qt: "preview.qt.label"
+        case .swiftui: "preview.swiftui.label"
+        default: "preview.tk.label"
+        }
+    }
+
+    private var hintKey: LocalizedStringKey {
+        switch kind {
+        case .qt: "preview.qt.hint"
+        case .swiftui: "preview.swiftui.hint"
+        default: "preview.tk.hint"
         }
     }
 }

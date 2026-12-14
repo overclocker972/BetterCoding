@@ -9,3 +9,9 @@
 "Nom de paquet invalide : %@" = "Nom de paquet invalide : %@";
 "« %@ » n'est pas installé à cet endroit." = "« %@ » n'est pas installé à cet endroit.";
 "pip a échoué (code %d)." = "pip a échoué (code %d).";
+
+/* Aperçu SwiftUI */
+"L'aperçu SwiftUI a besoin des outils de développement d'Apple (installe Xcode)." = "L'aperçu SwiftUI a besoin des outils de développement d'Apple (installe Xcode).";
+"Les macros SwiftUI manquent : installe Xcode pour l'aperçu." = "Les macros SwiftUI manquent : installe Xcode pour l'aperçu.";
+"Ajoute un #Preview { … } pour choisir la vue à afficher." = "Ajoute un #Preview { … } pour choisir la vue à afficher.";
+"La compilation SwiftUI a échoué." = "La compilation SwiftUI a échoué.";
