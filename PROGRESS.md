@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 13 (notebooks Jupyter)
-**Sous-tâche en cours :** 13b (noyau Python persistant)
-**Dernier fichier modifié :** Modules/Workbench/NotebookView.swift
+**Sous-tâche en cours :** 13c (exécution des cellules)
+**Dernier fichier modifié :** Tests/ExecutionTests/PythonKernelTests.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -138,7 +138,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 
 ## Étape 13 — sous-tâches
 - [x] 13a — Lecture, affichage et édition des .ipynb : `Core/Notebook.swift` (format nbformat 4, JSON réécrit à l'identique), `Core/MarkdownBlocks.swift` (cellules de texte), `NotebookModel.swift` + `NotebookView.swift` (cellules colorées, Markdown mis en forme, sorties texte/images/erreurs, ⇧↩, ajouter/déplacer/supprimer, vue JSON). Tests : NotebookTests (10), MarkdownBlocksTests (7).
-- [ ] 13b — Noyau Python persistant (`Runtime/bc_kernel.py`) et sa session Swift
+- [x] 13b — Noyau Python persistant (`Runtime/bc_kernel.py`) et sa session Swift (`PythonKernel`) : variables gardées, sorties riches, `input()`, figures matplotlib, Ctrl-C qui garde les variables ; 13 tests. Correctif : les processus lancés partent avec un masque de signaux vide (sinon SIGINT restait bloqué)
 - [ ] 13c — Exécution des cellules (⇧↩, tout exécuter, redémarrer, interrompre, sorties enregistrées)
 
 ## Revue du travail de l'autre IA (11/12/2026)

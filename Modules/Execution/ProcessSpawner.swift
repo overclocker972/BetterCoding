@@ -28,6 +28,7 @@ enum SpawnError: Error, CustomStringConvertible {
 /// - stdin est relié à /dev/null (pas d'`input()` bloquant en mode Live), sauf pour
 ///   un processus chaud, qui y reçoit son ordre de départ puis le referme ;
 /// - seuls les descripteurs 0 à 3 sont hérités (`POSIX_SPAWN_CLOEXEC_DEFAULT`) ;
+/// - masque de signaux vide et SIGINT/SIGTERM/SIGPIPE par défaut chez l'enfant ;
 /// - l'enfant est chef de son propre groupe de processus : `kill(-pid)` tue aussi
 ///   tout ce qu'il aurait pu lancer.
 enum ProcessSpawner {
@@ -59,8 +60,20 @@ enum ProcessSpawner {
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
         defer { posix_spawnattr_destroy(&attributes) }
-        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETPGROUP))
+        posix_spawnattr_setflags(
+            &attributes,
+            Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF)
+        )
         posix_spawnattr_setpgroup(&attributes, 0)
+        // L'enfant hérite sinon du masque du fil qui le lance : les fils de GCD
+        // bloquent SIGINT, et Ctrl-C (interruption d'une cellule) n'arriverait jamais.
+        var noSignals = sigset_t()
+        sigemptyset(&noSignals)
+        posix_spawnattr_setsigmask(&attributes, &noSignals)
+        var defaults = sigset_t()
+        sigemptyset(&defaults)
+        for signal in [SIGINT, SIGTERM, SIGPIPE, SIGHUP, SIGQUIT] { sigaddset(&defaults, signal) }
+        posix_spawnattr_setsigdefault(&attributes, &defaults)
 
         let argv = ([executable] + arguments).map { strdup($0) } + [nil]
         let envp = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]

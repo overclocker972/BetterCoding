@@ -275,6 +275,8 @@ extension PythonRunner {
         case cold(codeFile: URL, options: String)
         /// Précharge numpy/matplotlib puis attend son ordre sur stdin.
         case warm
+        /// Noyau persistant des notebooks (`bc_kernel.py`) avec ces options (JSON).
+        case kernel(options: String)
     }
 
     /// Dossier temporaire propre à un processus (son TMPDIR).
@@ -317,6 +319,10 @@ extension PythonRunner {
             environment["BC_OPTIONS"] = options
         case .warm:
             arguments.append("--warm")
+        case .kernel(let options):
+            arguments[3] = Self.runtimeDirectory.appending(path: "bc_kernel.py").path
+            environment["BC_OPTIONS"] = options
+            environment["MPLBACKEND"] = "module://bc_kernel_mpl"
         }
         if safeMode, let sandbox = SystemSandbox.wrap(
             executable: executable, arguments: arguments, writable: [scratch, cache]
@@ -329,7 +335,7 @@ extension PythonRunner {
             arguments: arguments,
             environment: environment,
             workingDirectory: workingDirectory,
-            stdinPipe: mode.isWarm || stdinPipe
+            stdinPipe: mode.needsStdin || stdinPipe
         )
     }
 
@@ -390,8 +396,9 @@ extension PythonRunner {
 }
 
 extension PythonRunner.LaunchMode {
-    var isWarm: Bool {
-        if case .warm = self { true } else { false }
+    /// Le processus lit ses ordres sur stdin.
+    var needsStdin: Bool {
+        if case .cold = self { false } else { true }
     }
 }
 
