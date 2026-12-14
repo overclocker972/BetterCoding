@@ -734,3 +734,12 @@
 "lessons.quiz.retry" = "Retake the quiz";
 "lessons.quiz.score %lld %lld" = "%lld of %lld correct";
 "lessons.noPython" = "Python can't be found: install Python 3 to check exercises.";
+
+/* Leçons : exercices de l'IA */
+"lessons.generate.title" = "AI exercise";
+"lessons.generate.topic" = "Topic (optional)";
+"lessons.generate.button" = "Create an exercise";
+"lessons.generate.running" = "Creating…";
+"lessons.generate.noAI" = "No AI is available: choose one in Settings.";
+"lessons.generate.failed" = "The AI could not create a valid exercise. Try again.";
+"lessons.generate.remove" = "Delete this exercise";

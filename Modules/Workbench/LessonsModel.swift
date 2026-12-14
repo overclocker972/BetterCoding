@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AIEngine
 import Core
 import Execution
 import SettingsStore
@@ -30,6 +31,10 @@ final class LessonsModel {
     /// Python utilisé pour vérifier (remplaçable dans les tests).
     var interpreter: () -> URL? = { PythonLocator.defaultInterpreter() }
     private var checkTask: Task<Void, Never>?
+    /// Exercice en cours de création par l'IA.
+    private(set) var isGenerating = false
+    /// Sujet demandé à l'IA (vide : elle choisit).
+    var generationTopic = ""
 
     init(directory: URL? = nil, courses: [LessonCourse] = LessonCourse.builtIn) {
         let base = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -200,6 +205,101 @@ final class LessonsModel {
         }
         if !result.output.isEmpty { lines.append((french ? "Sortie :\n" : "Output:\n") + result.output) }
         return lines.joined(separator: "\n")
+    }
+
+    // MARK: - Exercices créés par l'IA
+
+    /// Défaut trouvé en essayant l'exercice reçu, renvoyé à l'IA au deuxième essai.
+    enum GenerationProblem: Error, Equatable {
+        case format(LessonGenerator.Problem)
+        /// La solution de l'IA échoue à ses propres vérifications.
+        case solutionFails(String)
+        /// Le code de départ réussit déjà toutes les vérifications.
+        case starterAlreadyPasses
+
+        var generatorProblem: LessonGenerator.Problem? {
+            if case .format(let problem) = self { return problem }
+            return nil
+        }
+
+        var feedback: String {
+            switch self {
+            case .format(let problem): problem.feedback
+            case .solutionFails(let detail): "Your solution does not pass your own checks: \(detail)"
+            case .starterAlreadyPasses: "The starter code already passes every check; it must leave the work to the learner."
+            }
+        }
+    }
+
+    /// Demande un exercice à l'IA (2 essais), le contrôle avec Python puis l'ajoute aux leçons.
+    @discardableResult
+    func generate(topic: String, level: AILevel, french: Bool, safeMode: Bool,
+                  respond: @escaping @Sendable (AIRequest) async throws -> String) async -> Lesson? {
+        guard !isGenerating else { return nil }
+        isGenerating = true
+        errorMessage = nil
+        defer { isGenerating = false }
+
+        let known = progress.generated.map { $0.title.resolved(french: french) }
+        var problem: GenerationProblem?
+        for _ in 0..<2 {
+            var request = LessonGenerator.request(topic: topic, level: level, french: french,
+                                                  known: known, problem: problem?.generatorProblem)
+            if let problem, problem.generatorProblem == nil {
+                request.prompt += "\nYour previous answer was rejected. \(problem.feedback) Write the whole JSON object again."
+            }
+            let response: String
+            do {
+                response = try await respond(request)
+            } catch {
+                errorMessage = error.localizedDescription
+                return nil
+            }
+            let lesson: Lesson
+            do {
+                lesson = try LessonGenerator.parse(response, level: level)
+            } catch {
+                problem = .format(error)
+                continue
+            }
+            if let failure = await verify(lesson, french: french, safeMode: safeMode) {
+                problem = failure
+                continue
+            }
+            progress.addGenerated(lesson)
+            save()
+            return lesson
+        }
+        errorMessage = L("lessons.generate.failed")
+        return nil
+    }
+
+    /// Essaie la solution (elle doit tout réussir) et le code de départ (il ne doit pas tout réussir).
+    /// Sans Python, l'exercice est gardé tel quel.
+    private func verify(_ lesson: Lesson, french: Bool, safeMode: Bool) async -> GenerationProblem? {
+        guard let python = interpreter() else { return nil }
+        let checker = LessonChecker(interpreter: python)
+        let checks = lesson.checks.map(\.expression)
+        let solved = await checker.check(source: lesson.solution, checks: checks, safeMode: safeMode)
+        if solved.failure != nil { return nil }
+        if !solved.allPassed {
+            var details: [String] = []
+            if let error = solved.error { details.append(error.message) }
+            if solved.timedOut { details.append("timed out") }
+            for (expression, outcome) in zip(checks, solved.outcomes) where outcome != .passed {
+                details.append(expression)
+            }
+            return .solutionFails(details.joined(separator: "; "))
+        }
+        let started = await checker.check(source: lesson.starterCode.resolved(french: french), checks: checks, safeMode: safeMode)
+        if started.failure == nil, started.allPassed { return .starterAlreadyPasses }
+        return nil
+    }
+
+    func removeGenerated(_ lesson: Lesson) {
+        if currentLessonID == lesson.id { close() }
+        progress.removeGenerated(lesson.id)
+        save()
     }
 
     private func save() {

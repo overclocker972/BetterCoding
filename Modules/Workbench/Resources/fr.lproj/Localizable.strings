@@ -734,3 +734,12 @@
 "lessons.quiz.retry" = "Refaire le quiz";
 "lessons.quiz.score %lld %lld" = "%lld bonne(s) réponse(s) sur %lld";
 "lessons.noPython" = "Python est introuvable : installe Python 3 pour vérifier les exercices.";
+
+/* Leçons : exercices de l'IA */
+"lessons.generate.title" = "Exercice de l'IA";
+"lessons.generate.topic" = "Sujet (facultatif)";
+"lessons.generate.button" = "Créer un exercice";
+"lessons.generate.running" = "Création…";
+"lessons.generate.noAI" = "Aucune IA n'est disponible : choisissez-en une dans les Réglages.";
+"lessons.generate.failed" = "L'IA n'a pas réussi à créer un exercice valable. Réessayez.";
+"lessons.generate.remove" = "Supprimer cet exercice";

@@ -318,10 +318,13 @@ struct LessonsListView: View {
     @Environment(LessonsModel.self) private var lessons
     @Environment(WorkspaceSession.self) private var workspace
     @Environment(LayoutStore.self) private var layout
+    @Environment(AppSettings.self) private var settings
+    @Environment(AIChatModel.self) private var chat
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                generatorSection
                 ForEach(lessons.courses) { course in
                     courseSection(course)
                 }
@@ -330,6 +333,13 @@ struct LessonsListView: View {
                         Text(l: "lessons.generated").font(.subheadline.weight(.semibold)).padding(.horizontal, 6)
                         ForEach(lessons.progress.generated) { lesson in
                             row(lesson)
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        lessons.removeGenerated(lesson)
+                                    } label: {
+                                        Label { Text(l: "lessons.generate.remove") } icon: { Image(systemName: "trash") }
+                                    }
+                                }
                         }
                     }
                 }
@@ -338,6 +348,54 @@ struct LessonsListView: View {
                 }
             }
             .padding(10)
+        }
+    }
+
+    /// L'IA invente un exercice au niveau de l'élève (sujet facultatif).
+    private var generatorSection: some View {
+        @Bindable var lessons = lessons
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(l: "lessons.generate.title").font(.subheadline.weight(.semibold))
+            TextField(L("lessons.generate.topic"), text: $lessons.generationTopic)
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.small)
+                .onSubmit(generate)
+            Button(action: generate) {
+                HStack(spacing: 6) {
+                    if lessons.isGenerating {
+                        ProgressView().controlSize(.mini)
+                        Text(l: "lessons.generate.running")
+                    } else {
+                        Image(systemName: "sparkles")
+                        Text(l: "lessons.generate.button")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .controlSize(.small)
+            .disabled(lessons.isGenerating)
+        }
+        .padding(.horizontal, 6)
+    }
+
+    private func generate() {
+        guard !lessons.isGenerating else { return }
+        let provider = chat.provider(for: .lessons)
+        guard provider.availability().isAvailable else {
+            lessons.errorMessage = L("lessons.generate.noAI")
+            return
+        }
+        let level = AILevel(rawValue: settings.values.experienceLevel.rawValue) ?? .beginner
+        let topic = lessons.generationTopic
+        let safeMode = settings.values.safeModeEnabled
+        Task {
+            let lesson = await lessons.generate(topic: topic, level: level, french: lessonsInFrench, safeMode: safeMode) { request in
+                try await provider.respond(request)
+            }
+            if let lesson {
+                lessons.generationTopic = ""
+                lessons.start(lesson, workspace: workspace, layout: layout, french: lessonsInFrench)
+            }
         }
     }
 

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import Core
 import Execution
+import AIEngine
 import SettingsStore
 @testable import Workbench
 
@@ -130,5 +131,77 @@ struct LessonsModelTests {
         #expect(!git.showsPanel)
         git.showsPanel = false
         #expect(git.sidebarMode == .explorer)
+    }
+}
+
+/// Réponses préparées à l'avance, données une par une comme si l'IA répondait.
+private actor ScriptedReplies {
+    private var replies: [String]
+    private(set) var prompts: [String] = []
+    init(_ replies: [String]) { self.replies = replies }
+    func next(_ request: AIRequest) -> String {
+        prompts.append(request.prompt)
+        return replies.isEmpty ? "" : replies.removeFirst()
+    }
+}
+
+@MainActor
+@Suite("Mode Leçons — exercices de l'IA")
+struct LessonsGenerationTests {
+    static let lessonJSON = """
+    {"title": "Somme", "task": "Crée total = 10.", "starter_code": "total = 0",
+     "checks": [{"expression": "total == 10", "message": "total doit valoir 10"}],
+     "hints": ["Une affectation."], "solution": "total = 10"}
+    """
+
+    private func makeModel() -> (LessonsModel, URL) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "LessonsGen-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let model = LessonsModel(directory: directory)
+        model.interpreter = { nil }
+        return (model, directory)
+    }
+
+    @Test func retriesAfterInvalidReplyThenSaves() async throws {
+        let (model, directory) = makeModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let replies = ScriptedReplies(["Je ne sais pas.", Self.lessonJSON])
+        let lesson = await model.generate(topic: "", level: .beginner, french: true, safeMode: true) { try await replies.next($0) }
+        let made = try #require(lesson)
+        #expect(made.title.resolved(french: true) == "Somme")
+        #expect(model.progress.generated.map(\.id) == [made.id])
+        #expect(!model.isGenerating)
+        #expect(model.errorMessage == nil)
+        let prompts = await replies.prompts
+        #expect(prompts.count == 2)
+        #expect(prompts[1].contains("rejected"))
+        // Enregistré : un nouveau modèle le retrouve.
+        #expect(LessonsModel(directory: directory).progress.generated.map(\.id) == [made.id])
+
+        model.removeGenerated(made)
+        #expect(model.progress.generated.isEmpty)
+    }
+
+    @Test func givesUpAfterTwoBadReplies() async {
+        let (model, directory) = makeModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let replies = ScriptedReplies(["non", "toujours pas"])
+        let lesson = await model.generate(topic: "x", level: .beginner, french: true, safeMode: true) { try await replies.next($0) }
+        #expect(lesson == nil)
+        #expect(model.progress.generated.isEmpty)
+        #expect(model.errorMessage != nil)
+    }
+
+    @Test(.enabled(if: PythonLocator.defaultInterpreter() != nil, "Python introuvable"))
+    func rejectsLessonWhoseSolutionFails() async throws {
+        let (model, directory) = makeModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        model.interpreter = { PythonLocator.defaultInterpreter() }
+        let broken = Self.lessonJSON.replacingOccurrences(of: "\"solution\": \"total = 10\"", with: "\"solution\": \"total = 9\"")
+        let replies = ScriptedReplies([broken, Self.lessonJSON])
+        let lesson = await model.generate(topic: "", level: .beginner, french: true, safeMode: true) { try await replies.next($0) }
+        #expect(lesson != nil)
+        let prompts = await replies.prompts
+        #expect(prompts.count == 2)
+        #expect(prompts[1].contains("does not pass your own checks"))
     }
 }

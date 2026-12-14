@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 14 (leçons / mode professeur)
-**Sous-tâche en cours :** 14d (exercices générés par l'IA)
-**Dernier fichier modifié :** Tests/WorkbenchTests/LessonsModelTests.swift
+**Sous-tâche en cours :** Livraison de l'étape 14
+**Dernier fichier modifié :** Tests/AIEngineTests/LessonGeneratorTests.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -146,7 +146,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 14a — Modèle des leçons (`Core/Lessons.swift`) : parcours, leçon (explication, exercice, vérifications, 3 indices, quiz) en français et en anglais ; parcours Python intégré ; suivi de progression enregistré (exercices réussis, indices vus, essais, meilleur score aux quiz)
 - [x] 14b — Vérification des exercices (`Execution/LessonChecker` + `Runtime/bc_lesson.py`) : le code de l'élève est exécuté à part (mode sûr, délai), puis chaque vérification est évaluée ; résultat par vérification
 - [x] 14c — Mode Leçons dans l'app : onglet « Leçons » de la barre latérale (parcours, progression), panneau de la leçon (explication, « Vérifier », indices un par un, solution débloquée après 3 indices ou 3 essais, quiz), exercice ouvert dans l'éditeur, relecture par l'IA sans donner la solution. `LessonsModel.swift` + `LessonPane.swift` (remplace l'aperçu pendant une leçon, disposition « Leçon »), exercices dans `Application Support/BetterCoding/Lessons`. Tests : LessonsModelTests (7)
-- [ ] 14d — Exercices générés par l'IA selon le niveau (format JSON vérifié, avec indices et vérifications) + tests
+- [x] 14d — Exercices générés par l'IA selon le niveau (format JSON vérifié, avec indices et vérifications) + tests — `AIEngine/LessonGenerator.swift` (demande + lecture du JSON, vérifications dangereuses refusées), `LessonsModel.generate` (2 essais, la solution doit réussir et le code de départ échouer, vérifié avec Python), section « Exercice de l'IA » dans la liste des leçons (sujet facultatif, suppression par clic droit) ; tests LessonGeneratorTests (7) + LessonsGenerationTests (3)
 - [ ] Livraison : app sur le disque SATA + README + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)
