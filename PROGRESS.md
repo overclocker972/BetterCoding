@@ -160,6 +160,14 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
   - Tests : `plotlyFigureIsSentToThePreview`, `embedsPlotlyOnceAndDrawsEachFigure`, `plotlyWithoutLibraryShowsMessage`.
 - [x] Livraison : app sur le disque SATA + README + push GitHub (14/12/2026)
 
+## Étape 16 — sous-tâches
+
+- [~] 16a Rechercher / remplacer (regex) — moteur `Core/TextSearch.swift` + 11 tests ✅ ; reste : barre ⌘F dans l'éditeur (`Workbench/FindReplace.swift`, branchement CodeTextView/CodePane, chaînes fr/en)
+- [ ] 16b Accolades colorées + accolade correspondante
+- [ ] 16c Survol et renommage LSP
+- [ ] 16d ruff (lint + format)
+- [ ] Livraison (README, build release, disque SATA, push)
+
 ## Revue du travail de l'autre IA (11/12/2026)
 
 Gardé tel quel : moniteur (étape 4), serveur de dev, lancement d'apps web, `scripts/test.sh` (BC_PYTHON).
