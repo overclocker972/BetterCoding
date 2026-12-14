@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 12 (aperçu SwiftUI)
-**Sous-tâche en cours :** 12b (choix du #Preview, ancienne fenêtre gardée pendant la recompilation)
-**Dernier fichier modifié :** Modules/Workbench/LiveCoordinator.swift
+**Sous-tâche en cours :** livraison de l'étape 12
+**Dernier fichier modifié :** Modules/Workbench/NativeWindowHost.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -28,7 +28,7 @@
 | 10d. Lien code ↔ aperçu | ✅ | |
 | 10e. Préréglages | ✅ | |
 | 11. Aperçus Python à fenêtre | ✅ | 11a pygame · 11b tkinter · 11c PyQt/PySide |
-| 12. Aperçu SwiftUI | 🔄 | 12a fenêtre native |
+| 12. Aperçu SwiftUI | 🔄 | 12a fenêtre native, 12b choix du #Preview |
 | 13. Notebooks Jupyter (.ipynb) | ⬜ | cellules, exécution par cellule |
 | 14. Leçons / mode professeur | ⬜ | parcours, exercices, quiz, indices, suivi |
 | 15. Inspecteur de données | ⬜ | DataFrames en tableau, plotly |
@@ -133,7 +133,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 ## Étape 12 — sous-tâches
 
 - [x] 12a. Aperçu SwiftUI (`SwiftUIPreviewSource` + `SwiftUIPreviewRunner`) : un fichier `.swift` qui importe SwiftUI est compilé avec swiftc (macros #Preview réécrites en vues, `@Previewable` devient une propriété, `@main` retiré ; sans #Preview : `ContentView` ou la première vue), puis ouvert en vraie fenêtre sans bordure posée sur le panneau d'aperçu (comme tkinter) ; binaire en cache (10 au plus) ; bac à sable en Live ; erreurs de compilation sur la bonne ligne ; message « Compilation… » pendant la compilation ; messages si Xcode manque ; 11 tests
-- [ ] 12b. Choix du #Preview quand il y en a plusieurs ; garder l'ancienne fenêtre pendant la recompilation
+- [x] 12b. Barre au-dessus de l'aperçu SwiftUI : sélecteur en segments quand le fichier a plusieurs #Preview (nom, sinon « Aperçu N » ; revient au premier quand on change de fichier) ; recompilation non bloquante : l'ancienne fenêtre reste affichée (« Mise à jour… ») jusqu'à l'ouverture de la nouvelle, puis est fermée ; si la compilation échoue, l'ancienne vue reste et l'erreur va dans Problèmes ; pas de relance si le code n'a pas changé
 - [ ] Livraison
 
 ## Revue du travail de l'autre IA (11/12/2026)

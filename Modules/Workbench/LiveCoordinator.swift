@@ -56,6 +56,11 @@ final class LiveCoordinator {
     private(set) var nativeWindowKind: InteractiveKind?
     /// Processus Python de la fenêtre tkinter, pour savoir s'il est au premier plan.
     private(set) var nativeWindowPID: pid_t?
+    /// Noms des `#Preview` du fichier SwiftUI (nil = sans nom) et aperçu choisi.
+    private(set) var swiftUIPreviewNames: [String?] = []
+    private(set) var swiftUIPreviewIndex = 0
+    /// Une nouvelle version de la vue SwiftUI compile pendant que l'ancienne reste affichée.
+    private(set) var isSwiftUICompiling = false
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let workspace: WorkspaceSession
@@ -73,6 +78,17 @@ final class LiveCoordinator {
     @ObservationIgnored private var windowPlacement: CGRect?
     @ObservationIgnored private var windowVisible = false
     private var webAppURLFound = false
+    /// Aperçu SwiftUI : session affichée, et session qui compile en attendant de la remplacer.
+    @ObservationIgnored private var swiftUIShown: SwiftUIRun?
+    @ObservationIgnored private var swiftUIPending: SwiftUIRun?
+    @ObservationIgnored private var swiftUIKey: String?
+    @ObservationIgnored private var swiftUIDocumentID: UUID?
+
+    private struct SwiftUIRun {
+        let id: UUID
+        let session: PythonInteractiveSession
+        let task: Task<Void, Never>
+    }
 
     init(settings: AppSettings, workspace: WorkspaceSession, preview: PreviewSession) {
         self.settings = settings
@@ -118,6 +134,14 @@ final class LiveCoordinator {
     /// Arrête le jeu pygame ou la fenêtre tkinter en cours et nettoie l'aperçu.
     private func endGame() {
         gameSession?.send(.quit)
+        for run in [swiftUIPending, swiftUIShown].compactMap({ $0 }) {
+            run.session.send(.quit)
+            run.task.cancel()
+        }
+        swiftUIPending = nil
+        swiftUIShown = nil
+        swiftUIKey = nil
+        isSwiftUICompiling = false
         gameSession = nil
         gameGeneration += 1
         isGameRunning = false
@@ -132,12 +156,21 @@ final class LiveCoordinator {
         if let rect, rect != windowPlacement {
             windowPlacement = rect
             gameSession?.send(.place(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))
+            swiftUIPending?.session.send(.place(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))
         }
         let shown = visible && rect != nil
         if shown != windowVisible {
             windowVisible = shown
             gameSession?.send(.visibility(shown))
+            swiftUIPending?.session.send(.visibility(shown))
         }
+    }
+
+    /// Choisit le `#Preview` à afficher quand le fichier en a plusieurs.
+    func selectSwiftUIPreview(_ index: Int) {
+        guard index != swiftUIPreviewIndex, swiftUIPreviewNames.indices.contains(index) else { return }
+        swiftUIPreviewIndex = index
+        if settings.values.liveModeEnabled { schedule(after: .zero) } else { runManually() }
     }
 
     /// Transmet une touche ou un geste de souris au jeu en cours.
@@ -352,6 +385,7 @@ final class LiveCoordinator {
             return
         }
         let interactive = Self.interactiveKind(of: document)
+        updateSwiftUIPreviews(document, isSwiftUI: interactive == .swiftui)
         if gameFrame != nil || gameSession != nil || nativeWindowKind != nil {
             if interactive == nil || (nativeWindowKind != nil && interactive != nativeWindowKind) { endGame() }
         }
@@ -381,11 +415,7 @@ final class LiveCoordinator {
             if interactive == .swiftui {
                 // Aperçu SwiftUI : recompilé après chaque pause de frappe (binaire en cache).
                 guard trigger == .manual || updatesPreview else { return }
-                let session = SwiftUIPreviewRunner.session(
-                    source: document.text, fileName: document.name,
-                    workingDirectory: workspace.directory, sandboxed: trigger == .live && safeMode
-                )
-                await runInteractive(session, kind: .swiftui)
+                startSwiftUIPreview(document, sandboxed: trigger == .live && safeMode, force: trigger == .manual)
                 return
             }
             // En Live, seuls les langages rapides à lancer sont exécutés à chaque frappe.
@@ -509,6 +539,122 @@ final class LiveCoordinator {
     private func runGame(_ request: PythonRunRequest, runner: PythonRunner, kind: InteractiveKind) async {
         gameSession?.send(.quit)
         await runInteractive(runner.interactive(request, kind: kind), kind: kind)
+    }
+
+    // MARK: Aperçu SwiftUI
+
+    /// Liste des `#Preview` du document ; le choix revient au premier quand on change de fichier.
+    private func updateSwiftUIPreviews(_ document: EditorDocument, isSwiftUI: Bool) {
+        guard isSwiftUI else {
+            if !swiftUIPreviewNames.isEmpty { swiftUIPreviewNames = [] }
+            return
+        }
+        if swiftUIDocumentID != document.id {
+            swiftUIDocumentID = document.id
+            swiftUIPreviewIndex = 0
+        }
+        let names = SwiftUIPreviewSource.rewrite(document.text)?.previewNames ?? []
+        if names != swiftUIPreviewNames { swiftUIPreviewNames = names }
+        if swiftUIPreviewIndex >= max(names.count, 1) { swiftUIPreviewIndex = max(names.count - 1, 0) }
+    }
+
+    /// Lance la compilation de la vue sans bloquer : l'ancienne fenêtre reste affichée
+    /// jusqu'à ce que la nouvelle soit prête, puis elle est fermée.
+    private func startSwiftUIPreview(_ document: EditorDocument, sandboxed: Bool, force: Bool) {
+        let index = swiftUIPreviewIndex
+        let key = "\(sandboxed)|\(index)|\(document.name)|\(document.text)"
+        if !force, key == swiftUIKey, swiftUIPending != nil || swiftUIShown != nil { return }
+        swiftUIKey = key
+        if let pending = swiftUIPending {
+            pending.session.send(.quit)
+            pending.task.cancel()
+        }
+        let session = SwiftUIPreviewRunner.session(
+            source: document.text, fileName: document.name, selecting: index,
+            workingDirectory: workspace.directory, sandboxed: sandboxed
+        )
+        if let rect = windowPlacement {
+            session.send(.place(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height))
+        }
+        session.send(.visibility(windowVisible))
+        if swiftUIShown == nil {
+            gameSession?.send(.quit)
+            gameSession = nil
+            gameFrame = nil
+            nativeWindowKind = .swiftui
+            nativeWindowPID = nil
+            isGameRunning = true
+        }
+        isRunning = true
+        isSwiftUICompiling = true
+        let id = UUID()
+        let task = Task { [weak self] in _ = await self?.driveSwiftUI(session, id: id) }
+        swiftUIPending = SwiftUIRun(id: id, session: session, task: task)
+    }
+
+    private func driveSwiftUI(_ session: PythonInteractiveSession, id: UUID) async {
+        let watcher = Task { [weak self] in
+            while !Task.isCancelled {
+                if let pid = session.processID {
+                    self?.promoteSwiftUI(id: id, pid: pid)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+        }
+        var result = PythonRunOutput()
+        for await event in session.events {
+            result.apply(event)
+            if case .stdout = event, !result.isSyntaxInvalid, swiftUIShown?.id == id {
+                output = result
+                outputIsStale = false
+            }
+        }
+        watcher.cancel()
+        guard !Task.isCancelled else { return }
+        finishSwiftUI(id: id, result: result)
+    }
+
+    /// La nouvelle fenêtre est ouverte : elle remplace l'ancienne.
+    private func promoteSwiftUI(id: UUID, pid: pid_t) {
+        guard let pending = swiftUIPending, pending.id == id else { return }
+        swiftUIPending = nil
+        if let old = swiftUIShown {
+            old.session.send(.quit)
+            old.task.cancel()
+        }
+        swiftUIShown = pending
+        gameGeneration += 1
+        gameSession = pending.session
+        gameFrame = nil
+        nativeWindowKind = .swiftui
+        nativeWindowPID = pid
+        isGameRunning = true
+        isRunning = false
+        isSwiftUICompiling = false
+        problems = []
+    }
+
+    /// Fin d'une session : échec de compilation (l'ancienne fenêtre reste) ou fenêtre fermée.
+    private func finishSwiftUI(id: UUID, result: PythonRunOutput) {
+        if swiftUIPending?.id == id {
+            swiftUIPending = nil
+            isSwiftUICompiling = false
+            if swiftUIShown == nil { isGameRunning = false }
+        } else if swiftUIShown?.id == id {
+            swiftUIShown = nil
+            gameSession = nil
+            gameGeneration += 1
+            isGameRunning = false
+            swiftUIKey = nil
+        } else {
+            return
+        }
+        isRunning = swiftUIPending != nil
+        problems = Self.problems(from: result)
+        output = result
+        outputIsStale = false
+        inlineValues = nil
     }
 
     /// Fait vivre une session interactive (Python ou SwiftUI) jusqu'à sa fin.

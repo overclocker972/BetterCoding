@@ -660,3 +660,6 @@
 "preview.swiftui.label" = "Aperçu SwiftUI";
 "preview.swiftui.hint" = "Ta vue SwiftUI s'affiche ici — clique dedans pour l'utiliser";
 "preview.swiftui.compiling" = "Compilation de ta vue SwiftUI…";
+"preview.swiftui.unnamed %lld" = "Aperçu %lld";
+"preview.swiftui.choose" = "Choisir l'aperçu";
+"preview.swiftui.updating" = "Mise à jour…";

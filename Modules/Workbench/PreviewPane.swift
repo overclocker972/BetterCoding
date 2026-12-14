@@ -173,7 +173,11 @@ private struct PreviewCanvas: View {
                 if let frame = live.gameFrame {
                     GameView(frame: frame, isRunning: live.isGameRunning) { live.sendGameInput($0) }
                 } else if let kind = live.nativeWindowKind {
-                    NativeWindowHost(kind: kind, isRunning: live.isGameRunning, processID: live.nativeWindowPID) { rect, visible in
+                    NativeWindowHost(
+                        kind: kind, isRunning: live.isGameRunning, processID: live.nativeWindowPID,
+                        isCompiling: live.isSwiftUICompiling, previews: live.swiftUIPreviewNames,
+                        selection: live.swiftUIPreviewIndex, onSelect: { live.selectSwiftUIPreview($0) }
+                    ) { rect, visible in
                         live.placeNativeWindow(rect, visible: visible)
                     }
                 } else if preview.document != nil {

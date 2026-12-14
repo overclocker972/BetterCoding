@@ -10,9 +10,58 @@ struct NativeWindowHost: View {
     let kind: InteractiveKind
     let isRunning: Bool
     let processID: pid_t?
+    var isCompiling = false
+    /// `#Preview` du fichier SwiftUI (nil = sans nom) : un sélecteur s'affiche s'il y en a plusieurs.
+    var previews: [String?] = []
+    var selection = 0
+    var onSelect: (Int) -> Void = { _ in }
     let place: (CGRect?, Bool) -> Void
 
     var body: some View {
+        VStack(spacing: 0) {
+            if kind == .swiftui {
+                swiftUIBar
+                Divider()
+            }
+            window
+        }
+    }
+
+    /// Barre au-dessus de la fenêtre (jamais recouverte par elle) : choix du #Preview
+    /// et indicateur de compilation pendant que l'ancienne vue reste affichée.
+    private var swiftUIBar: some View {
+        HStack(spacing: 8) {
+            if previews.count > 1 {
+                Picker(selection: Binding(get: { selection }, set: { onSelect($0) })) {
+                    ForEach(previews.indices, id: \.self) { index in
+                        if let name = previews[index] {
+                            Text(verbatim: name).tag(index)
+                        } else {
+                            Text(l: "preview.swiftui.unnamed \(index + 1)").tag(index)
+                        }
+                    }
+                } label: {
+                    Text(l: "preview.swiftui.choose")
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            } else {
+                Label { Text(l: "preview.swiftui.label") } icon: { Image(systemName: "swift") }
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            if isCompiling && processID != nil {
+                ProgressView().controlSize(.small)
+                Text(l: "preview.swiftui.updating").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 32)
+    }
+
+    private var window: some View {
         ZStack(alignment: .bottom) {
             Palette.editorBackground
             NativeWindowAnchor(processID: processID, place: place)
