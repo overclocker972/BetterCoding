@@ -22,8 +22,13 @@ final class GitModel {
     private(set) var hasLoaded = false
     var errorMessage: String?
     var commitMessage = ""
+    /// Ce que montre la barre latérale : explorateur, Git ou leçons.
+    var sidebarMode: SidebarMode = .explorer
     /// La barre latérale montre le panneau Git au lieu de l'explorateur.
-    var showsPanel = false
+    var showsPanel: Bool {
+        get { sidebarMode == .git }
+        set { sidebarMode = newValue ? .git : .explorer }
+    }
 
     /// Git est installé sur ce Mac.
     let isGitAvailable = GitCommand.executable != nil
@@ -310,4 +315,9 @@ final class GitModel {
             await refresh()
         }
     }
+}
+
+/// Contenu de la barre latérale.
+enum SidebarMode: Equatable, Sendable {
+    case explorer, git, lessons
 }

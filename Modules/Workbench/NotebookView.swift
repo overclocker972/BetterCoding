@@ -436,7 +436,7 @@ private extension NotebookCell.Kind {
 
 // MARK: - Markdown mis en forme
 
-private struct NotebookMarkdownView: View, Equatable {
+struct NotebookMarkdownView: View, Equatable {
     let source: String
     let fontSize: Double
 

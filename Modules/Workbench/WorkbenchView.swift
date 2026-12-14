@@ -256,6 +256,7 @@ private struct CenterArea: View {
     let compact: Bool
     @Binding var compactTab: CompactCenterTab
     @Environment(LayoutStore.self) private var layoutStore
+    @Environment(LessonsModel.self) private var lessons
 
     var body: some View {
         @Bindable var layoutStore = layoutStore
@@ -274,7 +275,7 @@ private struct CenterArea: View {
                             } label: { EmptyView() }
                             .pickerStyle(.segmented)
                             .fixedSize()
-                            PreviewPane()
+                            rightPane
                         }
                     }
                 } else {
@@ -287,12 +288,22 @@ private struct CenterArea: View {
                                              totalWidth: total, range: LayoutLimits.codeFraction)
                     }
                     if showPreview {
-                        PreviewPane()
+                        rightPane
                     }
                 }
             }
         }
         .frame(minWidth: 360)
+    }
+
+    /// À droite du code : la leçon ouverte, sinon l'aperçu.
+    @ViewBuilder
+    private var rightPane: some View {
+        if lessons.isActive {
+            LessonPane()
+        } else {
+            PreviewPane()
+        }
     }
 
     private var compactTabBinding: Binding<CompactCenterTab?> {

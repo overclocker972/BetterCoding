@@ -41,6 +41,7 @@ public final class AppModel {
     let history: HistoryModel
     /// Notebooks Jupyter ouverts (cellules, sélection).
     let notebooks: NotebookStore
+    let lessons: LessonsModel
     private var lastTreeRevision = 0
 
     public init() {
@@ -61,6 +62,7 @@ public final class AppModel {
         tests = TestsModel(workspace: workspace)
         history = HistoryModel(workspace: workspace, settings: settings)
         notebooks = NotebookStore(workspace: workspace)
+        lessons = LessonsModel()
 
         // Les paquets installés avec pip sont visibles à chaque exécution et au débogage.
         live.extraPythonPaths = { [packages] in packages.searchPaths() }
@@ -234,6 +236,7 @@ public extension View {
             .environment(model.tests)
             .environment(model.history)
             .environment(model.notebooks)
+            .environment(model.lessons)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

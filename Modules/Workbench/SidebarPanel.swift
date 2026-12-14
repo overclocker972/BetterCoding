@@ -14,14 +14,18 @@ struct SidebarPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             modePicker
-            if git.showsPanel {
+            switch git.sidebarMode {
+            case .git:
                 PanelHeader(systemImage: "arrow.triangle.branch", title: Text(l: "git.title")) {
                     if git.isRepository {
                         headerButton("arrow.clockwise", help: "git.refresh") { git.scheduleRefresh(after: .zero) }
                     }
                 }
                 GitPanel()
-            } else {
+            case .lessons:
+                PanelHeader(systemImage: "graduationcap", title: Text(l: "lessons.title"))
+                LessonsListView()
+            case .explorer:
                 explorer
             }
         }
@@ -41,18 +45,19 @@ struct SidebarPanel: View {
 
     private var modePicker: some View {
         HStack(spacing: 4) {
-            modeButton(git: false, systemImage: "folder", title: "sidebar.explorer", badge: 0)
-            modeButton(git: true, systemImage: "arrow.triangle.branch", title: "git.title", badge: git.changeCount)
+            modeButton(.explorer, systemImage: "folder", title: "sidebar.explorer", badge: 0)
+            modeButton(.git, systemImage: "arrow.triangle.branch", title: "git.title", badge: git.changeCount)
+            modeButton(.lessons, systemImage: "graduationcap", title: "lessons.title", badge: 0)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 10)
         .padding(.top, 8)
     }
 
-    private func modeButton(git isGit: Bool, systemImage: String, title: String.LocalizationValue, badge: Int) -> some View {
-        let selected = git.showsPanel == isGit
+    private func modeButton(_ mode: SidebarMode, systemImage: String, title: String.LocalizationValue, badge: Int) -> some View {
+        let selected = git.sidebarMode == mode
         return Button {
-            git.showsPanel = isGit
+            git.sidebarMode = mode
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: systemImage)
