@@ -154,7 +154,133 @@ def safe_repr(value):
         return f"<repr impossible : {type(error).__name__}>"
 
 
-def snapshot_variables(namespace):
+MAX_TABLE_COLUMNS = 50
+MAX_CELL = 80
+
+
+def _cell(value):
+    if value is None:
+        return ""
+    try:
+        text = value if isinstance(value, str) else str(value)
+    except Exception:
+        text = "?"
+    return text if len(text) <= MAX_CELL else text[: MAX_CELL - 1] + "…"
+
+
+def _kind_of(values):
+    """Genre d'une colonne Python : number, bool, date ou text."""
+    seen = None
+    for value in values:
+        if value is None:
+            continue
+        if isinstance(value, bool):
+            kind = "bool"
+        elif isinstance(value, (int, float)):
+            kind = "number"
+        elif type(value).__name__ in ("datetime", "date", "Timestamp"):
+            kind = "date"
+        else:
+            return "text"
+        if seen is None:
+            seen = kind
+        elif seen != kind:
+            return "text"
+    return seen or "text"
+
+
+def _table(columns, rows, index, total_rows, total_columns, kinds=None):
+    if kinds is None:
+        kinds = [_kind_of(row[i] for row in rows) for i in range(len(columns))]
+    return {
+        "columns": [_cell(c) for c in columns],
+        "kinds": kinds,
+        "index": [_cell(i) for i in index] if index is not None else None,
+        "rows": [[_cell(v) for v in row] for row in rows],
+        "total_rows": total_rows,
+        "total_columns": total_columns,
+    }
+
+
+def _pandas_table(frame, max_rows):
+    part = frame.iloc[:max_rows, :MAX_TABLE_COLUMNS]
+    kinds = []
+    for dtype in part.dtypes:
+        code = getattr(dtype, "kind", "O")
+        kinds.append({"i": "number", "u": "number", "f": "number", "b": "bool", "M": "date"}.get(code, "text"))
+    rows = [list(row) for row in part.itertuples(index=False, name=None)]
+    rows = [[None if _is_missing(v) else v for v in row] for row in rows]
+    return _table(list(part.columns), rows, list(part.index), int(frame.shape[0]), int(frame.shape[1]), kinds)
+
+
+def _is_missing(value):
+    try:
+        return value is None or value != value  # NaN, NaT
+    except Exception:
+        return False
+
+
+MAX_TABLE_CELLS = 20000
+
+
+def _width_hint(value):
+    shape = getattr(value, "shape", None)
+    if isinstance(shape, tuple) and len(shape) == 2:
+        return int(shape[1])
+    if isinstance(value, (list, tuple)) and value and isinstance(value[0], (list, tuple, dict)):
+        return len(value[0])
+    return 0
+
+
+def describe_table(value, max_rows=500):
+    """Décrit `value` comme un tableau (DataFrame, Series, ndarray, liste de lignes) ou renvoie None.
+
+    N'importe jamais pandas ni numpy : seuls les modules déjà chargés par le programme sont regardés.
+    """
+    try:
+        width = _width_hint(value)
+        if width:
+            max_rows = max(1, min(max_rows, MAX_TABLE_CELLS // min(width, MAX_TABLE_COLUMNS)))
+        pandas = sys.modules.get("pandas")
+        if pandas is not None:
+            if isinstance(value, pandas.Series):
+                return _pandas_table(value.to_frame(name=value.name if value.name is not None else "valeur"), max_rows)
+            if isinstance(value, pandas.DataFrame):
+                return _pandas_table(value, max_rows)
+        numpy = sys.modules.get("numpy")
+        if numpy is not None and isinstance(value, numpy.ndarray) and value.ndim in (1, 2) and value.size > 0:
+            matrix = value.reshape(-1, 1) if value.ndim == 1 else value
+            part = matrix[:max_rows, :MAX_TABLE_COLUMNS]
+            code = value.dtype.kind
+            kind = {"i": "number", "u": "number", "f": "number", "b": "bool", "M": "date"}.get(code, "text")
+            columns = [str(i) for i in range(part.shape[1])]
+            return _table(columns, part.tolist(), list(range(part.shape[0])),
+                          int(matrix.shape[0]), int(matrix.shape[1]), [kind] * len(columns))
+        if isinstance(value, (list, tuple)) and value:
+            head = list(value[:max_rows])
+            if all(isinstance(row, dict) for row in head):
+                columns = []
+                for row in head:
+                    for key in row:
+                        if key not in columns:
+                            columns.append(key)
+                total_columns = len(columns)
+                columns = columns[:MAX_TABLE_COLUMNS]
+                rows = [[row.get(c) for c in columns] for row in head]
+                return _table(columns, rows, None, len(value), total_columns)
+            if all(isinstance(row, (list, tuple)) for row in head):
+                width = max(len(row) for row in head)
+                if width == 0:
+                    return None
+                shown = min(width, MAX_TABLE_COLUMNS)
+                rows = [list(row[:shown]) + [None] * (shown - len(row[:shown])) for row in head]
+                return _table([str(i) for i in range(shown)], rows, None, len(value), width)
+    except Exception:
+        return None
+    return None
+
+
+def snapshot_variables(namespace, max_rows=500):
     items = []
     for name, value in namespace.items():
         if name.startswith("_") or isinstance(value, types.ModuleType):
@@ -162,7 +288,11 @@ def snapshot_variables(namespace):
         if isinstance(value, (types.FunctionType, type, types.BuiltinFunctionType)) \
                 and getattr(value, "__module__", None) != "__main__":
             continue  # noms importés (from turtle import *…)
-        items.append({"name": name, "type": type(value).__name__, "repr": safe_repr(value)})
+        item = {"name": name, "type": type(value).__name__, "repr": safe_repr(value)}
+        table = describe_table(value, max_rows)
+        if table is not None:
+            item["table"] = table
+        items.append(item)
         if len(items) >= 200:
             break
     return items
@@ -266,8 +396,8 @@ def make_debugger(file_name, settings, commands):
                 line=frame.f_lineno,
                 function=frame.f_code.co_name,
                 stack=stack,
-                locals=snapshot_variables(frame.f_locals),
-                globals=[] if is_module else snapshot_variables(frame.f_globals),
+                locals=snapshot_variables(frame.f_locals, 100),
+                globals=[] if is_module else snapshot_variables(frame.f_globals, 100),
             )
             line = commands.readline()
             if not line.strip():

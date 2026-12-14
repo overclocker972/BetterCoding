@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 15 (inspecteur de données)
-**Sous-tâche en cours :** 15a — préparation
-**Dernier fichier modifié :** README.md
+**Sous-tâche en cours :** 15b — onglet Variables et vue de données
+**Dernier fichier modifié :** Tests/ExecutionTests/DataTableTests.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -148,6 +148,12 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 14c — Mode Leçons dans l'app : onglet « Leçons » de la barre latérale (parcours, progression), panneau de la leçon (explication, « Vérifier », indices un par un, solution débloquée après 3 indices ou 3 essais, quiz), exercice ouvert dans l'éditeur, relecture par l'IA sans donner la solution. `LessonsModel.swift` + `LessonPane.swift` (remplace l'aperçu pendant une leçon, disposition « Leçon »), exercices dans `Application Support/BetterCoding/Lessons`. Tests : LessonsModelTests (7)
 - [x] 14d — Exercices générés par l'IA selon le niveau (format JSON vérifié, avec indices et vérifications) + tests — `AIEngine/LessonGenerator.swift` (demande + lecture du JSON, vérifications dangereuses refusées), `LessonsModel.generate` (2 essais, la solution doit réussir et le code de départ échouer, vérifié avec Python), section « Exercice de l'IA » dans la liste des leçons (sujet facultatif, suppression par clic droit) ; tests LessonGeneratorTests (7) + LessonsGenerationTests (3)
 - [x] Livraison : app sur le disque SATA + README + push GitHub (14/12/2026)
+
+## Étape 15 — sous-tâches
+- [x] 15a — Tableaux côté Python (`describe_table` dans runner.py : DataFrame, Series, ndarray, listes de lignes ou de dicts ; 500 lignes, 50 colonnes, 20 000 cellules au plus ; pandas/numpy jamais importés par le runtime) + modèle Swift `DataTable` (tri numérique, recherche, statistiques, CSV) / `VariableSnapshot.table` ; tests DataTableTests (5) + RuntimeTableTests (2)
+- [ ] 15b — Onglet « Variables » du panneau du bas, vue de données (grille, tri, recherche, statistiques, copie CSV), petit tableau dans l'aperçu
+- [ ] 15c — Graphiques plotly dans l'aperçu (paquet embarqué, shim `bc_plotly`, plotly.min.js intégré)
+- [ ] Livraison : app sur le disque SATA + README + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)
 

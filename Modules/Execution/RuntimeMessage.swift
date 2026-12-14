@@ -1,3 +1,5 @@
+import Foundation
+
 /// Messages envoyés par le runtime Python sur le canal de protocole (JSON, une ligne par message).
 public enum RuntimeMessage: Sendable, Equatable, Decodable {
     case syntaxError(SourceError)
@@ -113,7 +115,142 @@ public struct VariableSnapshot: Sendable, Equatable, Decodable, Identifiable {
     public var name: String
     public var type: String
     public var repr: String
+    /// Contenu en tableau (DataFrame, Series, ndarray, liste de lignes), s'il y en a un.
+    public var table: DataTable?
     public var id: String { name }
+
+    public init(name: String, type: String, repr: String, table: DataTable? = nil) {
+        self.name = name
+        self.type = type
+        self.repr = repr
+        self.table = table
+    }
+}
+
+/// Aperçu d'une variable en tableau : les premières lignes (cellules en texte) et la taille réelle.
+public struct DataTable: Sendable, Equatable, Decodable {
+    public enum Kind: String, Sendable, Decodable {
+        case number, text, bool, date
+
+        public init(from decoder: any Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(String.self)
+            self = Kind(rawValue: raw) ?? .text
+        }
+    }
+
+    public var columns: [String]
+    public var kinds: [Kind]
+    /// Étiquettes des lignes (index pandas / numpy), `nil` pour une simple liste.
+    public var index: [String]?
+    public var rows: [[String]]
+    public var totalRows: Int
+    public var totalColumns: Int
+
+    public init(columns: [String], kinds: [Kind]? = nil, index: [String]? = nil, rows: [[String]],
+                totalRows: Int? = nil, totalColumns: Int? = nil) {
+        self.columns = columns
+        self.kinds = kinds ?? Array(repeating: .text, count: columns.count)
+        self.index = index
+        self.rows = rows
+        self.totalRows = totalRows ?? rows.count
+        self.totalColumns = totalColumns ?? columns.count
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case columns, kinds, index, rows
+        case totalRows = "total_rows"
+        case totalColumns = "total_columns"
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        columns = try c.decode([String].self, forKey: .columns)
+        let kinds = try c.decodeIfPresent([Kind].self, forKey: .kinds) ?? []
+        self.kinds = (0..<columns.count).map { $0 < kinds.count ? kinds[$0] : .text }
+        index = try c.decodeIfPresent([String].self, forKey: .index)
+        rows = try c.decode([[String]].self, forKey: .rows)
+        totalRows = try c.decodeIfPresent(Int.self, forKey: .totalRows) ?? rows.count
+        totalColumns = try c.decodeIfPresent(Int.self, forKey: .totalColumns) ?? columns.count
+    }
+
+    /// Le tableau ne montre qu'une partie des données.
+    public var isTruncated: Bool { totalRows > rows.count || totalColumns > columns.count }
+
+    /// Taille lisible : « 3 × 4 ».
+    public var shapeText: String { "\(totalRows) × \(totalColumns)" }
+
+    public func kind(of column: Int) -> Kind { column < kinds.count ? kinds[column] : .text }
+
+    /// Cellule (vide si la ligne est plus courte que les colonnes).
+    public func cell(_ row: Int, _ column: Int) -> String {
+        let values = rows[row]
+        return column < values.count ? values[column] : ""
+    }
+
+    /// Statistiques d'une colonne numérique (les cellules vides, `nan` et non numériques sont comptées à part).
+    public struct ColumnStats: Sendable, Equatable {
+        public var count: Int
+        public var missing: Int
+        public var min: Double
+        public var max: Double
+        public var mean: Double
+    }
+
+    public func stats(column: Int) -> ColumnStats? {
+        guard kind(of: column) == .number else { return nil }
+        var values: [Double] = []
+        var missing = 0
+        for row in rows.indices {
+            let text = cell(row, column).trimmingCharacters(in: .whitespaces)
+            if let value = Double(text), value.isFinite {
+                values.append(value)
+            } else {
+                missing += 1
+            }
+        }
+        guard let low = values.min(), let high = values.max() else { return nil }
+        return ColumnStats(count: values.count, missing: missing, min: low, max: high,
+                           mean: values.reduce(0, +) / Double(values.count))
+    }
+
+    /// Ordre des lignes trié selon une colonne (numérique si la colonne l'est ; vides à la fin).
+    public func sortedRowIndices(by column: Int, ascending: Bool) -> [Int] {
+        let numeric = kind(of: column) == .number
+        return rows.indices.sorted { a, b in
+            let x = cell(a, column), y = cell(b, column)
+            if x.isEmpty != y.isEmpty { return y.isEmpty }
+            if numeric, let u = Double(x), let v = Double(y), u != v { return ascending ? u < v : u > v }
+            let order = x.localizedStandardCompare(y)
+            if order == .orderedSame { return a < b }
+            return ascending ? order == .orderedAscending : order == .orderedDescending
+        }
+    }
+
+    /// Lignes contenant `query` (insensible à la casse) dans une cellule ou l'index.
+    public func rowIndices(matching query: String) -> [Int] {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        guard !needle.isEmpty else { return Array(rows.indices) }
+        return rows.indices.filter { row in
+            if let index, row < index.count, index[row].localizedCaseInsensitiveContains(needle) { return true }
+            return rows[row].contains { $0.localizedCaseInsensitiveContains(needle) }
+        }
+    }
+
+    /// Export CSV (RFC 4180) des lignes données, avec l'index en première colonne s'il existe.
+    public func csv(rows selection: [Int]? = nil) -> String {
+        func field(_ text: String) -> String {
+            guard text.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else { return text }
+            return "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }
+        var lines: [String] = []
+        lines.append(((index != nil ? [""] : []) + columns).map(field).joined(separator: ","))
+        for row in selection ?? Array(rows.indices) {
+            var fields = (0..<columns.count).map { cell(row, $0) }
+            if let index { fields.insert(row < index.count ? index[row] : "", at: 0) }
+            lines.append(fields.map(field).joined(separator: ","))
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
 }
 
 /// Valeur affichée à la fin d'une ligne de code (ex. `x = 42`, exécutée `hits` fois).
