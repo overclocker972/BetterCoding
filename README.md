@@ -114,6 +114,13 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - **Progression** gardée sur le Mac (leçons terminées, essais, indices utilisés).
 - **Exercices créés par l'IA** : on tape un sujet (« listes », « boucles while »…), l'IA écrit un exercice adapté à votre niveau. Avant de le proposer, l'app vérifie que la solution passe toutes les vérifications et que le code de départ ne les passe pas ; sinon l'IA recommence. Clic droit pour supprimer un exercice créé.
 
+### Inspecteur de données
+- Onglet **Variables** du panneau du bas : toutes les variables du script, filtrables par nom.
+- **DataFrame pandas, Series, tableaux numpy, listes de lignes ou de dicts** s'ouvrent dans une grille : clic sur une colonne pour trier (croissant, décroissant, ordre d'origine), recherche dans toutes les cases, ligne Σ (min, max, moyenne, cases vides), copie en CSV des lignes affichées.
+- Gros tableaux : 500 lignes et 50 colonnes au plus sont envoyées, avec la taille réelle affichée. pandas et numpy ne sont jamais chargés si le script ne les importe pas.
+- L'aperçu montre les 20 premières lignes de chaque tableau.
+- **Graphiques plotly** : `fig.show()` dessine le graphique interactif (zoom, survol) dans l'aperçu. plotly est livré dans l'app, et plotly.js est intégré à la page : rien n'est chargé depuis Internet.
+
 ### Reste de l'interface
 - Terminal intégré (SwiftTerm) avec plusieurs onglets (⌃`).
 - **Git** : branche et état dans la barre, marques de couleur dans l'explorateur (modifié, ajouté, non suivi), barres de différences dans la marge de l'éditeur, panneau de commit (indexer, désindexer, message, valider).
@@ -145,7 +152,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 12 | Aperçu SwiftUI : fenêtre native, choix du #Preview, ancienne vue gardée pendant la recompilation | ✅ |
 | 13 | Notebooks Jupyter : lecture, édition, noyau Python, exécution des cellules | ✅ |
 | 14 | Leçons : parcours Python, vérification dans l'éditeur, indices, quiz, progression, exercices créés par l'IA | ✅ |
-| 15–19 | Inspecteur de données, éditeur avancé, historique IA, export, raccourcis | ⏳ |
+| 15 | Inspecteur de données : onglet Variables, grille (tri, recherche, statistiques, CSV), graphiques plotly | ✅ |
+| 16–19 | Éditeur avancé, historique IA, export, raccourcis | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).
