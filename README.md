@@ -76,6 +76,12 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Paquets Python** (menu Exécution > Gérer les paquets Python…) : installer ou supprimer avec pip, soit pour tous les projets, soit dans le `.venv` du projet (créé en un clic). Journal de pip en direct. Après une erreur `ModuleNotFoundError`, un bouton propose d'installer le paquet (cv2 → opencv-python…). Les paquets livrés avec l'app ne sont jamais supprimés.
 - **Tests pytest** : ⌘U lance tous les tests du projet, ⇧⌘U ceux du fichier ouvert. Onglet **Tests** du panneau du bas : résultats en direct, groupés par fichier, avec durée, message et trace ; un clic ouvre le test à la bonne ligne. pytest est livré avec l'app.
 
+### Notebooks Jupyter (.ipynb)
+- **Ouverture directe** des fichiers `.ipynb` (format nbformat 4) : cellules de code colorées, cellules de texte en Markdown mis en forme, sorties texte, images, tableaux et erreurs. Le JSON est réécrit à l'identique, il reste compatible avec Jupyter et VS Code.
+- **Édition** : ajouter, déplacer, supprimer des cellules, passer du code au texte, vue JSON brute.
+- **Exécution** : bouton ▶ sur chaque cellule, ⇧↩ (exécute et passe à la suivante), ⌘↩ (exécute sur place), **Tout exécuter** (s'arrête à la première erreur), **Interrompre** et **Redémarrer**. Les variables sont gardées d'une cellule à l'autre, comme dans Jupyter.
+- **Noyau Python intégré** : un noyau par notebook, lancé dans le dossier du fichier, avec les paquets du projet et le mode sûr. `input()` ouvre un champ dans la cellule ; les figures matplotlib s'affichent sous la cellule. Les sorties et les numéros d'exécution sont enregistrés dans le fichier.
+
 ### IA locale (Apple Intelligence)
 Tout tourne sur le Mac, rien n'est envoyé sur Internet.
 - **Panneau de chat** à droite : réponse en flux, blocs de code à copier, arrêt, vitesse en jetons/s. L'IA lit le projet (lecture seule, limitée au dossier du projet).
@@ -130,7 +136,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 9 | Autres langages, paquets Python, pytest, historique local, mode focus, réglages complets | ✅ |
 | 10–11 | Jeux pygame dans l'aperçu, fenêtres tkinter / Qt | ✅ |
 | 12 | Aperçu SwiftUI : fenêtre native, choix du #Preview, ancienne vue gardée pendant la recompilation | ✅ |
-| 13–19 | Notebooks, leçons, inspecteur de données, éditeur avancé, historique IA, export, raccourcis | ⏳ |
+| 13 | Notebooks Jupyter : lecture, édition, noyau Python, exécution des cellules | ✅ |
+| 14–19 | Leçons, inspecteur de données, éditeur avancé, historique IA, export, raccourcis | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).
@@ -145,7 +152,7 @@ Modules/
   Core/                   limites, journalisation
   SettingsStore/          réglages + disposition par projet (UserDefaults, décodage tolérant)
   DesignSystem/           Liquid Glass adaptatif, palettes, fond dynamique
-  Execution/              PythonRunner (processus séparé), runtime Python (runner, turtle, matplotlib)
+  Execution/              PythonRunner (processus séparé), noyau des notebooks, runtime Python (runner, turtle, matplotlib)
   LivePreview/            WKWebView, DOM morphing, instrumentation HTML, rapport Python
   TerminalKit/            onglets de terminal (SwiftTerm)
   AIEngine/               moteurs IA (Apple Intelligence, llama.cpp, MLX)

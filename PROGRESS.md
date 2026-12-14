@@ -3,7 +3,7 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 13 (notebooks Jupyter)
-**Sous-tâche en cours :** livraison de l'étape 13
+**Sous-tâche en cours :** étape 14 à démarrer
 **Dernier fichier modifié :** Tests/WorkbenchTests/NotebookExecutionTests.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
@@ -29,7 +29,7 @@
 | 10e. Préréglages | ✅ | |
 | 11. Aperçus Python à fenêtre | ✅ | 11a pygame · 11b tkinter · 11c PyQt/PySide |
 | 12. Aperçu SwiftUI | ✅ | 12a fenêtre native, 12b choix du #Preview |
-| 13. Notebooks Jupyter (.ipynb) | 🟡 | cellules, exécution par cellule |
+| 13. Notebooks Jupyter (.ipynb) | ✅ | cellules, noyau Python, exécution par cellule |
 | 14. Leçons / mode professeur | ⬜ | parcours, exercices, quiz, indices, suivi |
 | 15. Inspecteur de données | ⬜ | DataFrames en tableau, plotly |
 | 16. Éditeur avancé | ⬜ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
@@ -140,7 +140,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 13a — Lecture, affichage et édition des .ipynb : `Core/Notebook.swift` (format nbformat 4, JSON réécrit à l'identique), `Core/MarkdownBlocks.swift` (cellules de texte), `NotebookModel.swift` + `NotebookView.swift` (cellules colorées, Markdown mis en forme, sorties texte/images/erreurs, ⇧↩, ajouter/déplacer/supprimer, vue JSON). Tests : NotebookTests (10), MarkdownBlocksTests (7).
 - [x] 13b — Noyau Python persistant (`Runtime/bc_kernel.py`) et sa session Swift (`PythonKernel`) : variables gardées, sorties riches, `input()`, figures matplotlib, Ctrl-C qui garde les variables ; 13 tests. Correctif : les processus lancés partent avec un masque de signaux vide (sinon SIGINT restait bloqué)
 - [x] 13c — Exécution des cellules : bouton ▶ par cellule, ⇧↩ (exécute et passe à la suivante), ⌘↩ (exécute sur place), « Tout exécuter » (s'arrête à la première erreur, les suivantes sont marquées « annulée »), Interrompre, Redémarrer, état du noyau (pastille), champ `input()` dans la cellule, sorties et compteurs enregistrés dans le .ipynb. Un noyau par notebook, lancé dans le dossier du fichier, avec les paquets du projet et le mode sécurisé ; arrêté à la fermeture de l'onglet ou de l'app. Nouvelle cible de tests WorkbenchTests : NotebookExecutionTests (10).
-- [ ] Livraison : app sur le disque SATA + README + push GitHub
+- [x] Livraison : app sur le disque SATA + README + push GitHub (14/12/2026)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
