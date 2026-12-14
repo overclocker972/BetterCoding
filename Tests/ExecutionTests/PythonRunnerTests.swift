@@ -132,6 +132,23 @@ struct PythonRunnerTests {
         #expect(output.images.first?.data.isEmpty == false)
     }
 
+    /// Ne tourne que si plotly est installé (Python embarqué).
+    @Test func plotlyFigureIsSentToThePreview() async {
+        let probe = await run("import plotly")
+        guard probe.exception == nil else { return }
+        let output = await run("""
+        import plotly.graph_objects as go
+        fig = go.Figure(go.Bar(x=["a", "b"], y=[1, 3]))
+        fig.show()
+        """, timeout: .seconds(60))
+        #expect(output.exception == nil)
+        #expect(output.blockedActions.isEmpty)
+        #expect(output.images.count == 1)
+        #expect(output.images.first?.format == "plotly")
+        #expect(output.images.first?.data.contains("\"bar\"") == true)
+        #expect(output.images.first.map { FileManager.default.fileExists(atPath: $0.source) } == true)
+    }
+
     @Test func inlineValuesShowLastValueAndHitCount() async {
         let code = """
         x = 42

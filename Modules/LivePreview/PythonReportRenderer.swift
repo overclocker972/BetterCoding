@@ -1,5 +1,6 @@
 public import Execution
 public import Foundation
+import Synchronization
 
 /// Transforme le résultat d'un script en page HTML pour l'aperçu :
 /// dessin turtle, figures, sortie console, erreur et variables.
@@ -9,6 +10,15 @@ public enum PythonReportRenderer {
 
         if let svg = output.turtleSVG {
             body += #"<section class="visual turtle">\#(svg)</section>"#
+        }
+        // plotly.js (~5 Mo) n'est intégré qu'une fois par page, avant le premier graphique.
+        if let plotly = output.images.first(where: { $0.format == "plotly" }) {
+            if let library = PlotlyLibrary.script(at: plotly.source) {
+                body += "<script>\(library)</script>"
+            } else {
+                let message = String(localized: "Graphique plotly : plotly.js est introuvable.", bundle: .module)
+                body += #"<p class="empty">\#(escape(message))</p>"#
+            }
         }
         for image in output.images {
             body += #"<section class="visual figure">\#(imageHTML(image))</section>"#
@@ -92,9 +102,26 @@ public enum PythonReportRenderer {
             return image.data
         case "png", "jpeg":
             return #"<img src="data:image/\#(image.format);base64,\#(image.data)" alt="">"#
+        case "plotly":
+            return plotlyHTML(image)
         default:
             return ""
         }
+    }
+
+    /// Graphique plotly : la figure (JSON) est dessinée par plotly.js (déjà dans la page).
+    private static func plotlyHTML(_ image: RenderedImage) -> String {
+        // « </ » ne doit pas fermer la balise <script> : « <\/ » reste du JSON valide.
+        let figure = image.data.replacingOccurrences(of: "</", with: "<\\/")
+        return #"""
+        <div class="plotly"></div><script>
+        (function () {
+          var div = document.currentScript.previousElementSibling;
+          var fig = \#(figure);
+          if (window.Plotly) Plotly.newPlot(div, fig.data || [], fig.layout || {}, {responsive: true, displaylogo: false});
+        })();
+        </script>
+        """#
     }
 
     static func escape(_ text: String) -> String {
@@ -122,6 +149,7 @@ public enum PythonReportRenderer {
     .visual.turtle { background: transparent; border: 0; padding: 0; }
     .visual.turtle svg { border-radius: 12px; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
     .visual svg, .visual img { max-width: 100%; height: auto; }
+    .visual .plotly { width: 100%; min-height: 420px; }
     h2, h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
     .error { border-color: color-mix(in srgb, var(--err) 45%, transparent); }
     .error h2 { color: var(--err); font-size: 13px; text-transform: none; letter-spacing: 0; }
@@ -145,4 +173,18 @@ public enum PythonReportRenderer {
     .dataframe .more { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
     .empty { color: var(--muted); text-align: center; margin-top: 30vh; }
     """
+}
+
+/// Lit plotly.min.js une seule fois (cache en mémoire, par chemin).
+enum PlotlyLibrary {
+    private static let cache = Mutex<[String: String]>([:])
+
+    static func script(at path: String) -> String? {
+        guard !path.isEmpty else { return nil }
+        if let cached = cache.withLock({ $0[path] }) { return cached }
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return nil }
+        let safe = text.replacingOccurrences(of: "</script", with: "<\\/script")
+        cache.withLock { $0[path] = safe }
+        return safe
+    }
 }

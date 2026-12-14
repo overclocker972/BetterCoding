@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 15 (inspecteur de données)
-**Sous-tâche en cours :** 15c — graphiques plotly
-**Dernier fichier modifié :** Modules/Workbench/VariablesPane.swift
+**Sous-tâche en cours :** livraison de l'étape 15
+**Dernier fichier modifié :** Modules/LivePreview/PythonReportRenderer.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -154,7 +154,10 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 15b — Onglet « Variables » du panneau du bas, vue de données (grille, tri, recherche, statistiques, copie CSV), petit tableau dans l'aperçu
   - `VariablesPane.swift` : liste filtrable + `DataGridView` (en-têtes cliquables : croissant → décroissant → ordre d'origine, recherche, ligne Σ min/max/moyenne/vides, copie CSV des lignes affichées, mention « aperçu » si tronqué).
   - `BottomTab.variables` ; `PythonReportRenderer.tableHTML` (20 premières lignes). Test : `PythonReportRendererTests.showsFirstRowsOfDataTables`.
-- [ ] 15c — Graphiques plotly dans l'aperçu (paquet embarqué, shim `bc_plotly`, plotly.min.js intégré)
+- [x] 15c — Graphiques plotly dans l'aperçu (paquet embarqué, shim `bc_plotly`, plotly.min.js intégré)
+  - `shims/bc_plotly.py` : crochet d'import sur `plotly.io._renderers` (plotly n'est chargé que si le script l'importe), moteur de rendu « bettercoding » par défaut → `fig.show()` envoie la figure JSON (`format="plotly"`).
+  - `PythonReportRenderer` : plotly.js (lu sur le disque, en cache) intégré une fois par page, un `Plotly.newPlot` par figure, `</` échappé ; message si plotly.js manque. `fetch-python.sh` installe plotly.
+  - Tests : `plotlyFigureIsSentToThePreview`, `embedsPlotlyOnceAndDrawsEachFigure`, `plotlyWithoutLibraryShowsMessage`.
 - [ ] Livraison : app sur le disque SATA + README + push GitHub
 
 ## Revue du travail de l'autre IA (11/12/2026)

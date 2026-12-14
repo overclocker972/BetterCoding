@@ -115,4 +115,28 @@ struct PythonReportRendererTests {
         #expect(html.contains("<th class=\"index\">r3</th>"))
         #expect(html.contains("1000"))
     }
+
+    @Test func embedsPlotlyOnceAndDrawsEachFigure() throws {
+        let library = FileManager.default.temporaryDirectory.appendingPathComponent("bc-plotly-\(UUID()).js")
+        try "window.Plotly = {newPlot: function () {}}; // </script>".write(to: library, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: library) }
+        var output = PythonRunOutput()
+        for title in ["a</script>", "b"] {
+            output.apply(.message(.image(RenderedImage(
+                format: "plotly", data: #"{"data": [], "layout": {"title": "\#(title)"}}"#, source: library.path))))
+        }
+        let html = PythonReportRenderer.render(output).html
+        #expect(html.components(separatedBy: "window.Plotly = ").count == 2, "plotly.js une seule fois")
+        #expect(html.components(separatedBy: "Plotly.newPlot(div").count == 3)
+        #expect(!html.contains("a</script>"))
+        #expect(!html.contains("// </script>"))
+    }
+
+    @Test func plotlyWithoutLibraryShowsMessage() {
+        var output = PythonRunOutput()
+        output.apply(.message(.image(RenderedImage(format: "plotly", data: "{}", source: "/nulle/part.js"))))
+        let html = PythonReportRenderer.render(output).html
+        #expect(html.contains("plotly.js"))
+        #expect(!html.contains("<script>window"))
+    }
 }

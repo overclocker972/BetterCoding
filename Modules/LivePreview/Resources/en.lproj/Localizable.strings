@@ -5,3 +5,4 @@
 "Variables" = "Variables";
 "Le script n'a rien affiché." = "The script didn't display anything.";
 "%lld lignes sur %lld — grille complète dans l'onglet Variables." = "%lld of %lld rows — full grid in the Variables tab.";
+"Graphique plotly : plotly.js est introuvable." = "Plotly chart: plotly.js could not be found.";

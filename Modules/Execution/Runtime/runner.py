@@ -29,6 +29,9 @@ sys.dont_write_bytecode = True
 
 import bc_protocol as proto  # noqa: E402
 import bc_inline  # noqa: E402
+import bc_plotly  # noqa: E402
+
+bc_plotly.install()
 
 # ---------------------------------------------------------------------------
 # Limites et mode sûr
