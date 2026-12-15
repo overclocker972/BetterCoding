@@ -756,3 +756,18 @@
 "variables.truncated %lld %lld %lld %lld" = "Preview: %1$lld rows × %2$lld columns of %3$lld × %4$lld.";
 "variables.sortHelp %@" = "Sort by “%@”";
 "variables.missing %lld" = "%lld missing";
+
+/* Find / replace (⌘F) */
+"find.placeholder" = "Find";
+"find.replacePlaceholder" = "Replace with";
+"find.toggleReplace" = "Show or hide “Replace”";
+"find.caseSensitive" = "Match case";
+"find.wholeWord" = "Whole word";
+"find.regex" = "Regular expression";
+"find.previous" = "Previous match (⇧↩)";
+"find.next" = "Next match (↩)";
+"find.close" = "Close (Esc)";
+"find.replace" = "Replace";
+"find.replaceAll" = "Replace all";
+"find.invalid" = "Invalid pattern";
+"find.noResults" = "No results";

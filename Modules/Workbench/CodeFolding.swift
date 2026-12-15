@@ -271,7 +271,7 @@ extension CodeNSTextView {
     /// fait tomber dans un texte caché : juste avant ou juste après le repli.
     /// Un déplacement venu d'ailleurs (aller à une erreur…) déplie à la place.
     func adjustedForFolds(_ ranges: [NSValue], previous: NSRange) -> [NSValue] {
-        guard let storage = textStorage, storage.length > 0, let event = NSApp.currentEvent, event.window === window else {
+        guard let storage = textStorage, storage.length > 0, let event = NSApp?.currentEvent, event.window === window else {
             return ranges
         }
         let fromMouse: Bool

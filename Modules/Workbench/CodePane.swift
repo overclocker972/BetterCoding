@@ -23,6 +23,8 @@ struct CodePane: View {
     @Environment(LanguageServerModel.self) private var languageServer
     @Environment(DebuggerModel.self) private var debugger
     @Environment(NotebookStore.self) private var notebooks
+    /// Barre ⌘F de ce volet (garde le texte cherché d'un onglet à l'autre).
+    @ViewState private var find = FindController()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -78,6 +80,9 @@ struct CodePane: View {
                 if document.language == .notebook {
                     NotebookRawBar(editor: notebooks.editor(for: document.id))
                 }
+                if find.isVisible {
+                    FindBar(controller: find)
+                }
                 CodeTextView(
                     documentID: document.id,
                     text: document.text,
@@ -96,6 +101,7 @@ struct CodePane: View {
                         debugger.toggleBreakpoint(line: line, in: document.id)
                     } : nil,
                     onGoToDefinition: goToDefinitionHandler(for: document),
+                    findController: find,
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)
                         if document.language != .notebook { live.textDidChange() }

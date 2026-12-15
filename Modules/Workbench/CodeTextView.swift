@@ -36,6 +36,8 @@ struct CodeTextView: NSViewRepresentable {
     /// « Aller à la définition » (⌘-clic, menu) : ligne et colonne UTF-16, à partir de 0.
     /// nil = aucun serveur de langage pour ce fichier.
     var onGoToDefinition: ((Int, Int) -> Void)?
+    /// Barre « Rechercher / Remplacer » de ce volet (⌘F).
+    var findController: FindController?
     let onTextChange: (String) -> Void
     /// (ligne, causé par une frappe)
     let onCursorLine: (Int, Bool) -> Void
@@ -83,6 +85,8 @@ struct CodeTextView: NSViewRepresentable {
         container.showsMinimap = showsMinimap
 
         context.coordinator.textView = textView
+        textView.findController = findController
+        findController?.textView = textView
         textView.onCommandClick = { [weak coordinator = context.coordinator] index in
             coordinator?.goToDefinition(at: index) ?? false
         }
@@ -93,6 +97,10 @@ struct CodeTextView: NSViewRepresentable {
     func updateNSView(_ container: EditorContainerView, context: Context) {
         container.showsMinimap = showsMinimap
         context.coordinator.parent = self
+        if let textView = context.coordinator.textView, textView.findController !== findController {
+            textView.findController = findController
+            findController?.textView = textView
+        }
         context.coordinator.apply(self, force: false)
     }
 
@@ -160,8 +168,11 @@ struct CodeTextView: NSViewRepresentable {
                 softWrap = view.softWrap
                 configureWrapping(textView, wrap: view.softWrap)
             }
+            var textChanged = false
+            defer { if textChanged { textView.findController?.textDidChange() } }
             if force || documentID != view.documentID {
                 documentID = view.documentID
+                textChanged = true
                 textView.string = view.text
                 textView.undoManager?.removeAllActions()
                 textView.setSelectedRange(NSRange(location: 0, length: 0))
@@ -171,6 +182,7 @@ struct CodeTextView: NSViewRepresentable {
             } else if textView.string != view.text {
                 // Modification externe (IA…) : seule la partie changée est remplacée,
                 // comme une frappe, pour que ⌘Z l'annule.
+                textChanged = true
                 replaceChangedRange(of: textView, with: view.text)
                 textView.invalidateFoldRegions()
                 ruler?.invalidateLineStarts()
@@ -265,6 +277,7 @@ struct CodeTextView: NSViewRepresentable {
             textView.invalidateFoldRegions()
             ruler?.invalidateLineStarts()
             parent.onTextChange(textView.string)
+            textView.findController?.textDidChange()
             DispatchQueue.main.async { [weak self] in self?.isEditing = false }
             editCount += 1
             scheduleCompletion()
@@ -413,6 +426,10 @@ final class CodeNSTextView: NSTextView {
     /// ⌘-clic sur un caractère : vrai si le clic a été pris en charge (aller à la définition).
     var onCommandClick: ((Int) -> Bool)?
     private var hoverArea: NSTrackingArea?
+    /// Correspondances de la recherche (⌘F) surlignées, triées.
+    var findMatches: [NSRange] = []
+    var currentFindMatch: NSRange?
+    weak var findController: FindController?
 
     override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
         guard super.shouldChangeText(in: affectedCharRange, replacementString: replacementString) else { return false }
@@ -443,6 +460,7 @@ final class CodeNSTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         drawDebugLine(in: dirtyRect)
         drawExtraSelections(in: dirtyRect)
+        drawFindMatches(in: dirtyRect)
         super.draw(dirtyRect)
         drawDiagnostics(in: dirtyRect)
         drawInlineValues(in: dirtyRect)
@@ -571,7 +589,17 @@ final class CodeNSTextView: NSTextView {
             clearGhost()
             return
         }
+        if let findController, findController.isVisible {
+            findController.hide()
+            return
+        }
         super.cancelOperation(sender)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted, let findController { FindController.current = findController }
+        return accepted
     }
 
     override func resignFirstResponder() -> Bool {

@@ -3,7 +3,7 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 16 (éditeur avancé)
-**Sous-tâche en cours :** 16a
+**Sous-tâche en cours :** 16b
 **Dernier fichier modifié :** README.md
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
@@ -162,7 +162,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 
 ## Étape 16 — sous-tâches
 
-- [~] 16a Rechercher / remplacer (regex) — moteur `Core/TextSearch.swift` + 11 tests ✅ ; reste : barre ⌘F dans l'éditeur (`Workbench/FindReplace.swift`, branchement CodeTextView/CodePane, chaînes fr/en)
+- [x] 16a Rechercher / remplacer (regex) — moteur `Core/TextSearch.swift` (11 tests) + barre ⌘F/⌥⌘F dans l'éditeur (`Workbench/FindReplace.swift` : surlignage des résultats, ⌘G/⇧⌘G, remplacer / tout remplacer en une annulation, menu Édition › Rechercher branché) + 6 tests
 - [ ] 16b Accolades colorées + accolade correspondante
 - [ ] 16c Survol et renommage LSP
 - [ ] 16d ruff (lint + format)
