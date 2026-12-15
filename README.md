@@ -219,3 +219,7 @@ cd BetterCoding
 ## Confidentialité
 
 Tout fonctionne sur le Mac : aucune API cloud, aucun serveur tiers. Les seuls accès réseau prévus sont le téléchargement de modèles et de paquets pip, et seulement à la demande explicite de l'utilisateur.
+
+## Licence
+
+BetterCoding est distribué sous licence [MIT](LICENSE) : vous pouvez l'utiliser, le modifier et le partager librement, en gardant la mention de copyright.
