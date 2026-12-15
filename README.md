@@ -9,7 +9,7 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 |---|---|
 | ![Aperçu HTML](docs/screenshots/apercu-html.png) | ![Aperçu Python](docs/screenshots/apercu-python.png) |
 
-> ✅ **Les 20 étapes de la feuille de route sont terminées.** 500 tests automatiques passent.
+> ✅ **Les 21 étapes de la feuille de route sont terminées.** 500 tests automatiques passent.
 
 **En bref :** aperçu en direct (web, Python, pygame, tkinter/Qt, SwiftUI) · IA qui écrit directement dans l'éditeur (Apple Intelligence, modèle local ou ton propre LLM : Ollama, LM Studio, API…) · notebooks Jupyter · leçons interactives · inspecteur de données · Git · débogueur Python · raccourcis personnalisables · éditeur scindé · français et anglais.
 
