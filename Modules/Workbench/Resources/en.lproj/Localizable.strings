@@ -790,3 +790,13 @@
 "ai.history.empty" = "No saved conversations";
 "ai.history.delete" = "Delete a conversation";
 "ai.history.help" = "Conversation history for this project";
+
+/* Étape 18 — export */
+"menu.export" = "Export";
+"export.html" = "Code as Colored HTML Page…";
+"export.pdf" = "Code as PDF…";
+"palette.export.html" = "Export Code as HTML";
+"palette.export.pdf" = "Export Code as PDF";
+"export.panel.message" = "Choose where to save the export.";
+"export.error.title" = "Export failed";
+"export.error.pdf" = "The PDF could not be created.";

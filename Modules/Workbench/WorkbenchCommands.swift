@@ -17,6 +17,17 @@ public struct WorkbenchCommands: Commands {
                 .keyboardShortcut("o", modifiers: .command)
             Button { OpenPanels.openFolder(in: model.workspace) } label: { Text(l: "sidebar.openFolder") }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+            Divider()
+            Menu {
+                Button { if let document = model.workspace.selected { CodeExportPanels.exportHTML(document) } } label: {
+                    Text(l: "export.html")
+                }
+                Button { if let document = model.workspace.selected { CodeExportPanels.exportPDF(document) } } label: {
+                    Text(l: "export.pdf")
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+            } label: { Text(l: "menu.export") }
+            .disabled(model.workspace.selected == nil)
         }
         CommandGroup(replacing: .printItem) {
             Button { togglePalette(.commands) } label: { Text(l: "palette.commands") }

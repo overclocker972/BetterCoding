@@ -33,8 +33,8 @@
 | 14. Leçons / mode professeur | ✅ | parcours, exercices, quiz, indices, suivi |
 | 15. Inspecteur de données | ✅ | DataFrames en tableau, plotly |
 | 16. Éditeur avancé | ✅ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
-| 17. Historique IA et session | 🔄 | conversations IA par projet, restauration de session |
-| 18. Export | ⬜ | code, capture stylée, leçon terminée |
+| 17. Historique IA et session | ✅ | conversations IA par projet, restauration de session |
+| 18. Export | 🔄 | code, capture stylée, leçon terminée |
 | 19. Raccourcis et vue scindée | ⬜ | raccourcis personnalisables, éditeur scindé |
 
 ## Étape 1 — sous-tâches
@@ -173,6 +173,13 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 17a Historique des conversations IA par projet — `AIEngine/ConversationStore.swift` (un dossier par projet dans Application Support, JSON par conversation, 50 gardées au plus) ; `AIChatModel` enregistre après chaque réponse et chaque appliquer/refuser, reprend la dernière conversation à l'ouverture du projet ; panneau IA : menu Historique (ouvrir/supprimer), bouton « Nouvelle conversation » ; 7 tests
 - [x] 17b Restauration de session — `EditorViewState` dans `WorkspaceSession` (sélection, ligne, défilement par chemin de fichier, JSON dans UserDefaults, 200 fichiers gardés au plus, suit les renommages) ; `CodeTextView` remet la sélection à l'ouverture du fichier puis le défilement après la mise en page, envoie la position à chaque déplacement ou défilement ; l'état des panneaux était déjà gardé par `LayoutStore` ; 5 tests
 - [x] Livraison : app sur le disque SATA + README + push GitHub (15/12/2026)
+
+## Étape 18 — sous-tâches
+
+- [x] 18a Export du code — `Core/Syntax/CodeExport.swift` : thèmes `CodeTheme` (sombre, clair, minuit, papier ; la coloration de l'éditeur lit les thèmes clair/sombre), découpe en morceaux colorés (état du lexer gardé d'une ligne à l'autre, \r\n géré), page HTML autonome (styles en ligne, numéros de ligne) ; `Workbench/CodeExportPanels.swift` : Fichier > Exporter (HTML, PDF ⇧⌘E) et palette, PDF A4 coupé en pages par `NSPrintOperation` ; 8 tests
+- [ ] 18b Capture stylée en image
+- [ ] 18c Export d'une leçon terminée
+- [ ] Livraison
 
 ## Revue du travail de l'autre IA (11/12/2026)
 

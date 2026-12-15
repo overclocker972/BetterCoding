@@ -790,3 +790,13 @@
 "ai.history.empty" = "Aucune conversation enregistrée";
 "ai.history.delete" = "Supprimer une conversation";
 "ai.history.help" = "Historique des conversations de ce projet";
+
+/* Étape 18 — export */
+"menu.export" = "Exporter";
+"export.html" = "Code en page HTML colorée…";
+"export.pdf" = "Code en PDF…";
+"palette.export.html" = "Exporter le code en HTML";
+"palette.export.pdf" = "Exporter le code en PDF";
+"export.panel.message" = "Choisis où enregistrer l’export.";
+"export.error.title" = "L’export a échoué";
+"export.error.pdf" = "Le PDF n’a pas pu être créé.";
