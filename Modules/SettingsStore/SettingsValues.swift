@@ -107,7 +107,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     /// Nombre de versions gardées par fichier.
     public var historyMaxEntries = 50
 
-    // IA (Apple Intelligence)
+    // IA (Apple Intelligence, modèles locaux ou serveur choisi par l'utilisateur)
     /// Interrupteur général : `false` masque le panneau IA et toutes les actions IA.
     public var aiEnabled = true
     /// Menu « IA » au clic droit dans l'éditeur.
@@ -122,8 +122,11 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var aiReadsProjectFiles = true
     /// L'IA écrit son code directement dans l'éditeur (sinon : une proposition à appliquer).
     public var aiWritesDirectly = true
-    /// Moteur d'IA choisi : `apple-intelligence` ou `llama:<fichier>.gguf` (identifiant du fournisseur).
+    /// Moteur d'IA choisi : `apple-intelligence`, `llama:<fichier>.gguf`, `mlx:<dossier>`
+    /// ou `server:<id>` (identifiant du fournisseur).
     public var aiProviderID = "apple-intelligence"
+    /// Serveurs d'IA ajoutés par l'utilisateur (Ollama, LM Studio, API…). Les clés sont dans le Trousseau.
+    public var aiServers: [AIServer] = []
     /// Moteur par usage (`completion`, `debugging`, `lessons`) ; absent = le moteur principal.
     public var aiUseProviderIDs: [String: String] = [:]
     /// Créativité des réponses.
@@ -218,7 +221,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case musicEnabled, musicSource, musicShowInToolbar, musicShowArtwork
         case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
         case aiAutoOpenPanel, aiReadsProjectFiles, aiWritesDirectly, aiProviderID
-        case aiUseProviderIDs, aiCreativity, aiContextSize, aiCustomInstructions
+        case aiUseProviderIDs, aiCreativity, aiContextSize, aiCustomInstructions, aiServers
         case customShortcuts
     }
 
@@ -278,6 +281,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         aiWritesDirectly = value(.aiWritesDirectly, defaults.aiWritesDirectly)
         aiProviderID = value(.aiProviderID, defaults.aiProviderID)
         aiUseProviderIDs = value(.aiUseProviderIDs, defaults.aiUseProviderIDs)
+        aiServers = value(.aiServers, defaults.aiServers)
         aiCreativity = value(.aiCreativity, defaults.aiCreativity)
         aiContextSize = value(.aiContextSize, defaults.aiContextSize)
         aiCustomInstructions = value(.aiCustomInstructions, defaults.aiCustomInstructions)

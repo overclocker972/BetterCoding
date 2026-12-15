@@ -4,6 +4,7 @@ import SettingsStore
 import AIEngine
 import LocalModels
 import LocalInference
+import Core
 
 /// Modèles d'IA locaux : bibliothèque, téléchargements (avec reprise) et choix du moteur.
 ///
@@ -180,7 +181,9 @@ final class LocalModelsModel {
     /// et la mémoire d'un modèle local plus utilisé est libérée.
     func applyProviders() {
         let context = contextSetting
-        let main = ProviderChoice.provider(for: settings.values.aiProviderID, library: library, contextSize: context)
+        let servers = settings.values.aiServers
+        let main = ProviderChoice.provider(for: settings.values.aiProviderID, library: library,
+                                           contextSize: context, servers: servers)
         if main.id != settings.values.aiProviderID { settings.values.aiProviderID = main.id }
         chat.use(main)
         var overrides = settings.values.aiUseProviderIDs
@@ -189,7 +192,7 @@ final class LocalModelsModel {
                 chat.use(nil, for: use)
                 continue
             }
-            let provider = ProviderChoice.provider(for: id, library: library, contextSize: context)
+            let provider = ProviderChoice.provider(for: id, library: library, contextSize: context, servers: servers)
             if provider.id != id { overrides[use.rawValue] = nil } // modèle supprimé
             // Même moteur que le chat : on partage le sien (un seul modèle en mémoire).
             chat.use(provider.id == id && id != main.id ? provider : nil, for: use)
@@ -199,6 +202,38 @@ final class LocalModelsModel {
         LlamaRuntime.unload(keeping: kept)
         if !chat.activeProviders.contains(where: { $0 is MLXProvider }) { MLXRuntime.unload() }
     }
+
+    // MARK: - Serveurs IA (Ollama, LM Studio, llama-server, API compatible OpenAI)
+
+    var servers: [AIServer] { settings.values.aiServers }
+
+    /// Ajoute un serveur, range sa clé dans le Trousseau et en fait le moteur principal.
+    func addServer(_ server: AIServer, apiKey: String?) {
+        APIKeyStore.setKey(apiKey ?? "", for: server.id)
+        settings.values.aiServers.append(server)
+        settings.values.aiProviderID = server.providerID
+        applyProviders()
+    }
+
+    /// Met à jour un serveur ; `apiKey == nil` garde la clé actuelle, "" la supprime.
+    func updateServer(_ server: AIServer, apiKey: String?) {
+        guard let index = settings.values.aiServers.firstIndex(where: { $0.id == server.id }) else { return }
+        if let apiKey { APIKeyStore.setKey(apiKey, for: server.id) }
+        settings.values.aiServers[index] = server
+        applyProviders()
+    }
+
+    /// Supprime un serveur et sa clé ; les usages qui s'en servaient reviennent à Apple Intelligence / au chat.
+    func deleteServer(_ server: AIServer) {
+        APIKeyStore.setKey("", for: server.id)
+        let id = server.providerID
+        settings.values.aiServers.removeAll { $0.id == server.id }
+        if settings.values.aiProviderID == id { settings.values.aiProviderID = ProviderChoice.appleID }
+        settings.values.aiUseProviderIDs = settings.values.aiUseProviderIDs.filter { $0.value != id }
+        applyProviders()
+    }
+
+    func hasAPIKey(_ server: AIServer) -> Bool { APIKeyStore.hasKey(for: server.id) }
 
     // MARK: - Moteur MLX
 

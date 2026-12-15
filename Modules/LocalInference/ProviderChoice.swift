@@ -1,5 +1,6 @@
 public import AIEngine
 public import LocalModels
+public import Core
 
 /// Traduit le moteur d'IA enregistré dans les réglages (un identifiant de fournisseur)
 /// en fournisseur prêt à l'emploi.
@@ -34,9 +35,21 @@ public enum ProviderChoice {
         }
     }
 
-    /// Fournisseur pour cet identifiant ; Apple Intelligence si le modèle a disparu.
+    /// Fournisseur d'un serveur d'IA ajouté par l'utilisateur, s'il existe (encore).
+    /// `apiKey` lit la clé du serveur (par défaut : dans le Trousseau).
+    public static func serverProvider(for id: String, servers: [AIServer],
+                                      apiKey: (String) -> String? = APIKeyStore.key(for:)) -> (any AIProvider)? {
+        guard let serverID = AIServer.serverID(in: id),
+              let server = servers.first(where: { $0.id == serverID }) else { return nil }
+        return OpenAICompatibleProvider(server: server, apiKey: apiKey(server.id))
+    }
+
+    /// Fournisseur pour cet identifiant ; Apple Intelligence si le modèle ou le serveur a disparu.
     public static func provider(for id: String, library: ModelLibrary = .shared,
-                                contextSize: Int? = nil) -> any AIProvider {
-        localProvider(for: id, library: library, contextSize: contextSize) ?? AppleIntelligenceProvider()
+                                contextSize: Int? = nil, servers: [AIServer] = [],
+                                apiKey: (String) -> String? = APIKeyStore.key(for:)) -> any AIProvider {
+        serverProvider(for: id, servers: servers, apiKey: apiKey)
+            ?? localProvider(for: id, library: library, contextSize: contextSize)
+            ?? AppleIntelligenceProvider()
     }
 }
