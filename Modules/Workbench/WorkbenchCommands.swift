@@ -14,79 +14,82 @@ public struct WorkbenchCommands: Commands {
     public var body: some Commands {
         CommandGroup(after: .newItem) {
             Button { OpenPanels.openAnything(in: model.workspace) { model.live.refresh() } } label: { Text(l: "menu.file.open") }
-                .keyboardShortcut("o", modifiers: .command)
+                .shortcut(.open, in: values)
             Button { OpenPanels.openFolder(in: model.workspace) } label: { Text(l: "sidebar.openFolder") }
-                .keyboardShortcut("o", modifiers: [.command, .shift])
+                .shortcut(.openFolder, in: values)
             Divider()
             Menu {
                 Button { if let document = model.workspace.selected { CodeExportPanels.exportHTML(document) } } label: {
                     Text(l: "export.html")
                 }
+                .shortcut(.exportHTML, in: values)
                 Button { if let document = model.workspace.selected { CodeExportPanels.exportPDF(document) } } label: {
                     Text(l: "export.pdf")
                 }
-                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .shortcut(.exportPDF, in: values)
                 Divider()
                 Button { model.presentSnapshot() } label: { Text(l: "export.snapshot") }
-                    .keyboardShortcut("e", modifiers: [.command, .option, .shift])
+                    .shortcut(.exportSnapshot, in: values)
             } label: { Text(l: "menu.export") }
             .disabled(model.workspace.selected == nil)
         }
         CommandGroup(replacing: .printItem) {
             Button { togglePalette(.commands) } label: { Text(l: "palette.commands") }
-                .keyboardShortcut("p", modifiers: [.command, .shift])
+                .shortcut(.commandPalette, in: values)
             Button { togglePalette(.files) } label: { Text(l: "palette.quickOpen") }
-                .keyboardShortcut("p", modifiers: .command)
+                .shortcut(.quickOpen, in: values)
         }
         CommandGroup(replacing: .saveItem) {
             Button { model.workspace.saveAll() } label: { Text(l: "menu.file.save") }
-                .keyboardShortcut("s", modifiers: .command)
+                .shortcut(.save, in: values)
             Button {
                 if let id = model.workspace.selectedID {
                     model.workspace.close(id)
                     model.live.refresh()
                 }
             } label: { Text(l: "tab.close") }
-            .keyboardShortcut("w", modifiers: [.command, .option])
+            .shortcut(.closeTab, in: values)
             .disabled(model.workspace.selectedID == nil)
             Divider()
             Button { model.history.show() } label: { Text(l: "history.open") }
-                .keyboardShortcut("h", modifiers: [.command, .control])
+                .shortcut(.history, in: values)
                 .disabled(model.workspace.selected == nil)
         }
 
         CommandGroup(after: .textEditing) {
             Menu {
-                foldButton("menu.fold.fold", #selector(CodeNSTextView.foldAtCursor(_:)), .leftArrow, [.command, .option])
-                foldButton("menu.fold.unfold", #selector(CodeNSTextView.unfoldAtCursor(_:)), .rightArrow, [.command, .option])
+                foldButton("menu.fold.fold", #selector(CodeNSTextView.foldAtCursor(_:)), .fold)
+                foldButton("menu.fold.unfold", #selector(CodeNSTextView.unfoldAtCursor(_:)), .unfold)
                 Divider()
-                foldButton("menu.fold.foldAll", #selector(CodeNSTextView.foldAll(_:)), .leftArrow, [.command, .option, .shift])
-                foldButton("menu.fold.unfoldAll", #selector(CodeNSTextView.unfoldAll(_:)), .rightArrow, [.command, .option, .shift])
+                foldButton("menu.fold.foldAll", #selector(CodeNSTextView.foldAll(_:)), .foldAll)
+                foldButton("menu.fold.unfoldAll", #selector(CodeNSTextView.unfoldAll(_:)), .unfoldAll)
             } label: { Text(l: "menu.fold") }
             Menu {
-                foldButton("menu.cursors.nextOccurrence", #selector(CodeNSTextView.selectNextOccurrence(_:)), "d", [.command])
-                foldButton("menu.cursors.allOccurrences", #selector(CodeNSTextView.selectAllOccurrences(_:)), "l", [.command, .shift])
+                foldButton("menu.cursors.nextOccurrence", #selector(CodeNSTextView.selectNextOccurrence(_:)), .nextOccurrence)
+                foldButton("menu.cursors.allOccurrences", #selector(CodeNSTextView.selectAllOccurrences(_:)), .allOccurrences)
                 Divider()
-                foldButton("menu.cursors.addAbove", #selector(CodeNSTextView.addCaretAbove(_:)), .upArrow, [.command, .option])
-                foldButton("menu.cursors.addBelow", #selector(CodeNSTextView.addCaretBelow(_:)), .downArrow, [.command, .option])
+                foldButton("menu.cursors.addAbove", #selector(CodeNSTextView.addCaretAbove(_:)), .addCaretAbove)
+                foldButton("menu.cursors.addBelow", #selector(CodeNSTextView.addCaretBelow(_:)), .addCaretBelow)
             } label: { Text(l: "menu.cursors") }
             Divider()
-            foldButton("editor.formatDocument", #selector(CodeNSTextView.formatDocument(_:)), "f", [.shift, .option])
+            foldButton("editor.formatDocument", #selector(CodeNSTextView.formatDocument(_:)), .formatDocument)
             Button { NSApp?.sendAction(#selector(CodeNSTextView.fixLintProblems(_:)), to: nil, from: nil) } label: {
                 Text(l: "editor.fixProblems")
             }
+            .shortcut(.fixProblems, in: values)
         }
 
         CommandGroup(before: .sidebar) {
             Toggle(isOn: layoutBinding(\.showSidebar)) { Text(l: "toolbar.sidebar") }
-                .keyboardShortcut("s", modifiers: [.command, .control])
+                .shortcut(.toggleSidebar, in: values)
             Toggle(isOn: layoutBinding(\.showCode)) { Text(l: "center.code") }
+                .shortcut(.toggleCode, in: values)
             Toggle(isOn: layoutBinding(\.showPreview)) { Text(l: "toolbar.preview") }
-                .keyboardShortcut("p", modifiers: [.command, .option])
+                .shortcut(.togglePreview, in: values)
             Toggle(isOn: layoutBinding(\.showBottomPanel)) { Text(l: "toolbar.bottom") }
-                .keyboardShortcut("`", modifiers: .control)
+                .shortcut(.toggleBottomPanel, in: values)
             Toggle(isOn: layoutBinding(\.showAIPanel)) { Text(l: "toolbar.ai") }
-                .keyboardShortcut("i", modifiers: [.command, .control])
+                .shortcut(.toggleAI, in: values)
                 .disabled(!model.settings.values.aiEnabled)
             Menu {
                 ForEach(Array(LayoutPreset.allCases.enumerated()), id: \.element) { index, preset in
@@ -97,52 +100,53 @@ public struct WorkbenchCommands: Commands {
             Toggle(isOn: Binding(get: { model.layout.isFocusMode }, set: { _ in model.layout.toggleFocusMode() })) {
                 Text(l: "focus.mode")
             }
-            .keyboardShortcut(.return, modifiers: [.command, .control])
+            .shortcut(.focusMode, in: values)
             Divider()
         }
 
         CommandMenu(Text(l: "menu.run")) {
             Toggle(isOn: settingsBinding(\.liveModeEnabled)) { Text(l: "menu.run.live") }
-                .keyboardShortcut("l", modifiers: [.command, .control])
+                .shortcut(.liveMode, in: values)
             Toggle(isOn: Binding(
                 get: { !model.settings.values.previewUpdatesLive },
                 set: { model.settings.values.previewUpdatesLive = !$0 }
             )) { Text(l: "menu.run.manualPreview") }
             Divider()
             Button { model.live.runManually() } label: { Text(l: "run.run") }
-                .keyboardShortcut("r", modifiers: .command)
+                .shortcut(.run, in: values)
             Button { model.live.stop() } label: { Text(l: "run.stop") }
-                .keyboardShortcut(".", modifiers: .command)
+                .shortcut(.stop, in: values)
             Divider()
             Button { model.packages.present() } label: { Text(l: "packages.open") }
+                .shortcut(.packages, in: values)
             Divider()
             Button { model.runTests() } label: { Text(l: "tests.runAll") }
-                .keyboardShortcut("u", modifiers: .command)
+                .shortcut(.runAllTests, in: values)
                 .disabled(!model.tests.isAvailable)
             Button { model.runTests(currentFile: true) } label: { Text(l: "tests.runFile") }
-                .keyboardShortcut("u", modifiers: [.command, .shift])
+                .shortcut(.runFileTests, in: values)
                 .disabled(!model.tests.canRunCurrentFile)
         }
 
         CommandMenu(Text(l: "menu.debug")) {
             Button { model.startDebugging() } label: { Text(l: "debug.start") }
-                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .shortcut(.debugStart, in: values)
                 .disabled(!model.debugger.isAvailable || model.workspace.selected?.language != .python)
             Divider()
             Button { model.debugger.send(.resume) } label: { Text(l: "debug.continue") }
-                .keyboardShortcut("y", modifiers: [.command, .control])
+                .shortcut(.debugContinue, in: values)
                 .disabled(!model.debugger.isPaused)
             Button { model.debugger.send(.stepOver) } label: { Text(l: "debug.stepOver") }
-                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF6FunctionKey)!)), modifiers: [])
+                .shortcut(.stepOver, in: values)
                 .disabled(!model.debugger.isPaused)
             Button { model.debugger.send(.stepInto) } label: { Text(l: "debug.stepInto") }
-                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF7FunctionKey)!)), modifiers: [])
+                .shortcut(.stepInto, in: values)
                 .disabled(!model.debugger.isPaused)
             Button { model.debugger.send(.stepOut) } label: { Text(l: "debug.stepOut") }
-                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF8FunctionKey)!)), modifiers: [])
+                .shortcut(.stepOut, in: values)
                 .disabled(!model.debugger.isPaused)
             Button { model.debugger.stop() } label: { Text(l: "debug.stop") }
-                .keyboardShortcut(".", modifiers: [.command, .shift])
+                .shortcut(.debugStop, in: values)
                 .disabled(!model.debugger.isActive)
             Divider()
             Button {
@@ -156,10 +160,13 @@ public struct WorkbenchCommands: Commands {
     }
 
     /// Action de repli envoyée à l'éditeur qui a le focus.
-    private func foldButton(_ key: LocalizedStringKey, _ action: Selector, _ arrow: KeyEquivalent, _ modifiers: EventModifiers) -> some View {
+    private func foldButton(_ key: LocalizedStringKey, _ action: Selector, _ shortcut: ShortcutAction) -> some View {
         Button { NSApp.sendAction(action, to: nil, from: nil) } label: { Text(l: key) }
-            .keyboardShortcut(arrow, modifiers: modifiers)
+            .shortcut(shortcut, in: values)
     }
+
+    /// Réglages en vigueur : les raccourcis choisis par l'utilisateur.
+    private var values: SettingsValues { model.settings.values }
 
     private func layoutBinding(_ keyPath: WritableKeyPath<WorkspaceLayout, Bool>) -> Binding<Bool> {
         Binding(

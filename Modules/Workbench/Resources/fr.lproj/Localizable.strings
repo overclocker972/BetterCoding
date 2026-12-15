@@ -639,7 +639,7 @@
 "settings.history.clear.message" = "Toutes les versions gardées de tous les fichiers seront supprimées. Vos fichiers ne changent pas.";
 
 /* Réglages > Raccourcis (9e) */
-"shortcuts.intro" = "Raccourcis clavier de BetterCoding. Ils se trouvent aussi dans les menus.";
+"shortcuts.intro" = "Cliquez sur un raccourci puis tapez la nouvelle combinaison. Échap annule, ⌫ retire le raccourci. Les menus suivent vos choix.";
 "shortcuts.group.file" = "Fichiers";
 "shortcuts.group.edit" = "Édition";
 "shortcuts.group.view" = "Affichage";
@@ -647,6 +647,16 @@
 "shortcuts.group.debug" = "Débogage";
 "shortcuts.group.git" = "Git";
 "shortcuts.layoutPresets" = "Choisir une disposition";
+"shortcuts.record" = "Cliquer puis taper la nouvelle combinaison";
+"shortcuts.recording" = "Tapez…";
+"shortcuts.none" = "Aucun";
+"shortcuts.reset" = "Rétablir le raccourci d'origine";
+"shortcuts.resetAll" = "Rétablir tous les raccourcis";
+"shortcuts.reserved" = "%@ est réservé par macOS ou par l'app. Choisissez une autre combinaison.";
+"shortcuts.needsModifier" = "%@ doit utiliser ⌘ ou ⌃ (ou une touche F1 à F20).";
+"shortcuts.moved" = "Cette combinaison a été retirée de : %@.";
+"shortcuts.group.fixed" = "Raccourcis fixes";
+"shortcuts.settings" = "Ouvrir les réglages";
 
 /* Jeux pygame dans l'aperçu */
 "preview.game.label" = "Jeu pygame";

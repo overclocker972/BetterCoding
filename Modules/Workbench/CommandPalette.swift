@@ -124,68 +124,70 @@ extension AppModel {
             list.append(PaletteCommand(id: id, title: title, shortcut: shortcut, systemImage: image, action: action))
         }
         let workspace = workspace, live = live, layout = layout, settings = settings, terminals = terminals
+        let values = settings.values
+        func keys(_ action: ShortcutAction) -> String? { values.shortcutText(action) }
 
-        add("file.open", L("menu.file.open"), "⌘O", "doc") {
+        add("file.open", L("menu.file.open"), keys(.open), "doc") {
             OpenPanels.openAnything(in: workspace) { live.refresh() }
         }
-        add("file.openFolder", L("sidebar.openFolder"), "⇧⌘O", "folder") { OpenPanels.openFolder(in: workspace) }
-        add("file.quickOpen", L("palette.quickOpen"), "⌘P", "magnifyingglass") { [weak self] in
+        add("file.openFolder", L("sidebar.openFolder"), keys(.openFolder), "folder") { OpenPanels.openFolder(in: workspace) }
+        add("file.quickOpen", L("palette.quickOpen"), keys(.quickOpen), "magnifyingglass") { [weak self] in
             guard let self else { return }
             palette.toggle(.files, root: workspace.projectRoot ?? workspace.directory)
         }
-        add("file.save", L("menu.file.save"), "⌘S", "square.and.arrow.down") { workspace.saveAll() }
+        add("file.save", L("menu.file.save"), keys(.save), "square.and.arrow.down") { workspace.saveAll() }
         if let id = workspace.selectedID {
-            add("file.close", L("tab.close"), "⌥⌘W", "xmark") {
+            add("file.close", L("tab.close"), keys(.closeTab), "xmark") {
                 workspace.close(id)
                 live.refresh()
             }
         }
 
         if let document = workspace.selected {
-            add("export.html", L("palette.export.html"), nil, "doc.richtext") { CodeExportPanels.exportHTML(document) }
-            add("export.pdf", L("palette.export.pdf"), "⇧⌘E", "doc.text") { CodeExportPanels.exportPDF(document) }
-            add("export.snapshot", L("palette.export.snapshot"), "⌥⇧⌘E", "camera.viewfinder") { [weak self] in self?.presentSnapshot() }
+            add("export.html", L("palette.export.html"), keys(.exportHTML), "doc.richtext") { CodeExportPanels.exportHTML(document) }
+            add("export.pdf", L("palette.export.pdf"), keys(.exportPDF), "doc.text") { CodeExportPanels.exportPDF(document) }
+            add("export.snapshot", L("palette.export.snapshot"), keys(.exportSnapshot), "camera.viewfinder") { [weak self] in self?.presentSnapshot() }
         }
         if workspace.selected != nil {
-            add("file.history", L("history.open"), "⌃⌘H", "clock.arrow.circlepath") { [history] in history.show() }
+            add("file.history", L("history.open"), keys(.history), "clock.arrow.circlepath") { [history] in history.show() }
         }
 
-        add("run.run", L("run.run"), "⌘R", "play.fill") { live.runManually() }
-        add("run.stop", L("run.stop"), "⌘.", "stop.fill") { live.stop() }
-        add("run.live", L("menu.run.live"), "⌃⌘L", "bolt") { settings.values.liveModeEnabled.toggle() }
-        add("packages.open", L("packages.open"), nil, "shippingbox") { [packages] in packages.present() }
+        add("run.run", L("run.run"), keys(.run), "play.fill") { live.runManually() }
+        add("run.stop", L("run.stop"), keys(.stop), "stop.fill") { live.stop() }
+        add("run.live", L("menu.run.live"), keys(.liveMode), "bolt") { settings.values.liveModeEnabled.toggle() }
+        add("packages.open", L("packages.open"), keys(.packages), "shippingbox") { [packages] in packages.present() }
         if tests.isAvailable {
-            add("tests.runAll", L("tests.runAll"), "⌘U", "checkmark.diamond") { [weak self] in self?.runTests() }
+            add("tests.runAll", L("tests.runAll"), keys(.runAllTests), "checkmark.diamond") { [weak self] in self?.runTests() }
             if tests.canRunCurrentFile {
-                add("tests.runFile", L("tests.runFile"), "⇧⌘U", "checkmark.diamond") { [weak self] in
+                add("tests.runFile", L("tests.runFile"), keys(.runFileTests), "checkmark.diamond") { [weak self] in
                     self?.runTests(currentFile: true)
                 }
             }
         }
         let debugger = debugger
         if workspace.selected?.language == .python, debugger.isAvailable {
-            add("debug.start", L("debug.start"), "⇧⌘D", "ant.fill") { [weak self] in self?.startDebugging() }
+            add("debug.start", L("debug.start"), keys(.debugStart), "ant.fill") { [weak self] in self?.startDebugging() }
         }
         if debugger.isPaused {
-            add("debug.continue", L("debug.continue"), "⌃⌘Y", "play.fill") { debugger.send(.resume) }
-            add("debug.stepOver", L("debug.stepOver"), "F6", "arrow.turn.down.right") { debugger.send(.stepOver) }
-            add("debug.stepInto", L("debug.stepInto"), "F7", "arrow.down.to.line") { debugger.send(.stepInto) }
-            add("debug.stepOut", L("debug.stepOut"), "F8", "arrow.up.to.line") { debugger.send(.stepOut) }
+            add("debug.continue", L("debug.continue"), keys(.debugContinue), "play.fill") { debugger.send(.resume) }
+            add("debug.stepOver", L("debug.stepOver"), keys(.stepOver), "arrow.turn.down.right") { debugger.send(.stepOver) }
+            add("debug.stepInto", L("debug.stepInto"), keys(.stepInto), "arrow.down.to.line") { debugger.send(.stepInto) }
+            add("debug.stepOut", L("debug.stepOut"), keys(.stepOut), "arrow.up.to.line") { debugger.send(.stepOut) }
         }
         if debugger.isActive {
-            add("debug.stop", L("debug.stop"), "⇧⌘.", "stop.fill") { debugger.stop() }
+            add("debug.stop", L("debug.stop"), keys(.debugStop), "stop.fill") { debugger.stop() }
         }
 
-        add("view.sidebar", L("toolbar.sidebar"), "⌃⌘S", "sidebar.left") { layout.layout.showSidebar.toggle() }
-        add("view.code", L("center.code"), nil, "chevron.left.forwardslash.chevron.right") { layout.layout.showCode.toggle() }
-        add("view.preview", L("toolbar.preview"), "⌥⌘P", "eye") { layout.layout.showPreview.toggle() }
-        add("view.bottom", L("toolbar.bottom"), "⌃`", "rectangle.bottomthird.inset.filled") {
+        add("view.sidebar", L("toolbar.sidebar"), keys(.toggleSidebar), "sidebar.left") { layout.layout.showSidebar.toggle() }
+        add("view.code", L("center.code"), keys(.toggleCode), "chevron.left.forwardslash.chevron.right") { layout.layout.showCode.toggle() }
+        add("view.preview", L("toolbar.preview"), keys(.togglePreview), "eye") { layout.layout.showPreview.toggle() }
+        add("view.bottom", L("toolbar.bottom"), keys(.toggleBottomPanel), "rectangle.bottomthird.inset.filled") {
             layout.layout.showBottomPanel.toggle()
         }
         if settings.values.aiEnabled {
-            add("view.ai", L("toolbar.ai"), "⌃⌘I", "sparkles") { layout.layout.showAIPanel.toggle() }
+            add("view.ai", L("toolbar.ai"), keys(.toggleAI), "sparkles") { layout.layout.showAIPanel.toggle() }
         }
-        add("view.focus", L(layout.isFocusMode ? "focus.exit" : "focus.mode"), "⌃⌘↩",
+        add("view.focus", L(layout.isFocusMode ? "focus.exit" : "focus.mode"), keys(.focusMode),
             "arrow.up.left.and.arrow.down.right") { layout.toggleFocusMode() }
         for (index, preset) in LayoutPreset.allCases.enumerated() {
             add("layout.\(preset.rawValue)", L("palette.layout \(presetTitle(preset))"), "⌃⌘\(index + 1)",

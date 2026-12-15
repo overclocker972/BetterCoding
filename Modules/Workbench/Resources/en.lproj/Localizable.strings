@@ -639,7 +639,7 @@
 "settings.history.clear.message" = "Every saved version of every file will be deleted. Your files are not changed.";
 
 /* Settings > Shortcuts (9e) */
-"shortcuts.intro" = "BetterCoding keyboard shortcuts. You can also find them in the menus.";
+"shortcuts.intro" = "Click a shortcut, then type the new combination. Escape cancels, ⌫ removes the shortcut. Menus follow your choices.";
 "shortcuts.group.file" = "Files";
 "shortcuts.group.edit" = "Editing";
 "shortcuts.group.view" = "View";
@@ -647,6 +647,16 @@
 "shortcuts.group.debug" = "Debugging";
 "shortcuts.group.git" = "Git";
 "shortcuts.layoutPresets" = "Choose a layout";
+"shortcuts.record" = "Click, then type the new combination";
+"shortcuts.recording" = "Type…";
+"shortcuts.none" = "None";
+"shortcuts.reset" = "Restore the original shortcut";
+"shortcuts.resetAll" = "Restore all shortcuts";
+"shortcuts.reserved" = "%@ is reserved by macOS or the app. Pick another combination.";
+"shortcuts.needsModifier" = "%@ must use ⌘ or ⌃ (or a key from F1 to F20).";
+"shortcuts.moved" = "This combination was removed from: %@.";
+"shortcuts.group.fixed" = "Fixed shortcuts";
+"shortcuts.settings" = "Open Settings";
 
 /* pygame games in the preview */
 "preview.game.label" = "pygame game";

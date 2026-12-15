@@ -7,6 +7,12 @@ struct RunControls: View {
     @Environment(AppSettings.self) private var settings
     @Environment(LiveCoordinator.self) private var live
 
+    /// Bulle d'aide avec le raccourci choisi dans les réglages.
+    private func helpText(_ title: String, _ action: ShortcutAction) -> String {
+        guard let keys = settings.values.shortcutText(action) else { return title }
+        return title + " (" + keys + ")"
+    }
+
     var body: some View {
         @Bindable var settings = settings
         HStack(spacing: 8) {
@@ -16,18 +22,18 @@ struct RunControls: View {
             } label: { EmptyView() }
             .pickerStyle(.segmented)
             .fixedSize()
-            .help(L("menu.run.live") + " (⌃⌘L)")
+            .help(helpText(L("menu.run.live"), .liveMode))
 
             if live.isRunning {
                 Button { live.stop() } label: {
                     Label { Text(l: "run.stop") } icon: { Image(systemName: "stop.fill") }
                 }
-                .help(L("run.stop") + " (⌘.)")
+                .help(helpText(L("run.stop"), .stop))
             } else {
                 Button { live.runManually() } label: {
                     Label { Text(l: "run.run") } icon: { Image(systemName: "play.fill") }
                 }
-                .help(L("run.run") + " (⌘R)")
+                .help(helpText(L("run.run"), .run))
             }
         }
     }

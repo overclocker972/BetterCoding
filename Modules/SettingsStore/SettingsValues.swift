@@ -133,6 +133,11 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     /// Consigne ajoutée à chaque demande (ex. « Utilise des noms de variables en anglais »).
     public var aiCustomInstructions = ""
 
+    // Raccourcis clavier
+    /// Raccourcis changés par l'utilisateur, par action (`ShortcutAction`) ;
+    /// une touche vide retire le raccourci. Les actions absentes gardent celui d'origine.
+    public var customShortcuts: [String: KeyCombo] = [:]
+
     /// Chaque fonction IA n'est active que si l'interrupteur général l'est aussi.
     public var aiEditorMenuActive: Bool { aiEnabled && aiEditorMenuEnabled }
     public var aiErrorHelpActive: Bool { aiEnabled && aiErrorHelpEnabled }
@@ -171,6 +176,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         copy.veilOpacity = veilOpacity.clamped(to: AppearanceLimits.veilOpacity)
         copy.wallpaperBlur = wallpaperBlur.clamped(to: AppearanceLimits.wallpaperBlur)
         copy.recentWallpapers = Array(recentWallpapers.filter { !$0.isEmpty }.prefix(AppearanceLimits.recentWallpapers))
+        copy.customShortcuts = customShortcuts.filter { ShortcutAction(rawValue: $0.key) != nil }
         return copy
     }
 
@@ -213,6 +219,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case aiEnabled, aiEditorMenuEnabled, aiErrorHelpEnabled, aiInlineCompletionEnabled
         case aiAutoOpenPanel, aiReadsProjectFiles, aiWritesDirectly, aiProviderID
         case aiUseProviderIDs, aiCreativity, aiContextSize, aiCustomInstructions
+        case customShortcuts
     }
 
     public init(from decoder: any Decoder) throws {
@@ -274,5 +281,6 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         aiCreativity = value(.aiCreativity, defaults.aiCreativity)
         aiContextSize = value(.aiContextSize, defaults.aiContextSize)
         aiCustomInstructions = value(.aiCustomInstructions, defaults.aiCustomInstructions)
+        customShortcuts = value(.customShortcuts, defaults.customShortcuts)
     }
 }
