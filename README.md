@@ -35,6 +35,10 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 - **Repli de code** : chevrons dans la marge, pastille « ⋯ » cliquable, ⌥⌘← / ⌥⌘→ (tout : ⌥⇧⌘← / ⌥⇧⌘→). Le texte replié se rouvre tout seul quand on le modifie ou qu'une recherche y mène.
 - **Multi-curseurs** : ⌥-clic pour ajouter un curseur, ⌘D occurrence suivante, ⇧⌘L toutes les occurrences, ⌥⌘↑ / ⌥⌘↓ curseur au-dessus ou en dessous. Copier/coller garde un morceau par curseur.
 - **Minimap** à droite : vue d'ensemble en couleurs, cadre de la zone visible ; cliquer pour y aller, glisser pour défiler. Masquable dans Réglages > Éditeur.
+- **Rechercher / remplacer** (⌘F, ⌥⌘F) : texte ou expression régulière, respect de la casse, mot entier ; résultats surlignés, ⌘G / ⇧⌘G pour passer de l'un à l'autre, « Tout remplacer » s'annule en un seul ⌘Z.
+- **Accolades colorées** : `()`, `[]` et `{}` changent de couleur selon le niveau, une accolade orpheline est en rouge, la paire autour du curseur est encadrée (réglable).
+- **Survol et renommage** (serveur de langage) : une bulle montre le type et la documentation du mot sous la souris ; « Renommer le symbole » au clic droit change le nom dans tous les fichiers du projet.
+- **ruff** pour Python (livré dans l'app) : erreurs et avertissements soulignés pendant la frappe ; « Formater le document » (⇧⌥F) et « Corriger les problèmes » au clic droit ou dans le menu Édition, annulables d'un ⌘Z.
 
 ### Aperçu en direct
 - **HTML/CSS/JS** : rendu WebKit dans un **processus séparé**. Le hot reload passe par du *DOM morphing*, ce qui conserve l'état des champs et le défilement. Un rechargement complet n'a lieu que si les scripts changent, avec un fondu sans clignotement.
@@ -153,7 +157,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 13 | Notebooks Jupyter : lecture, édition, noyau Python, exécution des cellules | ✅ |
 | 14 | Leçons : parcours Python, vérification dans l'éditeur, indices, quiz, progression, exercices créés par l'IA | ✅ |
 | 15 | Inspecteur de données : onglet Variables, grille (tri, recherche, statistiques, CSV), graphiques plotly | ✅ |
-| 16–19 | Éditeur avancé, historique IA, export, raccourcis | ⏳ |
+| 16 | Éditeur avancé : rechercher/remplacer, accolades colorées, survol et renommage LSP, ruff | ✅ |
+| 17–19 | Historique IA, export, raccourcis | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).

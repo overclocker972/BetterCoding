@@ -3,7 +3,7 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 16 (éditeur avancé)
-**Sous-tâche en cours :** livraison 16
+**Sous-tâche en cours :** 17 (à commencer)
 **Dernier fichier modifié :** Modules/Workbench/CodeFormatting.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
@@ -166,7 +166,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 16b Accolades colorées + accolade correspondante — `Core/Syntax/BracketPairs.swift` (niveaux, paires, orphelines, chaînes/commentaires ignorés ; 7 tests) + `Workbench/BracketHighlighting.swift` (3 couleurs par niveau, orphelines en rouge, paire autour du curseur encadrée, réglage « Accolades colorées ») + 4 tests
 - [x] 16c Survol et renommage LSP : bulle d'aide après 700 ms sur un mot (type + doc du serveur, code en chasse fixe), « Renommer le symbole » au clic droit (tous les fichiers du projet, ouverts ou non), réglage pour couper la bulle
 - [x] 16d ruff : `LanguageServer/Ruff.swift` (vérification `check` en JSON 400 ms après la frappe, fusionnée avec les diagnostics LSP ; « Formater le document » ⇧⌥F et « Corriger les problèmes » au clic droit et dans le menu Édition, seule la partie changée est remplacée, une annulation) ; ruff 0.17 installé par `fetch-python.sh` ; réglage « Vérification ruff » ; 6 tests (dont 3 avec le vrai ruff)
-- [ ] Livraison (README, build release, disque SATA, push)
+- [x] Livraison : app sur le disque SATA + README + push GitHub (15/12/2026)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
