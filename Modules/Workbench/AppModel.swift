@@ -129,6 +129,7 @@ public final class AppModel {
         }
         syncGit()
         syncLanguageServers()
+        syncConversations()
 
         // Rien ne se perd en quittant : les frappes pas encore enregistrées partent tout de suite.
         NotificationCenter.default.addObserver(
@@ -181,6 +182,16 @@ public final class AppModel {
             lastTreeRevision = revision
             git.scheduleRefresh()
         }
+    }
+
+    /// Range les conversations IA dans le dossier du projet ouvert, à chaque changement de projet.
+    private func syncConversations() {
+        let root = withObservationTracking {
+            workspace.projectRoot
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.syncConversations() }
+        }
+        ai.attach(ConversationStore(directory: ConversationStore.directory(for: root)))
     }
 
     /// Tient les serveurs de langage à jour d'après les onglets et le réglage, à chaque changement.

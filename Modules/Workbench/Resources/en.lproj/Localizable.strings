@@ -35,7 +35,7 @@
 "models.fit.tight" = "Fits, but close other apps";
 "models.fit.tooLarge" = "Too large for this Mac";
 "ai.codingMode.help" = "Code mode: the AI proposes a change to the open file.";
-"ai.clear" = "Clear conversation";
+"ai.clear" = "Delete this conversation";
 "ai.stop" = "Stop the reply";
 "ai.send" = "Send";
 "ai.thinking" = "Thinking…";
@@ -785,3 +785,8 @@
 "settings.ruff.help" = "Underlines unused imports, unknown names and small style issues.";
 "editor.formatDocument" = "Format Document";
 "editor.fixProblems" = "Fix Problems (ruff)";
+"ai.newConversation" = "New conversation";
+"ai.history.title" = "Project conversations";
+"ai.history.empty" = "No saved conversations";
+"ai.history.delete" = "Delete a conversation";
+"ai.history.help" = "Conversation history for this project";

@@ -3,7 +3,7 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 16 (éditeur avancé)
-**Sous-tâche en cours :** 17 (à commencer)
+**Sous-tâche en cours :** 17b (restauration de session)
 **Dernier fichier modifié :** Modules/Workbench/CodeFormatting.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
@@ -31,9 +31,9 @@
 | 12. Aperçu SwiftUI | ✅ | 12a fenêtre native, 12b choix du #Preview |
 | 13. Notebooks Jupyter (.ipynb) | ✅ | cellules, noyau Python, exécution par cellule |
 | 14. Leçons / mode professeur | ✅ | parcours, exercices, quiz, indices, suivi |
-| 15. Inspecteur de données | ⬜ | DataFrames en tableau, plotly |
-| 16. Éditeur avancé | ⬜ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
-| 17. Historique IA et session | ⬜ | conversations IA par projet, restauration de session |
+| 15. Inspecteur de données | ✅ | DataFrames en tableau, plotly |
+| 16. Éditeur avancé | ✅ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
+| 17. Historique IA et session | 🔄 | conversations IA par projet, restauration de session |
 | 18. Export | ⬜ | code, capture stylée, leçon terminée |
 | 19. Raccourcis et vue scindée | ⬜ | raccourcis personnalisables, éditeur scindé |
 
@@ -167,6 +167,12 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 16c Survol et renommage LSP : bulle d'aide après 700 ms sur un mot (type + doc du serveur, code en chasse fixe), « Renommer le symbole » au clic droit (tous les fichiers du projet, ouverts ou non), réglage pour couper la bulle
 - [x] 16d ruff : `LanguageServer/Ruff.swift` (vérification `check` en JSON 400 ms après la frappe, fusionnée avec les diagnostics LSP ; « Formater le document » ⇧⌥F et « Corriger les problèmes » au clic droit et dans le menu Édition, seule la partie changée est remplacée, une annulation) ; ruff 0.17 installé par `fetch-python.sh` ; réglage « Vérification ruff » ; 6 tests (dont 3 avec le vrai ruff)
 - [x] Livraison : app sur le disque SATA + README + push GitHub (15/12/2026)
+
+## Étape 17 — sous-tâches
+
+- [x] 17a Historique des conversations IA par projet — `AIEngine/ConversationStore.swift` (un dossier par projet dans Application Support, JSON par conversation, 50 gardées au plus) ; `AIChatModel` enregistre après chaque réponse et chaque appliquer/refuser, reprend la dernière conversation à l'ouverture du projet ; panneau IA : menu Historique (ouvrir/supprimer), bouton « Nouvelle conversation » ; 7 tests
+- [ ] 17b Restauration de session : curseur et défilement par fichier, état des panneaux
+- [ ] Livraison
 
 ## Revue du travail de l'autre IA (11/12/2026)
 

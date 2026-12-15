@@ -146,6 +146,14 @@ public final class AIChatModel {
     /// Accès à l'éditeur ; sans lui, les modifications restent des propositions.
     public var editor: EditorBridge?
 
+    /// Conversations enregistrées du projet ouvert ; `nil` = rien n'est gardé.
+    public private(set) var conversations: ConversationStore?
+    /// Conversations du projet, la plus récente d'abord (menu Historique).
+    public private(set) var savedConversations: [StoredConversation.Summary] = []
+    /// Conversation affichée (nom de son fichier sur le disque).
+    public private(set) var conversationID = UUID()
+    private var conversationCreated = Date.now
+
     // Contexte de l'éditeur, mis à jour par l'interface.
     public var codeContext: String = ""
     public var codeFileName: String = ""
@@ -300,7 +308,8 @@ public final class AIChatModel {
         generation?.cancel()
     }
 
-    /// Efface la conversation.
+    /// Efface la conversation affichée et en commence une nouvelle
+    /// (la conversation effacée reste dans l'historique si elle y était).
     public func reset() {
         stop()
         // Une écriture en cours est retirée de l'éditeur avant que son message disparaisse.
@@ -308,6 +317,100 @@ public final class AIChatModel {
             if let write = message.directWrite, !write.interrupted { restoreOriginal(write) }
         }
         messages.removeAll()
+        conversationID = UUID()
+        conversationCreated = .now
+    }
+
+    // MARK: - Historique
+
+    /// Range les conversations dans ce dossier (un par projet) et reprend la plus récente.
+    /// La conversation en cours est d'abord enregistrée dans l'ancien dossier.
+    public func attach(_ store: ConversationStore?, restoreLatest: Bool = true) {
+        guard store?.directory != conversations?.directory else { return }
+        saveConversation()
+        reset()
+        conversations = store
+        if restoreLatest, let latest = store?.latest() { show(latest) }
+        refreshSavedConversations()
+    }
+
+    /// Enregistre la conversation affichée (rien tant qu'aucune question n'a été posée).
+    public func saveConversation() {
+        guard let conversations,
+              let question = messages.first(where: { $0.role == .user })
+        else { return }
+        let stored = StoredConversation(
+            id: conversationID,
+            title: StoredConversation.title(from: question.text),
+            created: conversationCreated,
+            messages: messages.compactMap(Self.stored)
+        )
+        try? conversations.save(stored)
+        refreshSavedConversations()
+    }
+
+    /// Garde la conversation actuelle dans l'historique et en commence une vide.
+    public func newConversation() {
+        guard !isGenerating else { return }
+        saveConversation()
+        reset()
+    }
+
+    /// Rouvre une conversation de l'historique (la conversation actuelle est gardée).
+    public func openConversation(_ id: UUID) {
+        guard !isGenerating, id != conversationID, let stored = conversations?.load(id) else { return }
+        saveConversation()
+        reset()
+        show(stored)
+    }
+
+    /// Supprime une conversation du disque ; si c'est celle affichée, l'écran se vide.
+    public func deleteConversation(_ id: UUID) {
+        conversations?.delete(id)
+        if id == conversationID { reset() }
+        refreshSavedConversations()
+    }
+
+    public func refreshSavedConversations() {
+        savedConversations = conversations?.list() ?? []
+    }
+
+    private func show(_ stored: StoredConversation) {
+        messages = stored.messages.compactMap { saved in
+            let role: Role
+            switch saved.role {
+            case "user": role = .user
+            case "assistant": role = .assistant
+            default: return nil
+            }
+            var message = Message(
+                id: saved.id, role: role, text: saved.text,
+                task: AITask(rawValue: saved.task) ?? .chat, isError: saved.isError
+            )
+            message.resolution = saved.resolution.flatMap { $0 == "applied" ? .applied : $0 == "rejected" ? .rejected : nil }
+            return message
+        }
+        conversationID = stored.id
+        conversationCreated = stored.created
+    }
+
+    private static func stored(_ message: Message) -> StoredConversation.Message? {
+        let role: String
+        switch message.role {
+        case .user: role = "user"
+        case .assistant: role = "assistant"
+        case .system: return nil
+        }
+        guard !message.text.isEmpty else { return nil }
+        let resolution: String? = switch message.resolution {
+        case .applied: "applied"
+        case .rejected: "rejected"
+        case nil: nil
+        }
+        return StoredConversation.Message(
+            id: message.id, role: role, text: message.text,
+            task: message.task.rawValue, isError: message.isError, resolution: resolution
+        )
     }
 
     /// L'écriture directe de ce message peut-elle encore être annulée ?
@@ -341,6 +444,7 @@ public final class AIChatModel {
             message.editTarget = nil
             message.resolution = resolution
         }
+        saveConversation()
     }
 
 
@@ -453,6 +557,8 @@ public final class AIChatModel {
         generation = nil
         generatingUse = nil
         isGenerating = false
+        // Chaque réponse terminée est gardée : rien n'est perdu si l'app se ferme.
+        saveConversation()
     }
 
     private func conversationHistory() -> [AITurn] {

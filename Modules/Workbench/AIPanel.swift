@@ -25,8 +25,17 @@ struct AIPanel: View {
                         .toggleStyle(.switch)
                         .controlSize(.mini)
                         .help(L("ai.codingMode.help"))
+                    ConversationHistoryMenu()
                     Button {
-                        chat.reset()
+                        chat.newConversation()
+                    } label: {
+                        Image(systemName: "square.and.pencil")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(L("ai.newConversation"))
+                    .disabled(chat.messages.isEmpty || chat.isGenerating)
+                    Button {
+                        chat.deleteConversation(chat.conversationID)
                     } label: {
                         Image(systemName: "trash")
                     }
@@ -157,6 +166,54 @@ struct AIPanel: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Historique des conversations
+
+/// Menu des conversations enregistrées du projet : rouvrir ou supprimer.
+private struct ConversationHistoryMenu: View {
+    @Environment(AIChatModel.self) private var chat
+
+    var body: some View {
+        Menu {
+            if chat.savedConversations.isEmpty {
+                Text(l: "ai.history.empty")
+            } else {
+                Section(L("ai.history.title")) {
+                    ForEach(chat.savedConversations) { conversation in
+                        Button {
+                            chat.openConversation(conversation.id)
+                        } label: {
+                            if conversation.id == chat.conversationID {
+                                Label(conversation.title, systemImage: "checkmark")
+                            } else {
+                                Text(verbatim: conversation.title)
+                            }
+                            Text(verbatim: conversation.updated.formatted(.relative(presentation: .named)))
+                        }
+                        .disabled(chat.isGenerating)
+                    }
+                }
+                Divider()
+                Menu(L("ai.history.delete")) {
+                    ForEach(chat.savedConversations) { conversation in
+                        Button(role: .destructive) {
+                            chat.deleteConversation(conversation.id)
+                        } label: {
+                            Text(verbatim: conversation.title)
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "clock.arrow.circlepath")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(L("ai.history.help"))
+        .onAppear { chat.refreshSavedConversations() }
     }
 }
 
