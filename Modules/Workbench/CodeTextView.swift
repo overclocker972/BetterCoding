@@ -38,6 +38,10 @@ struct CodeTextView: NSViewRepresentable {
     /// « Aller à la définition » (⌘-clic, menu) : ligne et colonne UTF-16, à partir de 0.
     /// nil = aucun serveur de langage pour ce fichier.
     var onGoToDefinition: ((Int, Int) -> Void)?
+    /// Survol d'un symbole : ligne et colonne → texte d'aide du serveur de langage (nil = rien).
+    var onHover: (@MainActor (Int, Int) async -> String?)?
+    /// « Renommer le symbole… » : ligne, colonne et nouveau nom. nil = aucun serveur de langage.
+    var onRename: ((Int, Int, String) -> Void)?
     /// Barre « Rechercher / Remplacer » de ce volet (⌘F).
     var findController: FindController?
     let onTextChange: (String) -> Void
@@ -92,6 +96,9 @@ struct CodeTextView: NSViewRepresentable {
         findController?.textView = textView
         textView.onCommandClick = { [weak coordinator = context.coordinator] index in
             coordinator?.goToDefinition(at: index) ?? false
+        }
+        textView.onSymbolHover = { [weak coordinator = context.coordinator] index in
+            await coordinator?.hoverText(at: index)
         }
         context.coordinator.apply(self, force: true)
         return container
@@ -371,8 +378,63 @@ struct CodeTextView: NSViewRepresentable {
                 menu.insertItem(item, at: index)
                 index += 1
             }
+            if parent.onRename != nil, charIndex != NSNotFound, textView?.identifierRange(at: charIndex) != nil {
+                let item = NSMenuItem(title: L("editor.renameSymbol"), action: #selector(renameFromMenu(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = charIndex
+                item.image = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)
+                menu.insertItem(item, at: index)
+                index += 1
+            }
             if index > 0 { menu.insertItem(.separator(), at: index) }
             return menu
+        }
+
+        /// Ligne et colonne UTF-16 (à partir de 0) de ce caractère.
+        func position(of index: Int) -> (line: Int, character: Int)? {
+            guard let textView, let ruler else { return nil }
+            let text = textView.string as NSString
+            let location = min(max(0, index), text.length)
+            let line = ruler.lineNumber(at: location) - 1
+            let lineStart = text.lineRange(for: NSRange(location: location, length: 0)).location
+            return (line, location - lineStart)
+        }
+
+        func hoverText(at index: Int) async -> String? {
+            guard let handler = parent.onHover, let position = position(of: index) else { return nil }
+            return await handler(position.line, position.character)
+        }
+
+        @objc private func renameFromMenu(_ sender: NSMenuItem) {
+            guard let index = sender.representedObject as? Int else { return }
+            askRename(at: index)
+        }
+
+        /// Demande le nouveau nom (feuille sur la fenêtre, mot actuel prérempli) puis renomme.
+        func askRename(at index: Int) {
+            guard parent.onRename != nil, let textView, let word = textView.identifierRange(at: index),
+                  let position = position(of: word.location) else { NSSound.beep(); return }
+            let current = (textView.string as NSString).substring(with: word)
+            let alert = NSAlert()
+            alert.messageText = L("editor.rename.title")
+            alert.informativeText = L("editor.rename.message")
+            let field = NSTextField(string: current)
+            field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
+            field.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+            alert.accessoryView = field
+            alert.addButton(withTitle: L("editor.rename.confirm"))
+            alert.addButton(withTitle: L("common.cancel"))
+            alert.window.initialFirstResponder = field
+            let finish: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+                let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard response == .alertFirstButtonReturn, !name.isEmpty, name != current else { return }
+                self?.parent.onRename?(position.line, position.character, name)
+            }
+            if let window = textView.window {
+                alert.beginSheetModal(for: window, completionHandler: finish)
+            } else {
+                finish(alert.runModal())
+            }
         }
 
         @objc private func goToDefinitionFromMenu(_ sender: NSMenuItem) {
@@ -382,12 +444,8 @@ struct CodeTextView: NSViewRepresentable {
 
         /// Demande la définition du symbole à ce caractère. Faux si aucun serveur ne suit le fichier.
         func goToDefinition(at index: Int) -> Bool {
-            guard let handler = parent.onGoToDefinition, let textView, let ruler else { return false }
-            let text = textView.string as NSString
-            let location = min(max(0, index), text.length)
-            let line = ruler.lineNumber(at: location) - 1
-            let lineStart = text.lineRange(for: NSRange(location: location, length: 0)).location
-            handler(line, location - lineStart)
+            guard let handler = parent.onGoToDefinition, let position = position(of: index) else { return false }
+            handler(position.line, position.character)
             return true
         }
 
@@ -433,6 +491,11 @@ final class CodeNSTextView: NSTextView {
     /// ⌘-clic sur un caractère : vrai si le clic a été pris en charge (aller à la définition).
     var onCommandClick: ((Int) -> Bool)?
     private var hoverArea: NSTrackingArea?
+    /// Survol d'un symbole (voir SymbolHover.swift) : caractère → texte d'aide.
+    var onSymbolHover: (@MainActor (Int) async -> String?)?
+    var symbolHoverTask: Task<Void, Never>?
+    var symbolHoverWord: NSRange?
+    var symbolHoverPopover: NSPopover?
     /// Correspondances de la recherche (⌘F) surlignées, triées.
     var findMatches: [NSRange] = []
     var currentFindMatch: NSRange?
@@ -535,15 +598,32 @@ final class CodeNSTextView: NSTextView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let hoverArea { removeTrackingArea(hoverArea) }
-        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self)
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
         addTrackingArea(area)
         hoverArea = area
     }
 
     override func mouseMoved(with event: NSEvent) {
         super.mouseMoved(with: event)
+        let point = convert(event.locationInWindow, from: nil)
+        updateSymbolHover(at: point)
         guard !diagnostics.isEmpty || toolTip != nil else { return }
-        updateDiagnosticToolTip(at: convert(event.locationInWindow, from: nil))
+        updateDiagnosticToolTip(at: point)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        dismissSymbolHover()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        dismissSymbolHover()
+        super.keyDown(with: event)
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        dismissSymbolHover()
+        super.scrollWheel(with: event)
     }
 
     override func doCommand(by selector: Selector) {

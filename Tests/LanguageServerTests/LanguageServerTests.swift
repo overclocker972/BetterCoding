@@ -125,7 +125,83 @@ import Testing
 
         let locations = await client.definition(of: file, at: LSPPosition(line: 3, character: 7))
         #expect(locations.first?.range.start.line == 0)
+        let hover = await client.hover(of: file, at: LSPPosition(line: 3, character: 7))
+        #expect(hover?.contains("carre") == true)
+
+        // jedi refuse de renommer un fichier qui a une erreur de syntaxe : fichier propre.
+        let clean = folder.appending(path: "propre.py")
+        let cleanSource = "def carre(x):\n    return x * x\n\nprint(carre(3))\n"
+        try cleanSource.write(to: clean, atomically: true, encoding: .utf8)
+        client.open(clean, languageID: "python", text: cleanSource)
+        let edit = await client.rename(of: clean, at: LSPPosition(line: 0, character: 5), newName: "square")
+        let edits = try #require(edit?.changes.first(where: { $0.key.lastPathComponent == "propre.py" })?.value)
+        #expect(LSPTextEdit.apply(edits, to: cleanSource) == "def square(x):\n    return x * x\n\nprint(square(3))\n")
         client.stop()
+    }
+}
+
+/// Réponses hover / rename du protocole et application des modifications.
+@Suite struct HoverAndRenameTests {
+    private func json(_ text: String) -> JSON? { JSON(data: Data(text.utf8)) }
+
+    @Test func hoverForms() {
+        #expect(LSPHover.text(from: json(#"{"contents":{"kind":"markdown","value":"  doc  "}}"#)) == "doc")
+        #expect(LSPHover.text(from: json(#"{"contents":"plain"}"#)) == "plain")
+        #expect(LSPHover.text(from: json(#"{"contents":{"language":"python","value":"def f()"}}"#))
+            == "```python\ndef f()\n```")
+        #expect(LSPHover.text(from: json(#"{"contents":["a",{"language":"py","value":"b"}]}"#))
+            == "a\n\n```py\nb\n```")
+        #expect(LSPHover.text(from: json("null")) == nil)
+        #expect(LSPHover.text(from: nil) == nil)
+        #expect(LSPHover.text(from: json(#"{"contents":"   "}"#)) == nil)
+        #expect(LSPHover.text(from: json(#"{"contents":[]}"#)) == nil)
+    }
+
+    @Test func workspaceEditFromChanges() throws {
+        let edit = try #require(LSPWorkspaceEdit(json: json(#"""
+        {"changes":{"file:///tmp/a.py":[{"range":{"start":{"line":0,"character":4},"end":{"line":0,"character":5}},"newText":"g"}],
+                    "file:///tmp/b.py":[]}}
+        """#)))
+        #expect(edit.changes.count == 1)
+        let edits = try #require(edit.changes[URL(string: "file:///tmp/a.py")!])
+        #expect(edits.first?.newText == "g")
+        #expect(edits.first?.range.start.character == 4)
+        #expect(LSPWorkspaceEdit(json: json("null")) == nil)
+    }
+
+    @Test func workspaceEditFromDocumentChanges() throws {
+        let edit = try #require(LSPWorkspaceEdit(json: json(#"""
+        {"documentChanges":[{"textDocument":{"uri":"file:///tmp/c.py","version":2},
+          "edits":[{"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":1}},"newText":"y"},
+                   {"range":{"start":{"line":2,"character":0},"end":{"line":2,"character":1}},"newText":"z"}]},
+          {"kind":"create","uri":"file:///tmp/new.py"}]}
+        """#)))
+        #expect(edit.changes.keys.map(\.path) == ["/tmp/c.py"])
+        #expect(edit.changes.values.first?.count == 2)
+    }
+
+    private func edit(_ l1: Int, _ c1: Int, _ l2: Int, _ c2: Int, _ text: String) -> LSPTextEdit {
+        LSPTextEdit(range: LSPRange(start: LSPPosition(line: l1, character: c1),
+                                    end: LSPPosition(line: l2, character: c2)), newText: text)
+    }
+
+    @Test func applySeveralEditsAcrossLines() {
+        let source = "x = 1\nprint(x)\r\ny = x + x\n"
+        let result = LSPTextEdit.apply([
+            edit(2, 8, 2, 9, "total"), edit(0, 0, 0, 1, "total"),
+            edit(1, 6, 1, 7, "total"), edit(2, 4, 2, 5, "total"),
+        ], to: source)
+        #expect(result == "total = 1\nprint(total)\r\ny = total + total\n")
+        // Insertion pure, et position au-delà de la fin de ligne (bornée à la ligne).
+        #expect(LSPTextEdit.apply([edit(0, 99, 0, 99, "!")], to: "ab\ncd") == "ab!\ncd")
+        #expect(LSPTextEdit.apply([], to: "rien") == "rien")
+    }
+
+    @Test func applyCountsUTF16Units() {
+        // « é » = 1 unité UTF-16, « 😀 » = 2 : le protocole compte en UTF-16.
+        let source = "é = 1\ns = \"😀\" + é\n"
+        #expect(LSPTextEdit.apply([edit(0, 0, 0, 1, "e"), edit(1, 11, 1, 12, "e")], to: source)
+            == "e = 1\ns = \"😀\" + e\n")
     }
 }
 

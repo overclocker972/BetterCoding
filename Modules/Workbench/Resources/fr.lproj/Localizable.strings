@@ -773,3 +773,11 @@
 "find.noResults" = "Aucun résultat";
 "settings.bracketColors" = "Accolades colorées";
 "settings.bracketColors.help" = "Parenthèses, crochets et accolades changent de couleur à chaque niveau ; celle qui correspond au curseur est encadrée.";
+
+/* Étape 16c : survol et renommage */
+"editor.renameSymbol" = "Renommer le symbole…";
+"editor.rename.title" = "Renommer le symbole";
+"editor.rename.message" = "Le nom sera changé partout où le symbole est utilisé dans le projet.";
+"editor.rename.confirm" = "Renommer";
+"settings.symbolHover" = "Aide au survol";
+"settings.symbolHover.help" = "Laisser la souris sur un nom affiche son type et sa documentation.";

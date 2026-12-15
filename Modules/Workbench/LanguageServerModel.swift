@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import LanguageServer
 import Execution
+import Core
 
 /// Serveurs de langage (LSP) des onglets ouverts : erreurs soulignées et « aller à la définition ».
 ///
@@ -234,6 +235,45 @@ final class LanguageServerModel {
         guard workspace.open(target.url) else { return false }
         workspace.reveal(line: target.range.start.line + 1)
         return true
+    }
+
+    /// Aide du symbole sous la souris (type, documentation), nil si rien.
+    func hover(url: URL, line: Int, character: Int) async -> String? {
+        let path = Self.canonicalPath(url)
+        guard let open = opened[path], let client = clients[open.key] else { return nil }
+        flushChange(path: path)
+        return await client.hover(of: open.url, at: LSPPosition(line: line, character: character))
+    }
+
+    /// Renomme le symbole partout dans le projet. Les onglets ouverts sont modifiés comme
+    /// une frappe (⌘Z possible) ; les autres fichiers sont réécrits sur le disque.
+    /// Renvoie le nombre de fichiers changés (0 : rien à renommer ou serveur muet).
+    func rename(url: URL, line: Int, character: Int, newName: String) async -> Int {
+        let path = Self.canonicalPath(url)
+        guard let open = opened[path], let client = clients[open.key] else { return 0 }
+        flushChange(path: path)
+        guard let edit = await client.rename(of: open.url, at: LSPPosition(line: line, character: character),
+                                             newName: newName) else { return 0 }
+        var changed = 0
+        for (fileURL, edits) in edit.changes {
+            let filePath = Self.canonicalPath(fileURL)
+            if let document = workspace.documents.first(where: { Self.canonicalPath($0.url) == filePath }) {
+                let text = LSPTextEdit.apply(edits, to: document.text)
+                guard text != document.text else { continue }
+                workspace.updateText(text, for: document.id)
+                changed += 1
+            } else if let original = try? String(contentsOf: fileURL, encoding: .utf8) {
+                let text = LSPTextEdit.apply(edits, to: original)
+                guard text != original else { continue }
+                do {
+                    try text.write(to: fileURL, atomically: true, encoding: .utf8)
+                    changed += 1
+                } catch {
+                    Log.app.error("Renommage : écriture impossible de \(fileURL.path) : \(error.localizedDescription)")
+                }
+            }
+        }
+        return changed
     }
 
     /// Vrai si un serveur suit ce fichier (le menu « Aller à la définition » est alors proposé).

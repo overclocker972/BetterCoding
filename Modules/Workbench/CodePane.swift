@@ -102,6 +102,8 @@ struct CodePane: View {
                         debugger.toggleBreakpoint(line: line, in: document.id)
                     } : nil,
                     onGoToDefinition: goToDefinitionHandler(for: document),
+                    onHover: hoverHandler(for: document),
+                    onRename: renameHandler(for: document),
                     findController: find,
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)
@@ -149,6 +151,30 @@ struct CodePane: View {
         return { line, character in
             Task { @MainActor in
                 if await !languageServer.goToDefinition(url: url, line: line, character: character) { NSSound.beep() }
+            }
+        }
+    }
+
+    /// Bulle d'aide au survol d'un symbole — nil si aucun serveur de langage pour ce fichier.
+    private func hoverHandler(for document: EditorDocument) -> (@MainActor (Int, Int) async -> String?)? {
+        guard settings.values.editorSymbolHover, goToDefinitionHandler(for: document) != nil else { return nil }
+        let languageServer = languageServer
+        let url = document.url
+        return { line, character in
+            await languageServer.hover(url: url, line: line, character: character)
+        }
+    }
+
+    /// « Renommer le symbole… » dans tout le projet — nil si aucun serveur de langage pour ce fichier.
+    private func renameHandler(for document: EditorDocument) -> ((Int, Int, String) -> Void)? {
+        guard goToDefinitionHandler(for: document) != nil else { return nil }
+        let languageServer = languageServer
+        let url = document.url
+        return { line, character, newName in
+            Task { @MainActor in
+                if await languageServer.rename(url: url, line: line, character: character, newName: newName) == 0 {
+                    NSSound.beep()
+                }
             }
         }
     }

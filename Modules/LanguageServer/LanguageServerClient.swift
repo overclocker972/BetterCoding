@@ -86,6 +86,8 @@ public final class LanguageServerClient: Sendable {
                     "synchronization": ["didSave": false, "dynamicRegistration": false],
                     "publishDiagnostics": ["relatedInformation": false],
                     "definition": ["linkSupport": true],
+                    "hover": ["contentFormat": ["plaintext", "markdown"]],
+                    "rename": ["prepareSupport": false],
                 ],
                 "workspace": ["workspaceFolders": true, "configuration": true],
                 "general": ["positionEncodings": ["utf-16"]],
@@ -167,6 +169,26 @@ public final class LanguageServerClient: Sendable {
             "position": position.json,
         ], timeout: timeout)
         return LSPLocation.list(from: result)
+    }
+
+    /// Texte d'aide du symbole à cette position (type, documentation), nil si rien.
+    public func hover(of url: URL, at position: LSPPosition, timeout: Duration = .seconds(3)) async -> String? {
+        let result = await request("textDocument/hover", params: [
+            "textDocument": ["uri": .string(url.absoluteString)],
+            "position": position.json,
+        ], timeout: timeout)
+        return LSPHover.text(from: result)
+    }
+
+    /// Modifications pour renommer le symbole à cette position partout dans le projet (nil si impossible).
+    public func rename(of url: URL, at position: LSPPosition, newName: String,
+                       timeout: Duration = .seconds(10)) async -> LSPWorkspaceEdit? {
+        let result = await request("textDocument/rename", params: [
+            "textDocument": ["uri": .string(url.absoluteString)],
+            "position": position.json,
+            "newName": .string(newName),
+        ], timeout: timeout)
+        return LSPWorkspaceEdit(json: result)
     }
 
     // MARK: Envoi

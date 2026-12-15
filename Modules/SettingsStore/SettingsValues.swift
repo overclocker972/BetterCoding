@@ -97,6 +97,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var editorLanguageServer = true
     /// Accolades colorées selon leur niveau d'imbrication.
     public var editorBracketColors = true
+    /// Bulle d'aide (type, documentation) au survol d'un symbole, donnée par le serveur de langage.
+    public var editorSymbolHover = true
     public var editorFontSize: Double = 13
     /// Historique local : copies datées de chaque fichier, pour revenir en arrière.
     public var historyEnabled = true
@@ -202,7 +204,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
         case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorLanguageServer, editorFontSize
-        case editorBracketColors
+        case editorBracketColors, editorSymbolHover
         case historyEnabled, historyMaxEntries
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
         case musicEnabled, musicSource, musicShowInToolbar, musicShowArtwork
@@ -247,6 +249,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         editorLanguageServer = value(.editorLanguageServer, defaults.editorLanguageServer)
         editorFontSize = value(.editorFontSize, defaults.editorFontSize)
         editorBracketColors = value(.editorBracketColors, defaults.editorBracketColors)
+        editorSymbolHover = value(.editorSymbolHover, defaults.editorSymbolHover)
         historyEnabled = value(.historyEnabled, defaults.historyEnabled)
         historyMaxEntries = value(.historyMaxEntries, defaults.historyMaxEntries)
         monitorEnabled = value(.monitorEnabled, defaults.monitorEnabled)

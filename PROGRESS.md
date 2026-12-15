@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 16 (éditeur avancé)
-**Sous-tâche en cours :** 16c
-**Dernier fichier modifié :** Modules/Workbench/BracketHighlighting.swift
+**Sous-tâche en cours :** 16d
+**Dernier fichier modifié :** Modules/Workbench/SymbolHover.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -164,7 +164,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 
 - [x] 16a Rechercher / remplacer (regex) — moteur `Core/TextSearch.swift` (11 tests) + barre ⌘F/⌥⌘F dans l'éditeur (`Workbench/FindReplace.swift` : surlignage des résultats, ⌘G/⇧⌘G, remplacer / tout remplacer en une annulation, menu Édition › Rechercher branché) + 6 tests
 - [x] 16b Accolades colorées + accolade correspondante — `Core/Syntax/BracketPairs.swift` (niveaux, paires, orphelines, chaînes/commentaires ignorés ; 7 tests) + `Workbench/BracketHighlighting.swift` (3 couleurs par niveau, orphelines en rouge, paire autour du curseur encadrée, réglage « Accolades colorées ») + 4 tests
-- [ ] 16c Survol et renommage LSP
+- [x] 16c Survol et renommage LSP : bulle d'aide après 700 ms sur un mot (type + doc du serveur, code en chasse fixe), « Renommer le symbole » au clic droit (tous les fichiers du projet, ouverts ou non), réglage pour couper la bulle
 - [ ] 16d ruff (lint + format)
 - [ ] Livraison (README, build release, disque SATA, push)
 

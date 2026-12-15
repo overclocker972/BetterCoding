@@ -773,3 +773,11 @@
 "find.noResults" = "No results";
 "settings.bracketColors" = "Colored brackets";
 "settings.bracketColors.help" = "Parentheses, brackets and braces change color at each nesting level; the one matching the cursor is outlined.";
+
+/* Étape 16c : survol et renommage */
+"editor.renameSymbol" = "Rename Symbol…";
+"editor.rename.title" = "Rename Symbol";
+"editor.rename.message" = "The name will be changed everywhere the symbol is used in the project.";
+"editor.rename.confirm" = "Rename";
+"settings.symbolHover" = "Hover help";
+"settings.symbolHover.help" = "Resting the mouse on a name shows its type and documentation.";
