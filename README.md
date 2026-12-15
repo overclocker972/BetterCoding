@@ -9,11 +9,13 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 |---|---|
 | ![Aperçu HTML](docs/screenshots/apercu-html.png) | ![Aperçu Python](docs/screenshots/apercu-python.png) |
 
-> ⚠️ **Projet en cours de développement** (version 0.0.1). Le tableau ci-dessous indique précisément ce qui fonctionne déjà et ce qui reste à faire.
+> ✅ **Les 20 étapes de la feuille de route sont terminées.** 486 tests automatiques passent.
+
+**En bref :** aperçu en direct (web, Python, pygame, tkinter/Qt, SwiftUI) · IA locale qui écrit directement dans l'éditeur · notebooks Jupyter · leçons interactives · inspecteur de données · Git · débogueur Python · raccourcis personnalisables · éditeur scindé · français et anglais.
 
 ---
 
-## Ce qui fonctionne aujourd'hui
+## Fonctionnalités
 
 ### Disposition
 - Fichiers │ **Code (~37 %)** │ **Aperçu en direct (~46 %)** │ IA (repliable), avec le panneau du bas **Terminal · Sortie · Problèmes · Console de l'aperçu**.
@@ -207,7 +209,7 @@ Prérequis : macOS 26 ou plus récent, Apple Silicon, Xcode 26+ **ou** les Comma
 ```bash
 git clone https://github.com/overclocker972/BetterCoding.git
 cd BetterCoding
-./scripts/test.sh                 # 252 tests unitaires
+./scripts/test.sh                 # 486 tests unitaires
 ./scripts/build-app.sh debug run  # construit build/BetterCoding.app et le lance
 ./scripts/build-app.sh release    # version optimisée
 ```
