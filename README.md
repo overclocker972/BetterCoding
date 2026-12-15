@@ -1,6 +1,6 @@
 # BetterCoding
 
-**IDE macOS natif, avec exécution en direct et une IA 100 % locale.**
+**IDE macOS natif, avec exécution en direct et une IA locale — ou ton propre LLM.**
 Swift 6 · SwiftUI + AppKit · Liquid Glass (macOS 26+) · Apple Silicon
 
 Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en temps réel ce qu'il produit : page web, dessin turtle, graphiques ou variables.
@@ -9,9 +9,9 @@ Le code s'exécute pendant la frappe, sans bouton. Un grand aperçu montre en te
 |---|---|
 | ![Aperçu HTML](docs/screenshots/apercu-html.png) | ![Aperçu Python](docs/screenshots/apercu-python.png) |
 
-> ✅ **Les 20 étapes de la feuille de route sont terminées.** 486 tests automatiques passent.
+> ✅ **Les 20 étapes de la feuille de route sont terminées.** 500 tests automatiques passent.
 
-**En bref :** aperçu en direct (web, Python, pygame, tkinter/Qt, SwiftUI) · IA locale qui écrit directement dans l'éditeur · notebooks Jupyter · leçons interactives · inspecteur de données · Git · débogueur Python · raccourcis personnalisables · éditeur scindé · français et anglais.
+**En bref :** aperçu en direct (web, Python, pygame, tkinter/Qt, SwiftUI) · IA qui écrit directement dans l'éditeur (Apple Intelligence, modèle local ou ton propre LLM : Ollama, LM Studio, API…) · notebooks Jupyter · leçons interactives · inspecteur de données · Git · débogueur Python · raccourcis personnalisables · éditeur scindé · français et anglais.
 
 ---
 
@@ -107,6 +107,23 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - **Un modèle par usage** : un modèle pour le chat, un autre (plus petit et plus rapide) pour l'autocomplétion, le débogage ou les leçons. Les modèles inutilisés sont retirés de la mémoire.
 - **MLX** (Apple Silicon) : moteur optionnel à installer depuis **Réglages > Modèles** (environ 490 Mo, via le Python intégré), avec son propre catalogue de modèles MLX (téléchargement, pause, reprise).
 
+### Ton propre LLM (Ollama, LM Studio, llama-server, API)
+Branchez le LLM de votre choix : il remplace Apple Intelligence **dans toute l'app**.
+- **Ce qu'il fait** : chat, écriture directe dans l'éditeur, diff Appliquer/Refuser, « Corriger avec l'IA », clic droit, autocomplétion, débogage, leçons et exercices, historique des conversations. Si le modèle gère les outils (*tool calling*), il lit aussi les fichiers du projet (lecture seule, limitée au projet).
+- **Où** : **Réglages > IA > Ton propre LLM > Ajouter un serveur…**, puis **Tester la connexion** et choisir le modèle dans la liste. Le serveur ajouté devient le moteur principal.
+- **Adresses courantes** (tout serveur compatible avec l'API OpenAI `/v1/chat/completions` fonctionne) :
+
+| Serveur | Adresse |
+|---|---|
+| Ollama | `http://localhost:11434/v1` |
+| LM Studio | `http://localhost:1234/v1` |
+| llama-server (llama.cpp) | `http://localhost:8080/v1` |
+| API en ligne (OpenAI, OpenRouter, Mistral, Groq…) | l'adresse du service, avec une clé |
+
+- **Clé API facultative**, rangée dans le **Trousseau macOS** (jamais dans les réglages ni dans un fichier).
+- Réponse en flux, blocs de réflexion (`<think>`) masqués, messages d'erreur clairs (serveur éteint, mauvaise clé, modèle introuvable).
+- Exemple avec Ollama : `ollama pull qwen2.5-coder:7b` puis `ollama serve`, et ajoutez `http://localhost:11434/v1`.
+
 ### Mini-lecteur de musique
 - Le morceau en cours de **Musique** ou **Spotify** s'affiche dans la barre d'outils, avec lecture / pause.
 - Un clic ouvre le lecteur : pochette, titre, artiste, album, progression (on peut se déplacer dans le morceau), volume, précédent / suivant.
@@ -172,6 +189,7 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 17 | Historique des conversations IA par projet, restauration du curseur et du défilement | ✅ |
 | 18 | Export du code (HTML, PDF), capture stylée en image, bilan d'une leçon réussie | ✅ |
 | 19 | Raccourcis personnalisables, éditeur scindé | ✅ |
+| 20 | Ton propre LLM : serveur compatible OpenAI (Ollama, LM Studio, API) pour toutes les fonctions IA | ✅ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).
@@ -189,7 +207,7 @@ Modules/
   Execution/              PythonRunner (processus séparé), noyau des notebooks, runtime Python (runner, turtle, matplotlib)
   LivePreview/            WKWebView, DOM morphing, instrumentation HTML, rapport Python
   TerminalKit/            onglets de terminal (SwiftTerm)
-  AIEngine/               moteurs IA (Apple Intelligence, llama.cpp, MLX)
+  AIEngine/               moteurs IA (Apple Intelligence, llama.cpp, MLX, serveur compatible OpenAI)
   LanguageServer/         client LSP (JSON-RPC)
   GitKit/                 état Git, différences, commit
   LocalInference/         llama.cpp et MLX
@@ -209,7 +227,7 @@ Prérequis : macOS 26 ou plus récent, Apple Silicon, Xcode 26+ **ou** les Comma
 ```bash
 git clone https://github.com/overclocker972/BetterCoding.git
 cd BetterCoding
-./scripts/test.sh                 # 486 tests unitaires
+./scripts/test.sh                 # 500 tests unitaires
 ./scripts/build-app.sh debug run  # construit build/BetterCoding.app et le lance
 ./scripts/build-app.sh release    # version optimisée
 ```
@@ -218,7 +236,7 @@ cd BetterCoding
 
 ## Confidentialité
 
-Tout fonctionne sur le Mac : aucune API cloud, aucun serveur tiers. Les seuls accès réseau prévus sont le téléchargement de modèles et de paquets pip, et seulement à la demande explicite de l'utilisateur.
+Par défaut, tout fonctionne sur le Mac : aucune API cloud, aucun serveur tiers. Avec Apple Intelligence, un modèle local ou un LLM sur votre Mac (Ollama, LM Studio…), votre code n'est envoyé à personne. Seul un serveur distant que **vous** ajoutez reçoit les demandes. Les autres accès réseau sont le téléchargement de modèles et de paquets pip, à votre demande.
 
 ## Licence
 

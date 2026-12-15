@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 19 (raccourcis et vue scindée)
-**Sous-tâche en cours :** aucune — étape 19 livrée
-**Dernier fichier modifié :** Modules/Workbench/CodePane.swift
+**Étape actuelle :** 20 (ton propre LLM)
+**Sous-tâche en cours :** aucune — étape 20 livrée
+**Dernier fichier modifié :** README.md
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -36,6 +36,7 @@
 | 17. Historique IA et session | ✅ | conversations IA par projet, restauration de session |
 | 18. Export | ✅ 15/12/2026 | code (HTML, PDF), capture stylée, bilan de leçon |
 | 19. Raccourcis et vue scindée | ✅ 15/12/2026 | raccourcis personnalisables, éditeur scindé ; 16 tests |
+| 20. Ton propre LLM | ✅ 15/12/2026 | serveur compatible OpenAI pour toutes les fonctions IA ; clé dans le Trousseau ; 14 tests |
 
 ## Étape 1 — sous-tâches
 
@@ -186,6 +187,13 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 19a Raccourcis personnalisables — `SettingsStore/Shortcuts.swift` : `KeyCombo` (touche + ⌃⌥⇧⌘, affichage façon menus macOS, combinaisons réservées refusées, ⌘ ou ⌃ obligatoire sauf F1–F20), `ShortcutAction` (39 actions avec ⌘\ de 19b, rangées par groupe, défauts = anciens raccourcis), `customShortcuts` dans les réglages (seuls les changements sont gardés, une combinaison déjà prise est retirée de l'autre action) ; `Workbench/ShortcutBindings.swift` : les menus, la palette et les bulles d'aide lisent les réglages ; Réglages > Raccourcis : clic puis combinaison, Échap annule, ⌫ retire, bouton rétablir par ligne et « Tout rétablir » ; 11 tests
 - [x] 19b Éditeur scindé — second volet à droite de l'éditeur (⌘\, bouton de la barre d'onglets, menu Présentation, palette) ; menu d'en-tête pour choisir le fichier du volet, recherche propre au volet, pas de minimap ; les deux volets partagent le même texte (une frappe dans l'un apparaît dans l'autre, ⌘Z garde son historique) ; les notebooks restent hors du volet ; fermer l'onglet ferme le volet ; 5 tests
 - [x] Livraison (486 tests passent, README, app sur le disque SATA, GitHub)
+
+## Étape 20 — sous-tâches
+
+- [x] 20a Moteur `OpenAICompatibleProvider` (`AIEngine`) : flux SSE ou réponse JSON entière, outils `read_file`/`list_files` (6 tours au plus, nouvel essai sans outils si le serveur les refuse), blocs `<think>` masqués, erreurs traduites, liste des modèles (`/v1/models`). `Core/AIServer` (adresse normalisée), `APIKeyStore` (Trousseau), `SettingsValues.aiServers`, `ProviderChoice` : serveur > modèle local > Apple
+- [x] 20b Réglages > IA > « Ton propre LLM » (`Workbench/AIServerSection.swift`) : ajout, modification, suppression, test de connexion, choix du modèle, clé facultative ; textes FR/EN
+- [x] 20c Tests : faux serveur `URLProtocol` (flux, outils, refus des outils, mauvaise clé, erreurs, modèles, réflexion masquée), réglages sans clé, choix du moteur ; 500 tests passent
+- [x] Livraison (README, app sur le disque SATA, GitHub)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
