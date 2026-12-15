@@ -99,6 +99,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var editorBracketColors = true
     /// Bulle d'aide (type, documentation) au survol d'un symbole, donnée par le serveur de langage.
     public var editorSymbolHover = true
+    /// ruff : problèmes de style et imports inutiles soulignés dans les fichiers Python.
+    public var editorRuff = true
     public var editorFontSize: Double = 13
     /// Historique local : copies datées de chaque fichier, pour revenir en arrière.
     public var historyEnabled = true
@@ -204,7 +206,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
         case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorLanguageServer, editorFontSize
-        case editorBracketColors, editorSymbolHover
+        case editorBracketColors, editorSymbolHover, editorRuff
         case historyEnabled, historyMaxEntries
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
         case musicEnabled, musicSource, musicShowInToolbar, musicShowArtwork
@@ -250,6 +252,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         editorFontSize = value(.editorFontSize, defaults.editorFontSize)
         editorBracketColors = value(.editorBracketColors, defaults.editorBracketColors)
         editorSymbolHover = value(.editorSymbolHover, defaults.editorSymbolHover)
+        editorRuff = value(.editorRuff, defaults.editorRuff)
         historyEnabled = value(.historyEnabled, defaults.historyEnabled)
         historyMaxEntries = value(.historyMaxEntries, defaults.historyMaxEntries)
         monitorEnabled = value(.monitorEnabled, defaults.monitorEnabled)

@@ -42,6 +42,8 @@ struct CodeTextView: NSViewRepresentable {
     var onHover: (@MainActor (Int, Int) async -> String?)?
     /// « Renommer le symbole… » : ligne, colonne et nouveau nom. nil = aucun serveur de langage.
     var onRename: ((Int, Int, String) -> Void)?
+    /// ruff : texte mis en forme ou corrigé (nil = échec). nil = fichier non Python ou ruff absent.
+    var onRuff: (@MainActor (RuffTool.Action, String) async -> String?)?
     /// Barre « Rechercher / Remplacer » de ce volet (⌘F).
     var findController: FindController?
     let onTextChange: (String) -> Void
@@ -100,6 +102,7 @@ struct CodeTextView: NSViewRepresentable {
         textView.onSymbolHover = { [weak coordinator = context.coordinator] index in
             await coordinator?.hoverText(at: index)
         }
+        textView.onRuffRequest = context.coordinator.ruffRequest()
         context.coordinator.apply(self, force: true)
         return container
     }
@@ -107,6 +110,9 @@ struct CodeTextView: NSViewRepresentable {
     func updateNSView(_ container: EditorContainerView, context: Context) {
         container.showsMinimap = showsMinimap
         context.coordinator.parent = self
+        if let textView = context.coordinator.textView, (textView.onRuffRequest == nil) != (onRuff == nil) {
+            textView.onRuffRequest = context.coordinator.ruffRequest()
+        }
         if let textView = context.coordinator.textView, textView.findController !== findController {
             textView.findController = findController
             findController?.textView = textView
@@ -386,6 +392,16 @@ struct CodeTextView: NSViewRepresentable {
                 menu.insertItem(item, at: index)
                 index += 1
             }
+            if parent.onRuff != nil, let textView, textView.isEditable {
+                for (key, action, symbol) in [("editor.formatDocument", #selector(CodeNSTextView.formatDocument(_:)), "text.alignleft"),
+                                              ("editor.fixProblems", #selector(CodeNSTextView.fixLintProblems(_:)), "wand.and.stars")] {
+                    let item = NSMenuItem(title: L(dynamic: key), action: action, keyEquivalent: "")
+                    item.target = textView
+                    item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+                    menu.insertItem(item, at: index)
+                    index += 1
+                }
+            }
             if index > 0 { menu.insertItem(.separator(), at: index) }
             return menu
         }
@@ -398,6 +414,15 @@ struct CodeTextView: NSViewRepresentable {
             let line = ruler.lineNumber(at: location) - 1
             let lineStart = text.lineRange(for: NSRange(location: location, length: 0)).location
             return (line, location - lineStart)
+        }
+
+        /// Relais vers `parent.onRuff` (toujours le dernier), nil si ruff n'est pas proposé.
+        func ruffRequest() -> (@MainActor (RuffTool.Action, String) async -> String?)? {
+            guard parent.onRuff != nil else { return nil }
+            return { [weak self] (action: RuffTool.Action, text: String) async -> String? in
+                guard let handler = self?.parent.onRuff else { return nil }
+                return await handler(action, text)
+            }
         }
 
         func hoverText(at index: Int) async -> String? {
@@ -493,6 +518,8 @@ final class CodeNSTextView: NSTextView {
     private var hoverArea: NSTrackingArea?
     /// Survol d'un symbole (voir SymbolHover.swift) : caractère → texte d'aide.
     var onSymbolHover: (@MainActor (Int) async -> String?)?
+    /// ruff (voir CodeFormatting.swift) : action et texte → nouveau texte, nil = échec.
+    var onRuffRequest: (@MainActor (RuffTool.Action, String) async -> String?)?
     var symbolHoverTask: Task<Void, Never>?
     var symbolHoverWord: NSRange?
     var symbolHoverPopover: NSPopover?

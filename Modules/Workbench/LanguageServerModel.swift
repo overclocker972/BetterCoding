@@ -14,6 +14,8 @@ import Core
 final class LanguageServerModel {
     /// Diagnostics par fichier (chemin canonique).
     private(set) var diagnosticsByPath: [String: [LSPDiagnostic]] = [:]
+    /// Problèmes trouvés par ruff dans les fichiers Python (chemin canonique).
+    private(set) var ruffDiagnosticsByPath: [String: [LSPDiagnostic]] = [:]
     /// Noms des serveurs qui tournent (ex. « jedi », « sourcekit-lsp »).
     private(set) var runningServers: [String] = []
 
@@ -23,6 +25,14 @@ final class LanguageServerModel {
             guard isEnabled != oldValue else { return }
             if !isEnabled { stopAll() }
             sync()
+        }
+    }
+
+    /// Vérification des fichiers Python par ruff (réglage à part du serveur de langage).
+    var ruffEnabled = true {
+        didSet {
+            guard ruffEnabled != oldValue else { return }
+            syncRuff()
         }
     }
 
@@ -45,6 +55,11 @@ final class LanguageServerModel {
     @ObservationIgnored private var failed: Set<ClientKey> = []
     @ObservationIgnored private var opened: [String: OpenDocument] = [:]
     @ObservationIgnored private var changeTasks: [String: Task<Void, Never>] = [:]
+    /// ruff : nil tant qu'il n'a pas été cherché, .some(nil) s'il est introuvable.
+    @ObservationIgnored private var ruffCache: RuffTool??
+    /// Texte déjà vérifié (ou en cours) par fichier, pour ne relancer ruff qu'après un changement.
+    @ObservationIgnored private var ruffChecked: [String: String] = [:]
+    @ObservationIgnored private var ruffTasks: [String: Task<Void, Never>] = [:]
 
     init(workspace: WorkspaceSession) {
         self.workspace = workspace
@@ -57,13 +72,14 @@ final class LanguageServerModel {
     }
 
     func diagnostics(for url: URL) -> [LSPDiagnostic] {
-        diagnosticsByPath[Self.canonicalPath(url)] ?? []
+        let path = Self.canonicalPath(url)
+        return (diagnosticsByPath[path] ?? []) + (ruffDiagnosticsByPath[path] ?? [])
     }
 
     /// Nombre d'erreurs et d'avertissements, tous fichiers ouverts confondus.
     var problemCounts: (errors: Int, warnings: Int) {
         var errors = 0, warnings = 0
-        for list in diagnosticsByPath.values {
+        for list in Array(diagnosticsByPath.values) + Array(ruffDiagnosticsByPath.values) {
             for diagnostic in list {
                 if diagnostic.severity == .error { errors += 1 } else if diagnostic.severity == .warning { warnings += 1 }
             }
@@ -114,6 +130,7 @@ final class LanguageServerModel {
             clients.removeValue(forKey: key)
         }
         updateRunning()
+        syncRuff()
     }
 
     /// Les frappes sont regroupées : le texte part 250 ms après la dernière.
@@ -214,11 +231,72 @@ final class LanguageServerModel {
     func shutdown() {
         for client in clients.values { client.stop() }
         clients = [:]
+        for task in ruffTasks.values { task.cancel() }
+        ruffTasks = [:]
     }
 
     private func updateRunning() {
         let names = Set(clients.keys.map(\.commandID)).sorted()
         if names != runningServers { runningServers = names }
+    }
+
+    // MARK: ruff
+
+    private var ruffTool: RuffTool? {
+        if let cached = ruffCache { return cached }
+        let tool = RuffTool.locate(python: PythonLocator.defaultInterpreter())
+        ruffCache = .some(tool)
+        return tool
+    }
+
+    /// Vrai si ruff peut mettre en forme ce fichier (Python, ruff trouvé).
+    func canUseRuff(_ url: URL) -> Bool {
+        Self.isPython(url) && ruffTool != nil
+    }
+
+    private static func isPython(_ url: URL) -> Bool {
+        ["py", "pyi"].contains(url.pathExtension.lowercased())
+    }
+
+    /// Lance ruff sur les fichiers Python ouverts dont le texte a changé (400 ms après la dernière frappe).
+    private func syncRuff() {
+        var wanted: [String: EditorDocument] = [:]
+        if ruffEnabled {
+            for document in workspace.documents where Self.isPython(document.url) {
+                wanted[Self.canonicalPath(document.url)] = document
+            }
+        }
+        for path in Set(ruffChecked.keys).union(ruffDiagnosticsByPath.keys) where wanted[path] == nil {
+            ruffTasks.removeValue(forKey: path)?.cancel()
+            ruffChecked.removeValue(forKey: path)
+            ruffDiagnosticsByPath.removeValue(forKey: path)
+        }
+        guard !wanted.isEmpty, let ruff = ruffTool else { return }
+        for (path, document) in wanted where ruffChecked[path] != document.text {
+            let text = document.text, url = document.url
+            let first = ruffChecked[path] == nil
+            ruffChecked[path] = text
+            ruffTasks[path]?.cancel()
+            ruffTasks[path] = Task { @MainActor [weak self] in
+                if !first { try? await Task.sleep(for: .milliseconds(400)) }
+                guard !Task.isCancelled else { return }
+                let found = await ruff.check(text, fileURL: url)
+                guard !Task.isCancelled, let self, self.ruffChecked[path] == text else { return }
+                self.ruffTasks[path] = nil
+                guard let found else { return }
+                if found.isEmpty {
+                    self.ruffDiagnosticsByPath.removeValue(forKey: path)
+                } else if self.ruffDiagnosticsByPath[path] != found {
+                    self.ruffDiagnosticsByPath[path] = found
+                }
+            }
+        }
+    }
+
+    /// Texte mis en forme (`ruff format`) ou corrigé (`ruff check --fix`), nil si impossible.
+    func ruff(_ action: RuffTool.Action, url: URL, text: String) async -> String? {
+        guard Self.isPython(url), let ruff = ruffTool else { return nil }
+        return await ruff.transform(text, fileURL: url, action: action)
     }
 
     // MARK: Aller à la définition

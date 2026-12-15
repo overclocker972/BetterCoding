@@ -185,13 +185,14 @@ public final class AppModel {
 
     /// Tient les serveurs de langage à jour d'après les onglets et le réglage, à chaque changement.
     private func syncLanguageServers() {
-        let enabled = withObservationTracking {
+        let (enabled, ruffEnabled) = withObservationTracking {
             _ = workspace.documents
             _ = workspace.projectRoot
-            return settings.values.editorLanguageServer
+            return (settings.values.editorLanguageServer, settings.values.editorRuff)
         } onChange: { [weak self] in
             Task { @MainActor in self?.syncLanguageServers() }
         }
+        languageServer.ruffEnabled = ruffEnabled
         if languageServer.isEnabled != enabled {
             languageServer.isEnabled = enabled // relance sync()
         } else {

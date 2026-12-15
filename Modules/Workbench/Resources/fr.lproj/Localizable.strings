@@ -781,3 +781,7 @@
 "editor.rename.confirm" = "Renommer";
 "settings.symbolHover" = "Aide au survol";
 "settings.symbolHover.help" = "Laisser la souris sur un nom affiche son type et sa documentation.";
+"settings.ruff" = "Vérification Python (ruff)";
+"settings.ruff.help" = "Souligne les imports inutiles, les noms inconnus et les petits défauts de style.";
+"editor.formatDocument" = "Formater le document";
+"editor.fixProblems" = "Corriger les problèmes (ruff)";

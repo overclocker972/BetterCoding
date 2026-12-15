@@ -104,6 +104,7 @@ struct CodePane: View {
                     onGoToDefinition: goToDefinitionHandler(for: document),
                     onHover: hoverHandler(for: document),
                     onRename: renameHandler(for: document),
+                    onRuff: ruffHandler(for: document),
                     findController: find,
                     onTextChange: { text in
                         workspace.updateText(text, for: document.id)
@@ -177,6 +178,14 @@ struct CodePane: View {
                 }
             }
         }
+    }
+
+    /// « Formater le document » / « Corriger les problèmes » : fichiers Python, si ruff est là.
+    private func ruffHandler(for document: EditorDocument) -> (@MainActor (RuffTool.Action, String) async -> String?)? {
+        guard languageServer.canUseRuff(document.url) else { return nil }
+        let languageServer = languageServer
+        let url = document.url
+        return { action, text in await languageServer.ruff(action, url: url, text: text) }
     }
 
     private func inlineValues(for document: EditorDocument) -> [InlineValue] {

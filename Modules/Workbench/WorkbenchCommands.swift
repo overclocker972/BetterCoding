@@ -56,6 +56,11 @@ public struct WorkbenchCommands: Commands {
                 foldButton("menu.cursors.addAbove", #selector(CodeNSTextView.addCaretAbove(_:)), .upArrow, [.command, .option])
                 foldButton("menu.cursors.addBelow", #selector(CodeNSTextView.addCaretBelow(_:)), .downArrow, [.command, .option])
             } label: { Text(l: "menu.cursors") }
+            Divider()
+            foldButton("editor.formatDocument", #selector(CodeNSTextView.formatDocument(_:)), "f", [.shift, .option])
+            Button { NSApp?.sendAction(#selector(CodeNSTextView.fixLintProblems(_:)), to: nil, from: nil) } label: {
+                Text(l: "editor.fixProblems")
+            }
         }
 
         CommandGroup(before: .sidebar) {

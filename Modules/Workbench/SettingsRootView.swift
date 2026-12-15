@@ -101,6 +101,10 @@ public struct SettingsRootView: View {
                 Text(l: "settings.symbolHover.help")
             }
             .disabled(!settings.values.editorLanguageServer)
+            Toggle(isOn: $settings.values.editorRuff) {
+                Text(l: "settings.ruff")
+                Text(l: "settings.ruff.help")
+            }
             LabeledContent {
                 HStack {
                     Slider(value: $settings.values.editorFontSize, in: 10...24, step: 1)

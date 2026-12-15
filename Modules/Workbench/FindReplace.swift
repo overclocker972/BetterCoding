@@ -341,6 +341,9 @@ extension CodeNSTextView {
            item.action == #selector(performTextFinderAction(_:)) || item.action == #selector(performFindPanelAction(_:)) {
             return NSTextFinder.Action(rawValue: item.tag).map(Self.handledFindActions.contains) ?? false
         }
+        if item.action == #selector(formatDocument(_:)) || item.action == #selector(fixLintProblems(_:)) {
+            return canRunRuff
+        }
         return super.validateUserInterfaceItem(item)
     }
 
