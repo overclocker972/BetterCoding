@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 16 (éditeur avancé)
-**Sous-tâche en cours :** 16b
-**Dernier fichier modifié :** README.md
+**Sous-tâche en cours :** 16c
+**Dernier fichier modifié :** Modules/Workbench/BracketHighlighting.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -163,7 +163,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 ## Étape 16 — sous-tâches
 
 - [x] 16a Rechercher / remplacer (regex) — moteur `Core/TextSearch.swift` (11 tests) + barre ⌘F/⌥⌘F dans l'éditeur (`Workbench/FindReplace.swift` : surlignage des résultats, ⌘G/⇧⌘G, remplacer / tout remplacer en une annulation, menu Édition › Rechercher branché) + 6 tests
-- [ ] 16b Accolades colorées + accolade correspondante
+- [x] 16b Accolades colorées + accolade correspondante — `Core/Syntax/BracketPairs.swift` (niveaux, paires, orphelines, chaînes/commentaires ignorés ; 7 tests) + `Workbench/BracketHighlighting.swift` (3 couleurs par niveau, orphelines en rouge, paire autour du curseur encadrée, réglage « Accolades colorées ») + 4 tests
 - [ ] 16c Survol et renommage LSP
 - [ ] 16d ruff (lint + format)
 - [ ] Livraison (README, build release, disque SATA, push)

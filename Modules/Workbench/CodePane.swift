@@ -89,6 +89,7 @@ struct CodePane: View {
                     syntax: SyntaxLanguage(fileName: document.name),
                     fontSize: settings.values.editorFontSize,
                     softWrap: settings.values.editorSoftWrap,
+                    bracketColors: settings.values.editorBracketColors,
                     showsMinimap: settings.values.editorShowMinimap,
                     revealRequest: workspace.revealRequest,
                     inlineValues: inlineValues(for: document),

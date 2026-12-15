@@ -771,3 +771,5 @@
 "find.replaceAll" = "Replace all";
 "find.invalid" = "Invalid pattern";
 "find.noResults" = "No results";
+"settings.bracketColors" = "Colored brackets";
+"settings.bracketColors.help" = "Parentheses, brackets and braces change color at each nesting level; the one matching the cursor is outlined.";

@@ -771,3 +771,5 @@
 "find.replaceAll" = "Tout remplacer";
 "find.invalid" = "Motif invalide";
 "find.noResults" = "Aucun résultat";
+"settings.bracketColors" = "Accolades colorées";
+"settings.bracketColors.help" = "Parenthèses, crochets et accolades changent de couleur à chaque niveau ; celle qui correspond au curseur est encadrée.";

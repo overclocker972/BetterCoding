@@ -95,6 +95,8 @@ public struct SettingsValues: Codable, Equatable, Sendable {
     public var editorShowInlineValues = true
     /// Serveur de langage (LSP) : erreurs soulignées, aller à la définition.
     public var editorLanguageServer = true
+    /// Accolades colorées selon leur niveau d'imbrication.
+    public var editorBracketColors = true
     public var editorFontSize: Double = 13
     /// Historique local : copies datées de chaque fichier, pour revenir en arrière.
     public var historyEnabled = true
@@ -200,6 +202,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         case liveModeEnabled, liveDebounceMilliseconds
         case safeModeEnabled, liveTimeoutSeconds, livePreviewEnabled, previewUpdatesLive
         case editorSoftWrap, editorShowMinimap, editorShowInlineValues, editorLanguageServer, editorFontSize
+        case editorBracketColors
         case historyEnabled, historyMaxEntries
         case monitorEnabled, monitorIntervalSeconds, monitorShowInToolbar
         case musicEnabled, musicSource, musicShowInToolbar, musicShowArtwork
@@ -243,6 +246,7 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         editorShowInlineValues = value(.editorShowInlineValues, defaults.editorShowInlineValues)
         editorLanguageServer = value(.editorLanguageServer, defaults.editorLanguageServer)
         editorFontSize = value(.editorFontSize, defaults.editorFontSize)
+        editorBracketColors = value(.editorBracketColors, defaults.editorBracketColors)
         historyEnabled = value(.historyEnabled, defaults.historyEnabled)
         historyMaxEntries = value(.historyMaxEntries, defaults.historyMaxEntries)
         monitorEnabled = value(.monitorEnabled, defaults.monitorEnabled)

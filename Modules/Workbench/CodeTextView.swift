@@ -17,6 +17,8 @@ struct CodeTextView: NSViewRepresentable {
     let syntax: SyntaxLanguage
     let fontSize: Double
     let softWrap: Bool
+    /// Accolades colorées selon leur niveau.
+    var bracketColors: Bool = true
     let showsMinimap: Bool
     let revealRequest: LineHighlightRequest?
     /// Valeurs Python en bout de ligne (vide = rien à afficher).
@@ -67,6 +69,7 @@ struct CodeTextView: NSViewRepresentable {
         textView.isVerticallyResizable = true
         textView.autoresizingMask = [.width]
         textView.textStorage?.delegate = context.coordinator.highlighter
+        context.coordinator.highlighter.onRepaint = { [weak textView] in textView?.scheduleBracketUpdate() }
         textView.layoutManager?.delegate = textView.foldingDelegate
 
         let scrollView = NSScrollView()
@@ -167,6 +170,10 @@ struct CodeTextView: NSViewRepresentable {
             if force || softWrap != view.softWrap {
                 softWrap = view.softWrap
                 configureWrapping(textView, wrap: view.softWrap)
+            }
+            if textView.colorsBrackets != view.bracketColors {
+                textView.colorsBrackets = view.bracketColors
+                textView.scheduleBracketUpdate()
             }
             var textChanged = false
             defer { if textChanged { textView.findController?.textDidChange() } }
@@ -430,6 +437,12 @@ final class CodeNSTextView: NSTextView {
     var findMatches: [NSRange] = []
     var currentFindMatch: NSRange?
     weak var findController: FindController?
+    /// Accolades du texte (voir BracketHighlighting.swift).
+    var brackets: [Bracket] = []
+    /// Positions de la paire encadrée sous le curseur (vide = aucune).
+    var bracketMatch: [Int] = []
+    var colorsBrackets = true
+    var bracketUpdatePending = false
 
     override func shouldChangeText(in affectedCharRange: NSRange, replacementString: String?) -> Bool {
         guard super.shouldChangeText(in: affectedCharRange, replacementString: replacementString) else { return false }
@@ -455,12 +468,14 @@ final class CodeNSTextView: NSTextView {
         let adjusted = textStorage == nil ? ranges : adjustedForFolds(ranges, previous: selectedRange())
         super.setSelectedRanges(adjusted, affinity: affinity, stillSelecting: stillSelecting)
         if !stillSelecting, textStorage != nil { unfoldPartiallySelectedRuns() }
+        if textStorage != nil { updateBracketMatch() }
     }
 
     override func draw(_ dirtyRect: NSRect) {
         drawDebugLine(in: dirtyRect)
         drawExtraSelections(in: dirtyRect)
         drawFindMatches(in: dirtyRect)
+        drawBracketMatch(in: dirtyRect)
         super.draw(dirtyRect)
         drawDiagnostics(in: dirtyRect)
         drawInlineValues(in: dirtyRect)

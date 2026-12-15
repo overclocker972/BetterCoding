@@ -84,6 +84,10 @@ public struct SettingsRootView: View {
         case .editor:
             Toggle(isOn: $settings.values.editorSoftWrap) { Text(l: "settings.softWrap") }
             Toggle(isOn: $settings.values.editorShowMinimap) { Text(l: "settings.minimap") }
+            Toggle(isOn: $settings.values.editorBracketColors) {
+                Text(l: "settings.bracketColors")
+                Text(l: "settings.bracketColors.help")
+            }
             Toggle(isOn: $settings.values.editorShowInlineValues) {
                 Text(l: "settings.inlineValues")
                 Text(l: "settings.inlineValues.help")

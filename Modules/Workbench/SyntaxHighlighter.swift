@@ -19,6 +19,8 @@ final class SyntaxHighlighter: NSObject, @MainActor NSTextStorageDelegate {
     /// Vrai quand tout le texte doit être réanalysé (langage changé).
     private(set) var needsFullPass = true
     private var syntax = IncrementalSyntax(language: .plain)
+    /// Appelé après chaque recoloration (les accolades se recalculent ensuite, hors édition).
+    var onRepaint: (() -> Void)?
 
     func highlightAll(_ storage: NSTextStorage?) {
         guard let storage else { return }
@@ -29,6 +31,7 @@ final class SyntaxHighlighter: NSObject, @MainActor NSTextStorageDelegate {
             Self.paint(storage, start: start, length: length, tokens: tokens)
         }
         storage.endEditing()
+        onRepaint?()
     }
 
     func textStorage(
@@ -52,17 +55,19 @@ final class SyntaxHighlighter: NSObject, @MainActor NSTextStorageDelegate {
             Self.paint(textStorage, start: start, length: length, tokens: tokens)
         }
         textStorage.endEditing()
+        onRepaint?()
     }
 
     private static func paint(_ storage: NSTextStorage, start: Int, length: Int, tokens: [SyntaxToken]) {
         guard length > 0 else { return }
         storage.addAttribute(.foregroundColor, value: NSColor.textColor, range: NSRange(location: start, length: length))
+        storage.removeAttribute(.codeInert, range: NSRange(location: start, length: length))
         for token in tokens where token.length > 0 {
-            storage.addAttribute(
-                .foregroundColor,
-                value: color(for: token.kind),
-                range: NSRange(location: start + token.start, length: token.length)
-            )
+            let range = NSRange(location: start + token.start, length: token.length)
+            storage.addAttribute(.foregroundColor, value: color(for: token.kind), range: range)
+            if token.kind == .string || token.kind == .comment {
+                storage.addAttribute(.codeInert, value: true, range: range)
+            }
         }
     }
 
