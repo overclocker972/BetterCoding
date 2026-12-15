@@ -800,3 +800,23 @@
 "export.panel.message" = "Choisis où enregistrer l’export.";
 "export.error.title" = "L’export a échoué";
 "export.error.pdf" = "Le PDF n’a pas pu être créé.";
+
+/* Étape 18 — capture stylée */
+"export.snapshot" = "Capture stylée du code…";
+"palette.export.snapshot" = "Capture stylée du code (image PNG)";
+"snapshot.title" = "Capture stylée";
+"snapshot.background" = "Fond";
+"snapshot.theme" = "Thème";
+"snapshot.theme.dark" = "Sombre";
+"snapshot.theme.light" = "Clair";
+"snapshot.theme.midnight" = "Minuit";
+"snapshot.theme.paper" = "Papier";
+"snapshot.window" = "Fenêtre";
+"snapshot.lineNumbers" = "Numéros de ligne";
+"snapshot.padding" = "Marge";
+"snapshot.close" = "Fermer";
+"snapshot.save" = "Enregistrer…";
+"snapshot.copy" = "Copier l'image";
+"snapshot.copied" = "Image copiée : collez-la où vous voulez.";
+"snapshot.saved" = "Image enregistrée.";
+"snapshot.error" = "Impossible de créer l'image.";

@@ -144,6 +144,7 @@ extension AppModel {
         if let document = workspace.selected {
             add("export.html", L("palette.export.html"), nil, "doc.richtext") { CodeExportPanels.exportHTML(document) }
             add("export.pdf", L("palette.export.pdf"), "⇧⌘E", "doc.text") { CodeExportPanels.exportPDF(document) }
+            add("export.snapshot", L("palette.export.snapshot"), "⌥⇧⌘E", "camera.viewfinder") { [weak self] in self?.presentSnapshot() }
         }
         if workspace.selected != nil {
             add("file.history", L("history.open"), "⌃⌘H", "clock.arrow.circlepath") { [history] in history.show() }

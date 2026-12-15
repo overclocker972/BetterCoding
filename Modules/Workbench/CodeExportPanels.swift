@@ -88,18 +88,18 @@ enum CodeExportPanels {
     }
 
     static func attributedCode(_ text: String, language: SyntaxLanguage, theme: CodeTheme,
-                               fontSize: CGFloat, lineNumbers: Bool) -> NSAttributedString {
+                               fontSize: CGFloat, lineNumbers: Bool, firstLine: Int = 1) -> NSAttributedString {
         let regular = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
         let bold = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .semibold)
         let italic = NSFontManager.shared.convert(regular, toHaveTrait: .italicFontMask)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = 1.15
         let lines = CodeExport.lines(of: text, language: language)
-        let width = String(lines.count).count
+        let width = String(firstLine + lines.count - 1).count
         let result = NSMutableAttributedString()
         for (index, segments) in lines.enumerated() {
             if lineNumbers {
-                let number = String(index + 1)
+                let number = String(firstLine + index)
                 let padded = String(repeating: " ", count: width - number.count) + number + "  "
                 result.append(NSAttributedString(string: padded, attributes: [
                     .font: regular, .foregroundColor: NSColor(hex: theme.lineNumber), .paragraphStyle: paragraph,

@@ -42,7 +42,16 @@ public final class AppModel {
     /// Notebooks Jupyter ouverts (cellules, sélection).
     let notebooks: NotebookStore
     let lessons: LessonsModel
+    /// Capture stylée du code (image PNG sur un dégradé).
+    let snapshot: SnapshotModel
     private var lastTreeRevision = 0
+
+    /// Ouvre la capture stylée pour l'onglet choisi (sa sélection, sinon tout le fichier).
+    func presentSnapshot() {
+        guard let document = workspace.selected else { return }
+        snapshot.present(document, viewState: workspace.viewState(for: document.id),
+                         preset: settings.values.gradientPreset)
+    }
 
     public init() {
         settings = AppSettings()
@@ -63,6 +72,7 @@ public final class AppModel {
         history = HistoryModel(workspace: workspace, settings: settings)
         notebooks = NotebookStore(workspace: workspace)
         lessons = LessonsModel()
+        snapshot = SnapshotModel()
 
         // Les paquets installés avec pip sont visibles à chaque exécution et au débogage.
         live.extraPythonPaths = { [packages] in packages.searchPaths() }
@@ -249,6 +259,7 @@ public extension View {
             .environment(model.history)
             .environment(model.notebooks)
             .environment(model.lessons)
+            .environment(model.snapshot)
             .environment(\.glassEnabled, model.settings.values.glassEnabled)
     }
 }

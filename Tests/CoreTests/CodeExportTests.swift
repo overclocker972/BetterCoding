@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Core
 
@@ -50,5 +51,40 @@ import Testing
             #expect(CodeTheme.named(theme.id) == theme)
         }
         #expect(CodeTheme.named("inconnu") == .dark)
+    }
+}
+
+@Suite struct CodeExcerptTests {
+    let code = "class A:\n    def f(self):\n        return 1\n\n    def g(self):\n        pass\n"
+
+    @Test func wholeTextWithoutSelection() {
+        let result = CodeExport.excerpt(of: code, selectionLocation: 0, selectionLength: 0)
+        #expect(result.firstLine == 1)
+        #expect(result.text == "class A:\n    def f(self):\n        return 1\n\n    def g(self):\n        pass")
+    }
+
+    @Test func selectedLinesAreExpandedAndDedented() {
+        let start = (code as NSString).range(of: "f(self)").location
+        let length = (code as NSString).range(of: "return 1").upperBound - start
+        let result = CodeExport.excerpt(of: code, selectionLocation: start, selectionLength: length)
+        #expect(result.firstLine == 2)
+        #expect(result.text == "def f(self):\n    return 1")
+    }
+
+    @Test func selectionEndingAtNewlineStopsThere() {
+        let ns = code as NSString
+        let start = ns.range(of: "    def g").location
+        let result = CodeExport.excerpt(of: code, selectionLocation: start, selectionLength: ns.length - start)
+        #expect(result.firstLine == 5)
+        #expect(result.text == "def g(self):\n    pass")
+    }
+
+    @Test func blankLinesAroundAreTrimmed() {
+        let ns = code as NSString
+        let start = ns.range(of: "        return 1").location
+        let end = ns.range(of: "    def g").location
+        let result = CodeExport.excerpt(of: code, selectionLocation: start, selectionLength: end - start + 2)
+        #expect(result.firstLine == 3)
+        #expect(result.text == "    return 1\n\ndef g(self):")
     }
 }

@@ -24,6 +24,7 @@ public struct WorkbenchView: View {
     @Environment(PaletteModel.self) private var palette
     @Environment(PackagesModel.self) private var packages
     @Environment(HistoryModel.self) private var history
+    @Environment(SnapshotModel.self) private var snapshot
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var windowWidth: Double = 1440
@@ -158,6 +159,9 @@ public struct WorkbenchView: View {
         }
         .sheet(isPresented: Binding(get: { history.isPresented }, set: { history.isPresented = $0 })) {
             HistoryView()
+        }
+        .sheet(isPresented: Binding(get: { snapshot.isPresented }, set: { snapshot.isPresented = $0 })) {
+            CodeSnapshotView()
         }
         .alert(
             Text(l: "unsafe.title"),

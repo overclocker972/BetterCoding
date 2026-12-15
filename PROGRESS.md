@@ -177,7 +177,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 ## Étape 18 — sous-tâches
 
 - [x] 18a Export du code — `Core/Syntax/CodeExport.swift` : thèmes `CodeTheme` (sombre, clair, minuit, papier ; la coloration de l'éditeur lit les thèmes clair/sombre), découpe en morceaux colorés (état du lexer gardé d'une ligne à l'autre, \r\n géré), page HTML autonome (styles en ligne, numéros de ligne) ; `Workbench/CodeExportPanels.swift` : Fichier > Exporter (HTML, PDF ⇧⌘E) et palette, PDF A4 coupé en pages par `NSPrintOperation` ; 8 tests
-- [ ] 18b Capture stylée en image
+- [x] 18b Capture stylée en image : Fichier > Exporter > Capture stylée (⌥⇧⌘E) ou palette. Lignes sélectionnées (sinon tout le fichier, 120 lignes max), indentation commune retirée, vrais numéros de ligne. Fond en dégradé, fenêtre à 3 pastilles, 4 thèmes, marge réglable ; image PNG nette (×2) à copier ou enregistrer. Tests : `CodeExcerptTests`, `CodeSnapshotTests`.
 - [ ] 18c Export d'une leçon terminée
 - [ ] Livraison
 

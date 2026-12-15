@@ -800,3 +800,23 @@
 "export.panel.message" = "Choose where to save the export.";
 "export.error.title" = "Export failed";
 "export.error.pdf" = "The PDF could not be created.";
+
+/* Step 18 — code snapshot */
+"export.snapshot" = "Styled Code Snapshot…";
+"palette.export.snapshot" = "Styled code snapshot (PNG image)";
+"snapshot.title" = "Styled Snapshot";
+"snapshot.background" = "Background";
+"snapshot.theme" = "Theme";
+"snapshot.theme.dark" = "Dark";
+"snapshot.theme.light" = "Light";
+"snapshot.theme.midnight" = "Midnight";
+"snapshot.theme.paper" = "Paper";
+"snapshot.window" = "Window";
+"snapshot.lineNumbers" = "Line numbers";
+"snapshot.padding" = "Padding";
+"snapshot.close" = "Close";
+"snapshot.save" = "Save…";
+"snapshot.copy" = "Copy Image";
+"snapshot.copied" = "Image copied: paste it anywhere.";
+"snapshot.saved" = "Image saved.";
+"snapshot.error" = "Couldn't create the image.";

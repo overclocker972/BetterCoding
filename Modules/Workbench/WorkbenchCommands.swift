@@ -26,6 +26,9 @@ public struct WorkbenchCommands: Commands {
                     Text(l: "export.pdf")
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
+                Divider()
+                Button { model.presentSnapshot() } label: { Text(l: "export.snapshot") }
+                    .keyboardShortcut("e", modifiers: [.command, .option, .shift])
             } label: { Text(l: "menu.export") }
             .disabled(model.workspace.selected == nil)
         }

@@ -194,3 +194,39 @@ public enum CodeExport {
         """
     }
 }
+
+extension CodeExport {
+    /// Morceau de code pour une capture : les lignes touchées par la sélection
+    /// (positions UTF-16), sans l'indentation commune, et le numéro de la première ligne.
+    /// Sans sélection : tout le texte. Les lignes vides du début et de la fin sont retirées.
+    public static func excerpt(of text: String, selectionLocation: Int, selectionLength: Int,
+                               maxLines: Int = 400) -> (text: String, firstLine: Int) {
+        var lines = text.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\n" || $0 == "\r\n" })
+            .map(String.init)
+        var first = 0
+        if selectionLength > 0 {
+            let units = Array(text.utf16)
+            let start = min(max(0, selectionLocation), units.count)
+            var end = min(units.count, start + selectionLength)
+            // Une sélection qui finit juste après un retour à la ligne ne prend pas la ligne suivante.
+            if end > start, units[end - 1] == 10 { end -= 1 }
+            let startLine = units[..<start].reduce(0) { $1 == 10 ? $0 + 1 : $0 }
+            let endLine = units[..<end].reduce(0) { $1 == 10 ? $0 + 1 : $0 }
+            first = startLine
+            lines = Array(lines[startLine...min(endLine, lines.count - 1)])
+        }
+        while let last = lines.last, last.allSatisfy(\.isWhitespace), lines.count > 1 { lines.removeLast() }
+        while let head = lines.first, head.allSatisfy(\.isWhitespace), lines.count > 1 {
+            lines.removeFirst()
+            first += 1
+        }
+        if lines.count > maxLines { lines = Array(lines.prefix(maxLines)) }
+        let indent = lines.filter { !$0.allSatisfy(\.isWhitespace) }
+            .map { $0.prefix { $0 == " " || $0 == "\t" }.count }
+            .min() ?? 0
+        if indent > 0 {
+            lines = lines.map { $0.allSatisfy(\.isWhitespace) ? "" : String($0.dropFirst(indent)) }
+        }
+        return (lines.joined(separator: "\n"), first + 1)
+    }
+}
