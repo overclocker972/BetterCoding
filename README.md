@@ -118,6 +118,12 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - **Progression** gardée sur le Mac (leçons terminées, essais, indices utilisés).
 - **Exercices créés par l'IA** : on tape un sujet (« listes », « boucles while »…), l'IA écrit un exercice adapté à votre niveau. Avant de le proposer, l'app vérifie que la solution passe toutes les vérifications et que le code de départ ne les passe pas ; sinon l'IA recommence. Clic droit pour supprimer un exercice créé.
 
+- **Bilan d'une leçon réussie** : un bouton dans l'en-tête de la leçon l'exporte en page HTML ou en PDF (date, niveau, essais, indices, quiz, consigne et votre code coloré).
+
+### Export du code
+- **Fichier > Exporter** : le fichier ouvert en page **HTML** autonome ou en **PDF** A4 (⇧⌘E), coloré et numéroté, avec 4 thèmes (sombre, clair, minuit, papier).
+- **Capture stylée** (⌥⇧⌘E) : les lignes choisies deviennent une belle image PNG (fenêtre à 3 pastilles, fond en dégradé, marge réglable), à copier ou à enregistrer.
+
 ### Inspecteur de données
 - Onglet **Variables** du panneau du bas : toutes les variables du script, filtrables par nom.
 - **DataFrame pandas, Series, tableaux numpy, listes de lignes ou de dicts** s'ouvrent dans une grille : clic sur une colonne pour trier (croissant, décroissant, ordre d'origine), recherche dans toutes les cases, ligne Σ (min, max, moyenne, cases vides), copie en CSV des lignes affichées.
@@ -161,7 +167,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 15 | Inspecteur de données : onglet Variables, grille (tri, recherche, statistiques, CSV), graphiques plotly | ✅ |
 | 16 | Éditeur avancé : rechercher/remplacer, accolades colorées, survol et renommage LSP, ruff | ✅ |
 | 17 | Historique des conversations IA par projet, restauration du curseur et du défilement | ✅ |
-| 18–19 | Export, raccourcis personnalisables, éditeur scindé | ⏳ |
+| 18 | Export du code (HTML, PDF), capture stylée en image, bilan d'une leçon réussie | ✅ |
+| 19 | Raccourcis personnalisables, éditeur scindé | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).

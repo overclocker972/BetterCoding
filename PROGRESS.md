@@ -3,7 +3,7 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 18 (export)
-**Sous-tâche en cours :** livraison de l'étape 18
+**Sous-tâche en cours :** 19a (à définir)
 **Dernier fichier modifié :** Modules/Workbench/WorkspaceSession.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
@@ -34,7 +34,7 @@
 | 15. Inspecteur de données | ✅ | DataFrames en tableau, plotly |
 | 16. Éditeur avancé | ✅ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
 | 17. Historique IA et session | ✅ | conversations IA par projet, restauration de session |
-| 18. Export | 🔄 | code, capture stylée, leçon terminée |
+| 18. Export | ✅ 15/12/2026 | code (HTML, PDF), capture stylée, bilan de leçon |
 | 19. Raccourcis et vue scindée | ⬜ | raccourcis personnalisables, éditeur scindé |
 
 ## Étape 1 — sous-tâches
@@ -179,7 +179,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 - [x] 18a Export du code — `Core/Syntax/CodeExport.swift` : thèmes `CodeTheme` (sombre, clair, minuit, papier ; la coloration de l'éditeur lit les thèmes clair/sombre), découpe en morceaux colorés (état du lexer gardé d'une ligne à l'autre, \r\n géré), page HTML autonome (styles en ligne, numéros de ligne) ; `Workbench/CodeExportPanels.swift` : Fichier > Exporter (HTML, PDF ⇧⌘E) et palette, PDF A4 coupé en pages par `NSPrintOperation` ; 8 tests
 - [x] 18b Capture stylée en image : Fichier > Exporter > Capture stylée (⌥⇧⌘E) ou palette. Lignes sélectionnées (sinon tout le fichier, 120 lignes max), indentation commune retirée, vrais numéros de ligne. Fond en dégradé, fenêtre à 3 pastilles, 4 thèmes, marge réglable ; image PNG nette (×2) à copier ou enregistrer. Tests : `CodeExcerptTests`, `CodeSnapshotTests`.
 - [x] 18c Bilan d'une leçon réussie : bouton « partager » dans l'en-tête de la leçon (menu HTML / PDF). `Core/LessonReport.swift` construit le bilan (parcours, leçon, date de réussite, niveau, vérifications, indices, solution regardée, meilleur score du quiz, consigne, code de l'élève coloré), en français ou en anglais ; `Workbench/LessonReportExport.swift` écrit la page HTML ou le PDF A4. Tests : `LessonReportTests`, `LessonReportExportTests`.
-- [ ] Livraison
+- [x] Livraison : push GitHub + app sur le disque SATA (15/12/2026)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
