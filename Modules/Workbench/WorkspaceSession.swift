@@ -35,12 +35,33 @@ public struct EditorDocument: Identifiable, Equatable, Sendable {
     public var language: DocumentLanguage { DocumentLanguage(fileName: name) }
 }
 
+/// Position d'un fichier dans l'éditeur : sélection (UTF-16), ligne du curseur et défilement.
+/// Gardée pour chaque fichier et restaurée quand on y revient, même après une relance.
+public struct EditorViewState: Codable, Equatable, Sendable {
+    public var selectionLocation: Int
+    public var selectionLength: Int
+    /// Ligne du curseur (1 = première ligne).
+    public var line: Int
+    /// Haut de la zone visible, en points.
+    public var scrollY: Double
+    /// Dernière utilisation : les plus anciennes sont oubliées au-delà de `WorkspaceSession.viewStateLimit`.
+    public var used: Date
+
+    public init(selectionLocation: Int, selectionLength: Int = 0, line: Int, scrollY: Double, used: Date = .now) {
+        self.selectionLocation = selectionLocation
+        self.selectionLength = selectionLength
+        self.line = line
+        self.scrollY = scrollY
+        self.used = used
+    }
+}
+
 /// Projet ouvert, onglets, document actif, curseur et demandes de navigation.
 ///
 /// Sans projet, deux brouillons (`index.html`, `main.py`) vivent dans Application Support.
 /// Chaque document est enregistré automatiquement 0,8 s après la dernière frappe ;
-/// ⌘S enregistre tout de suite. La session (projet, onglets, onglet actif) est restaurée
-/// au lancement suivant.
+/// ⌘S enregistre tout de suite. La session (projet, onglets, onglet actif, curseur et
+/// défilement de chaque fichier) est restaurée au lancement suivant.
 @MainActor
 @Observable
 public final class WorkspaceSession {
@@ -67,12 +88,17 @@ public final class WorkspaceSession {
     /// Appelé après l'ouverture d'un fichier dans un nouvel onglet (URL, texte lu).
     @ObservationIgnored var onOpen: ((URL, String) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
+    /// Curseur et défilement par chemin de fichier. Hors observation : change à chaque défilement.
+    @ObservationIgnored private var viewStates: [String: EditorViewState]
+    /// Nombre de fichiers dont la position est gardée.
+    static let viewStateLimit = 200
 
     private enum Key {
         static let projectRoot = "BetterCoding.projectRoot"
         static let recentProjects = "BetterCoding.recentProjects"
         static let openFiles = "BetterCoding.openFiles"
         static let selectedFile = "BetterCoding.selectedFile"
+        static let viewStates = "BetterCoding.editorViewStates"
     }
 
     public init(scratchDirectory: URL? = nil, defaults: UserDefaults = .standard) {
@@ -80,6 +106,8 @@ public final class WorkspaceSession {
         let scratch = scratchDirectory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: "BetterCoding/Scratch", directoryHint: .isDirectory)
         self.scratchDirectory = scratch
+        viewStates = defaults.data(forKey: Key.viewStates)
+            .flatMap { try? JSONDecoder().decode([String: EditorViewState].self, from: $0) } ?? [:]
         try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
 
         recentProjects = (defaults.stringArray(forKey: Key.recentProjects) ?? [])
@@ -101,6 +129,7 @@ public final class WorkspaceSession {
         }
         let lastPath = defaults.string(forKey: Key.selectedFile)
         selectedID = documents.first { $0.url.path == lastPath }?.id ?? documents.first?.id
+        cursorLine = selected.flatMap { viewStates[$0.url.path]?.line } ?? 1
     }
 
     /// Crée au besoin les brouillons d'exemple et renvoie leurs chemins.
@@ -129,7 +158,7 @@ public final class WorkspaceSession {
     public func select(_ id: EditorDocument.ID) {
         guard id != selectedID, documents.contains(where: { $0.id == id }) else { return }
         selectedID = id
-        cursorLine = 1
+        cursorLine = selected.flatMap { viewStates[$0.url.path]?.line } ?? 1
         persistSession()
     }
 
@@ -171,7 +200,7 @@ public final class WorkspaceSession {
         if selectedID == id {
             let next = documents.indices.contains(index) ? documents[index] : documents.last
             selectedID = next?.id
-            cursorLine = 1
+            cursorLine = next.flatMap { viewStates[$0.url.path]?.line } ?? 1
         }
         persistSession()
     }
@@ -236,6 +265,11 @@ public final class WorkspaceSession {
                 let suffix = documents[index].url.path.dropFirst(oldPath.count)
                 documents[index].url = URL(filePath: target.path + suffix).standardizedFileURL
             }
+            // Les positions gardées suivent aussi (fichiers fermés compris).
+            for path in Array(viewStates.keys) where path == oldPath || path.hasPrefix(oldPath + "/") {
+                let newPath = URL(filePath: target.path + path.dropFirst(oldPath.count)).standardizedFileURL.path
+                viewStates[newPath] = viewStates.removeValue(forKey: path)
+            }
             tree.reload()
             persistSession()
         } catch {
@@ -283,6 +317,7 @@ public final class WorkspaceSession {
     /// Enregistre tout de suite les documents modifiés (⌘S, fermeture de l'app).
     public func saveAll() {
         for id in Array(saveTasks.keys) { flushSave(of: id) }
+        persistViewStates()
     }
 
     private func flushSave(of id: EditorDocument.ID) {
@@ -307,6 +342,31 @@ public final class WorkspaceSession {
     private func persistSession() {
         defaults.set(documents.map(\.url.path), forKey: Key.openFiles)
         defaults.set(selected?.url.path, forKey: Key.selectedFile)
+        persistViewStates()
+    }
+
+    // MARK: Curseur et défilement par fichier
+
+    /// Dernière position connue d'un document (nil = jamais ouvert, ou oublié).
+    public func viewState(for id: EditorDocument.ID) -> EditorViewState? {
+        documents.first { $0.id == id }.flatMap { viewStates[$0.url.path] }
+    }
+
+    /// Retient la position d'un document (appelé par l'éditeur à chaque déplacement ou défilement).
+    /// Écrite sur le disque au prochain changement d'onglet, ⌘S ou à la fermeture de l'app.
+    public func rememberViewState(_ state: EditorViewState, for id: EditorDocument.ID) {
+        guard let document = documents.first(where: { $0.id == id }) else { return }
+        viewStates[document.url.path] = state
+    }
+
+    private func persistViewStates() {
+        if viewStates.count > Self.viewStateLimit {
+            let kept = viewStates.sorted { $0.value.used > $1.value.used }.prefix(Self.viewStateLimit)
+            viewStates = Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
+        }
+        if let data = try? JSONEncoder().encode(viewStates) {
+            defaults.set(data, forKey: Key.viewStates)
+        }
     }
 
     /// Relit sur le disque les onglets changés par un autre programme (Git : annuler,

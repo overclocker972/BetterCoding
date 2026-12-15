@@ -47,6 +47,10 @@ struct CodeTextView: NSViewRepresentable {
     /// Barre « Rechercher / Remplacer » de ce volet (⌘F).
     var findController: FindController?
     let onTextChange: (String) -> Void
+    /// Position gardée de ce document (sélection, défilement), remise quand on l'ouvre.
+    var restoredViewState: EditorViewState? = nil
+    /// Nouvelle position du document affiché (déplacement du curseur, défilement).
+    var onViewState: ((UUID, EditorViewState) -> Void)?
     /// (ligne, causé par une frappe)
     let onCursorLine: (Int, Bool) -> Void
     /// Menu clic droit « IA » : tâche demandée et lignes sélectionnées (nil = tout le fichier).
@@ -89,6 +93,7 @@ struct CodeTextView: NSViewRepresentable {
         scrollView.hasVerticalRuler = true
         scrollView.rulersVisible = true
         context.coordinator.ruler = ruler
+        context.coordinator.observeScrolling(of: scrollView)
 
         let container = EditorContainerView(scrollView: scrollView, textView: textView)
         container.showsMinimap = showsMinimap
@@ -138,8 +143,71 @@ struct CodeTextView: NSViewRepresentable {
         private var gitTask: Task<Void, Never>?
         private var lastGitBase: String?
         private var lastGitDocument: UUID?
+        /// Défilement à remettre une fois la mise en page faite (annulé par une navigation).
+        private var pendingScroll: Task<Void, Never>?
+        nonisolated(unsafe) private var scrollObserver: (any NSObjectProtocol)?
 
         init(_ parent: CodeTextView) { self.parent = parent }
+
+        deinit {
+            if let scrollObserver { NotificationCenter.default.removeObserver(scrollObserver) }
+        }
+
+        /// Chaque défilement de l'utilisateur est retenu pour le document affiché.
+        func observeScrolling(of scrollView: NSScrollView) {
+            scrollView.contentView.postsBoundsChangedNotifications = true
+            scrollObserver = NotificationCenter.default.addObserver(
+                forName: NSView.boundsDidChangeNotification, object: scrollView.contentView, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reportViewState() }
+            }
+        }
+
+        /// Envoie la position actuelle (sélection, ligne, défilement) du document affiché.
+        private func reportViewState() {
+            guard let textView, let documentID, !isApplying, pendingScroll == nil,
+                  let onViewState = parent.onViewState else { return }
+            let selection = textView.selectedRange()
+            let state = EditorViewState(
+                selectionLocation: selection.location,
+                selectionLength: selection.length,
+                line: ruler?.lineNumber(at: selection.location) ?? 1,
+                scrollY: Double(textView.enclosingScrollView?.contentView.bounds.origin.y ?? 0)
+            )
+            onViewState(documentID, state)
+        }
+
+        /// Remet la sélection tout de suite, et le défilement après la mise en page du texte.
+        private func restore(_ state: EditorViewState?, in textView: NSTextView) {
+            pendingScroll?.cancel()
+            pendingScroll = nil
+            let length = (textView.string as NSString).length
+            guard let state else {
+                textView.setSelectedRange(NSRange(location: 0, length: 0))
+                textView.scroll(.zero)
+                ruler?.currentLine = 1
+                return
+            }
+            let location = min(max(0, state.selectionLocation), length)
+            let selection = NSRange(location: location, length: min(max(0, state.selectionLength), length - location))
+            textView.setSelectedRange(selection)
+            ruler?.currentLine = ruler?.lineNumber(at: location) ?? 1
+            textView.scroll(.zero)
+            guard state.scrollY > 0 else { return }
+            pendingScroll = Task { @MainActor [weak self, weak textView] in
+                await Task.yield()
+                defer { self?.pendingScroll = nil }
+                guard !Task.isCancelled, let textView, let scrollView = textView.enclosingScrollView,
+                      let layoutManager = textView.layoutManager, let container = textView.textContainer else { return }
+                let visible = scrollView.contentView.bounds.height
+                layoutManager.ensureLayout(forBoundingRect: NSRect(
+                    x: 0, y: 0, width: CGFloat.greatestFiniteMagnitude, height: state.scrollY + visible
+                ), in: container)
+                let maxY = max(0, textView.frame.height - visible)
+                scrollView.contentView.scroll(to: NSPoint(x: 0, y: min(state.scrollY, maxY)))
+                scrollView.reflectScrolledClipView(scrollView.contentView)
+            }
+        }
 
         /// Recalcule les marques Git (ajouté / modifié / supprimé) de la marge.
         func scheduleGitMarks(delay: Duration) {
@@ -195,10 +263,9 @@ struct CodeTextView: NSViewRepresentable {
                 textChanged = true
                 textView.string = view.text
                 textView.undoManager?.removeAllActions()
-                textView.setSelectedRange(NSRange(location: 0, length: 0))
-                textView.scroll(.zero)
                 textView.invalidateFoldRegions()
                 ruler?.invalidateLineStarts()
+                restore(view.restoredViewState, in: textView)
             } else if textView.string != view.text {
                 // Modification externe (IA…) : seule la partie changée est remplacée,
                 // comme une frappe, pour que ⌘Z l'annule.
@@ -272,6 +339,8 @@ struct CodeTextView: NSViewRepresentable {
         }
 
         private func reveal(line: Int, in textView: NSTextView) {
+            pendingScroll?.cancel()
+            pendingScroll = nil
             let text = textView.string as NSString
             var location = 0
             var current = 1
@@ -346,6 +415,7 @@ struct CodeTextView: NSViewRepresentable {
             let line = ruler?.lineNumber(at: textView.selectedRange().location) ?? 1
             ruler?.currentLine = line
             parent.onCursorLine(line, isEditing)
+            reportViewState()
         }
 
         // MARK: Menu clic droit « IA »

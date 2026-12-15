@@ -132,6 +132,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - **Débogueur Python** : clic dans la marge pour poser un point d'arrêt (pastille rouge), la ligne en pause est surlignée en jaune. Onglet **Débogage** du panneau du bas : pile d'appels (clic = aller à la ligne), variables locales et globales, sortie du programme. Menu Débogage : démarrer ⇧⌘D, continuer ⌃⌘Y, pas à pas F6 / F7 / F8, arrêter ⇧⌘.
 - **Palette de commandes** (⇧⌘P) et **ouverture rapide** de fichiers (⌘P) : recherche floue, lettres trouvées en gras, « > » pour passer aux commandes.
 - **Historique local des fichiers** (⌃⌘H) : une copie à l'ouverture, à chaque enregistrement et avant que l'IA n'écrive. Liste des versions, différences ou version complète, Restaurer (le texte actuel est gardé avant), Copier. Réglages : activer, nombre de versions gardées, place utilisée, tout effacer. Tout reste sur le Mac.
+- **Historique des conversations IA** par projet : chaque conversation est gardée sur le Mac, la dernière revient à l'ouverture du projet. Menu Historique du panneau IA pour rouvrir ou supprimer une conversation, bouton « Nouvelle conversation ».
+- **Reprise là où on s'était arrêté** : onglets, onglet actif, curseur, sélection et défilement de chaque fichier, taille et état des panneaux sont restaurés au lancement suivant.
 - **Mode focus** (⌃⌘↩) : seul l'éditeur reste à l'écran, centré. La disposition d'avant revient telle quelle en sortant.
 - Réglages en 10 sections, interface en **français et en anglais**. Réglages > Raccourcis liste tous les raccourcis clavier.
 - **Moniteur de ressources** : CPU, mémoire, GPU, moteur neuronal, thermique, énergie, détail par processus (app, Python, terminal) ; mesures hors du fil principal, rythme ralenti en Économie d'énergie ; widget dans la barre d'outils.
@@ -158,7 +160,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 14 | Leçons : parcours Python, vérification dans l'éditeur, indices, quiz, progression, exercices créés par l'IA | ✅ |
 | 15 | Inspecteur de données : onglet Variables, grille (tri, recherche, statistiques, CSV), graphiques plotly | ✅ |
 | 16 | Éditeur avancé : rechercher/remplacer, accolades colorées, survol et renommage LSP, ruff | ✅ |
-| 17–19 | Historique IA, export, raccourcis | ⏳ |
+| 17 | Historique des conversations IA par projet, restauration du curseur et du défilement | ✅ |
+| 18–19 | Export, raccourcis personnalisables, éditeur scindé | ⏳ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).

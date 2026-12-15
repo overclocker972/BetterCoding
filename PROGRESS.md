@@ -2,9 +2,9 @@
 
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
-**Étape actuelle :** 16 (éditeur avancé)
-**Sous-tâche en cours :** 17b (restauration de session)
-**Dernier fichier modifié :** Modules/Workbench/CodeFormatting.swift
+**Étape actuelle :** 18 (export)
+**Sous-tâche en cours :** 18a (à définir)
+**Dernier fichier modifié :** Modules/Workbench/WorkspaceSession.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -171,8 +171,8 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 ## Étape 17 — sous-tâches
 
 - [x] 17a Historique des conversations IA par projet — `AIEngine/ConversationStore.swift` (un dossier par projet dans Application Support, JSON par conversation, 50 gardées au plus) ; `AIChatModel` enregistre après chaque réponse et chaque appliquer/refuser, reprend la dernière conversation à l'ouverture du projet ; panneau IA : menu Historique (ouvrir/supprimer), bouton « Nouvelle conversation » ; 7 tests
-- [ ] 17b Restauration de session : curseur et défilement par fichier, état des panneaux
-- [ ] Livraison
+- [x] 17b Restauration de session — `EditorViewState` dans `WorkspaceSession` (sélection, ligne, défilement par chemin de fichier, JSON dans UserDefaults, 200 fichiers gardés au plus, suit les renommages) ; `CodeTextView` remet la sélection à l'ouverture du fichier puis le défilement après la mise en page, envoie la position à chaque déplacement ou défilement ; l'état des panneaux était déjà gardé par `LayoutStore` ; 5 tests
+- [x] Livraison : app sur le disque SATA + README + push GitHub (15/12/2026)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 

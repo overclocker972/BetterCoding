@@ -110,6 +110,8 @@ struct CodePane: View {
                         workspace.updateText(text, for: document.id)
                         if document.language != .notebook { live.textDidChange() }
                     },
+                    restoredViewState: workspace.viewState(for: document.id),
+                    onViewState: { id, state in workspace.rememberViewState(state, for: id) },
                     onCursorLine: { line, causedByEdit in
                         workspace.cursorLine = line
                         // Code → aperçu : surligne l'élément quand on se déplace (pas pendant la frappe).
