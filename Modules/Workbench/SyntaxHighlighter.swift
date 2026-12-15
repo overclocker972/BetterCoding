@@ -81,21 +81,10 @@ final class SyntaxHighlighter: NSObject, @MainActor NSTextStorageDelegate {
         }
     }
 
-    private static let palette: [SyntaxKind: NSColor] = [
-        .keyword: color(light: 0xAD3DA4, dark: 0xFF7AB2),
-        .string: color(light: 0xC41A16, dark: 0xFC6A5D),
-        .comment: color(light: 0x707F8C, dark: 0x7F8C98),
-        .number: color(light: 0x1C00CF, dark: 0xD9C97C),
-        .function: color(light: 0x326D74, dark: 0x67B7A4),
-        .type: color(light: 0x0B4F79, dark: 0x9EF1DD),
-        .builtin: color(light: 0x3900A0, dark: 0xA167E6),
-        .attribute: color(light: 0x986801, dark: 0xD0A8FF),
-        .tag: color(light: 0x0F68A0, dark: 0x5DD8FF),
-        .property: color(light: 0x2D7F5E, dark: 0x8FD9A8),
-        .heading: color(light: 0x0F68A0, dark: 0x5DD8FF),
-        .emphasis: color(light: 0x986801, dark: 0xE5C07B),
-        .link: color(light: 0x0E0EFF, dark: 0x6699FF),
-    ]
+    /// Mêmes couleurs que l'export (`CodeTheme.light` / `.dark`, dans Core).
+    private static let palette: [SyntaxKind: NSColor] = Dictionary(uniqueKeysWithValues: SyntaxKind.allCases.map {
+        ($0, color(light: CodeTheme.light.color(for: $0), dark: CodeTheme.dark.color(for: $0)))
+    })
 
     private static func color(for kind: SyntaxKind) -> NSColor {
         palette[kind] ?? NSColor.textColor
