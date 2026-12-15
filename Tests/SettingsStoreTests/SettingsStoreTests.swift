@@ -38,6 +38,17 @@ struct SettingsValuesTests {
         #expect(decoded.aiProviderID == "llama:modele.gguf")
     }
 
+    @Test func aiServersPersistWithoutKey() throws {
+        let old = try JSONDecoder().decode(SettingsValues.self, from: Data(#"{"glassEnabled": true}"#.utf8))
+        #expect(old.aiServers.isEmpty)
+        var values = SettingsValues()
+        values.aiServers = [AIServer(id: "s1", name: "Ollama", model: "qwen2.5-coder", contextSize: 32768)]
+        let data = try JSONEncoder().encode(values)
+        let decoded = try JSONDecoder().decode(SettingsValues.self, from: data)
+        #expect(decoded.aiServers == values.aiServers)
+        #expect(!String(decoding: data, as: UTF8.self).lowercased().contains("apikey"))
+    }
+
     @Test func aiModelSettingsDefaultAndPersist() throws {
         let old = try JSONDecoder().decode(SettingsValues.self, from: Data(#"{"glassEnabled": true}"#.utf8))
         #expect(old.aiCreativity == .automatic)

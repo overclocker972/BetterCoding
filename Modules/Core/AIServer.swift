@@ -47,6 +47,7 @@ public struct AIServer: Codable, Sendable, Equatable, Hashable, Identifiable {
     /// Adresse normalisée (sans espace ni `/` final, sans `/chat/completions`).
     public var normalizedBase: URL? {
         var text = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        while text.hasSuffix("/") { text.removeLast() }
         for suffix in ["/chat/completions", "/completions", "/models"] where text.hasSuffix(suffix) {
             text.removeLast(suffix.count)
         }

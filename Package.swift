@@ -154,7 +154,7 @@ let package = Package(
         .testTarget(name: "SystemMonitorTests", dependencies: ["SystemMonitor", "Core"], path: "Tests/SystemMonitorTests"),
         .testTarget(name: "LocalModelsTests", dependencies: ["LocalModels"], path: "Tests/LocalModelsTests"),
         .testTarget(name: "MusicControlTests", dependencies: ["MusicControl"], path: "Tests/MusicControlTests"),
-        .testTarget(name: "LocalInferenceTests", dependencies: ["LocalInference", "AIEngine", "LocalModels"], path: "Tests/LocalInferenceTests"),
+        .testTarget(name: "LocalInferenceTests", dependencies: ["LocalInference", "AIEngine", "LocalModels", "Core"], path: "Tests/LocalInferenceTests"),
         .testTarget(name: "GitKitTests", dependencies: ["GitKit"], path: "Tests/GitKitTests"),
         .testTarget(name: "LanguageServerTests", dependencies: ["LanguageServer"], path: "Tests/LanguageServerTests"),
         .testTarget(name: "WorkbenchTests", dependencies: ["Workbench", "Core", "Execution"], path: "Tests/WorkbenchTests"),

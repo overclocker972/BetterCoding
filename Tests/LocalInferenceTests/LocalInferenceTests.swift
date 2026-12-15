@@ -1,4 +1,5 @@
 import AIEngine
+import Core
 import Foundation
 import LocalModels
 import Testing
@@ -173,6 +174,23 @@ struct ProviderChoiceTests {
         #expect(LlamaProvider.contextSize(for: catalog, requested: 100) == 512)
         #expect(LlamaProvider.contextSize(for: nil) == 4096)
         #expect(LlamaProvider.contextSize(for: nil, requested: 0) == 4096)
+    }
+
+    @Test func serverIsChosenFirstAndGetsItsKey() throws {
+        let folder = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = ModelLibrary(directory: folder)
+        let server = AIServer(id: "s1", model: "llama3", contextSize: 16384)
+        var askedFor: [String] = []
+        let provider = ProviderChoice.provider(for: server.providerID, library: library, servers: [server],
+                                               apiKey: { askedFor.append($0); return "cle" })
+        let chosen = try #require(provider as? OpenAICompatibleProvider)
+        #expect(chosen.id == "server:s1")
+        #expect(chosen.contextSize == 16384)
+        #expect(askedFor == ["s1"])
+        // Serveur supprimé : on revient à Apple Intelligence.
+        #expect(ProviderChoice.provider(for: "server:disparu", library: library, servers: [server],
+                                        apiKey: { _ in nil }).id == ProviderChoice.appleID)
     }
 
     @Test func providerChoicePassesContextSize() throws {
