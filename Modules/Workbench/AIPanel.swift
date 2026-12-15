@@ -7,7 +7,7 @@ import AIEngine
 
 /// Panneau de conversation IA (côté droit) : réponses en flux, blocs de code, arrêt.
 ///
-/// Tout tourne sur le Mac avec Apple Intelligence : rien n'est envoyé en ligne.
+/// Le moteur est celui choisi dans les réglages : Apple Intelligence, un modèle local ou ton propre LLM.
 struct AIPanel: View {
     @Environment(AIChatModel.self) private var chat
     @Environment(WorkspaceSession.self) private var workspace

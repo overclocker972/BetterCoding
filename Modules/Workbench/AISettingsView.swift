@@ -4,8 +4,9 @@ import SettingsStore
 import AIEngine
 import LocalInference
 import LocalModels
+import Core
 
-/// Réglages de l'IA : état d'Apple Intelligence, niveau, et chaque fonction désactivable.
+/// Réglages de l'IA : moteur (Apple Intelligence, modèle local ou ton propre LLM), niveau, et chaque fonction désactivable.
 struct AISettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AIChatModel.self) private var chat
@@ -17,7 +18,7 @@ struct AISettingsView: View {
 
         Section {
             Picker(selection: Binding(get: { models.selectedID }, set: { models.select($0) })) {
-                ProviderItems(models: models.selectableModels)
+                ProviderItems(models: models.selectableModels, servers: models.servers)
             } label: {
                 Text(l: "settings.ai.provider")
                 Text(l: "settings.ai.provider.help")
@@ -45,6 +46,8 @@ struct AISettingsView: View {
         } header: {
             Text(l: "settings.ai")
         }
+
+        AIServerSection()
 
         LocalModelsSection()
 
@@ -101,7 +104,7 @@ struct AISettingsView: View {
                 Picker(selection: Binding(get: { models.selectedID(for: use) },
                                           set: { models.select($0, for: use) })) {
                     Text(l: "settings.ai.use.sameAsChat").tag("")
-                    ProviderItems(models: models.selectableModels)
+                    ProviderItems(models: models.selectableModels, servers: models.servers)
                 } label: {
                     Text(L(dynamic: "settings.ai.use." + use.rawValue))
                 }
@@ -156,12 +159,19 @@ struct AISettingsView: View {
     }
 }
 
-/// Choix de moteur : Apple Intelligence puis les modèles installés.
+/// Choix de moteur : Apple Intelligence, les serveurs de l'utilisateur puis les modèles installés.
 private struct ProviderItems: View {
     let models: [InstalledModel]
+    let servers: [AIServer]
 
     var body: some View {
         Text(verbatim: "Apple Intelligence").tag(ProviderChoice.appleID)
+        ForEach(servers) { server in
+            Text(verbatim: [server.displayName, server.model].filter { !$0.isEmpty }
+                .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+                .joined(separator: " · "))
+                .tag(server.providerID)
+        }
         ForEach(models) { model in
             Text(verbatim: [model.catalogModel?.name ?? model.displayName, model.quantization?.rawValue]
                 .compactMap { $0 }.joined(separator: " · "))

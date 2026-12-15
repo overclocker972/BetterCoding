@@ -21,7 +21,7 @@
 "ai.empty.message" = "Everything runs on your Mac: no data is sent online.";
 "ai.input.placeholder" = "Ask anything…";
 "ai.input.placeholder.code" = "Describe the change to the file…";
-"ai.status.available" = "Apple Intelligence is available on this Mac.";
+"ai.status.available" = "The AI is ready.";
 "ai.unavailable.title" = "AI unavailable";
 "ai.unavailable.device" = "This Mac doesn't support Apple Intelligence.";
 "ai.unavailable.disabled" = "Turn on Apple Intelligence in System Settings.";
@@ -143,7 +143,7 @@
 "settings.ai.writesDirectly.help" = "In code mode, the AI writes straight into the file, line by line. You can undo.";
 "settings.ai.projectFiles" = "Read project files";
 "settings.ai.projectFiles.help" = "The AI can read other files in the folder to answer better.";
-"settings.ai.privacy" = "The AI runs on your Mac: your code is sent to no one.";
+"settings.ai.privacy" = "With Apple Intelligence, a local model or a server on your Mac, your code is sent to no one. Only a remote server you choose receives it.";
 "settings.reset" = "Reset All Settings";
 "settings.comingSoon" = "This section will be filled in a later step.";
 
@@ -383,7 +383,7 @@
 "preview.webApp.stop" = "Stop the web app";
 
 /* Modèles locaux */
-"settings.ai.provider.help" = "Apple Intelligence, or a model downloaded below.";
+"settings.ai.provider.help" = "Apple Intelligence, your own LLM or a model downloaded below.";
 "models.summary.fast" = "Fast and light: great for autocompletion and Macs with little memory.";
 "models.summary.balanced" = "A good balance of speed and quality for coding.";
 "models.summary.best" = "The best for code, but needs a lot of memory.";
@@ -841,3 +841,40 @@
 "editor.split" = "Split Editor";
 "editor.split.close" = "Close Second Pane";
 "editor.split.choose" = "Choose the file for this pane";
+
+/* Ton propre LLM (serveur compatible OpenAI) */
+"aiserver.section" = "Your own LLM";
+"aiserver.section.help" = "Connect Ollama, LM Studio, llama-server or any OpenAI-compatible API. Once chosen, this model does everything: chat, writing in the editor, fixes, completion, debugging and lessons.";
+"aiserver.empty" = "No server. Add one to use your own model.";
+"aiserver.add" = "Add a server…";
+"aiserver.add.confirm" = "Add and use";
+"aiserver.save" = "Save";
+"aiserver.edit" = "Edit";
+"aiserver.delete" = "Delete server";
+"aiserver.delete.confirm" = "Delete “%@”? Its API key will also be removed from the Keychain.";
+"aiserver.use" = "Use";
+"aiserver.inUse" = "In use";
+"aiserver.connection" = "Connection";
+"aiserver.name" = "Name";
+"aiserver.url" = "Address";
+"aiserver.url.help" = "The API address, for example http://localhost:11434/v1 for Ollama.";
+"aiserver.remote.warning" = "This server is not on your Mac: your code and questions will be sent to it.";
+"aiserver.key" = "API key";
+"aiserver.key.help" = "Optional. It is stored in the macOS Keychain.";
+"aiserver.key.placeholder" = "None";
+"aiserver.key.keep" = "Key saved (type to change it)";
+"aiserver.key.remove" = "Remove key";
+"aiserver.model.section" = "Model";
+"aiserver.model" = "Model";
+"aiserver.model.help" = "The exact model name on the server. “Test connection” fills the list.";
+"aiserver.model.pick" = "Pick a model from the server";
+"aiserver.context" = "Context size";
+"aiserver.context.help" = "How much the model can read at once. Use the same value as on the server.";
+"aiserver.test" = "Test connection";
+"aiserver.test.success" = "Connected: %d model(s).";
+"aiserver.unavailable.url" = "The AI server address is not valid.";
+"aiserver.unavailable.model" = "Choose a model for the AI server.";
+"aiserver.unavailable.offline" = "The AI server is not responding. Check that it is running and that the address is right.";
+"aiserver.unavailable.auth" = "The AI server rejected the API key.";
+"aiserver.unavailable.notFound" = "The AI server does not know this model or address.";
+"aiserver.unavailable.context" = "The request is too long for this model.";

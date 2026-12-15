@@ -21,7 +21,7 @@
 "ai.empty.message" = "Tout tourne sur ton Mac : aucune donnée n'est envoyée en ligne.";
 "ai.input.placeholder" = "Demande quelque chose…";
 "ai.input.placeholder.code" = "Décris la modification du fichier…";
-"ai.status.available" = "Apple Intelligence est disponible sur ce Mac.";
+"ai.status.available" = "L'IA est prête.";
 "ai.unavailable.title" = "IA indisponible";
 "ai.unavailable.device" = "Ce Mac ne prend pas en charge Apple Intelligence.";
 "ai.unavailable.disabled" = "Active Apple Intelligence dans les Réglages Système.";
@@ -143,7 +143,7 @@
 "settings.ai.writesDirectly.help" = "En mode code, l'IA écrit directement dans le fichier, ligne par ligne. Vous pouvez annuler.";
 "settings.ai.projectFiles" = "Lire les fichiers du projet";
 "settings.ai.projectFiles.help" = "L'IA peut lire les autres fichiers du dossier pour mieux répondre.";
-"settings.ai.privacy" = "L'IA fonctionne sur ton Mac : ton code n'est envoyé à personne.";
+"settings.ai.privacy" = "Avec Apple Intelligence, un modèle local ou un serveur sur ton Mac, ton code n'est envoyé à personne. Seul un serveur distant que tu choisis le reçoit.";
 "settings.reset" = "Réinitialiser tous les réglages";
 "settings.comingSoon" = "Cette section sera remplie dans une prochaine étape.";
 
@@ -383,7 +383,7 @@
 "preview.webApp.stop" = "Arrêter l'application web";
 
 /* Modèles locaux */
-"settings.ai.provider.help" = "Apple Intelligence, ou un modèle téléchargé ci-dessous.";
+"settings.ai.provider.help" = "Apple Intelligence, ton propre LLM ou un modèle téléchargé ci-dessous.";
 "models.summary.fast" = "Rapide et léger : idéal pour l'autocomplétion et un Mac avec peu de mémoire.";
 "models.summary.balanced" = "Bon équilibre entre vitesse et qualité pour coder.";
 "models.summary.best" = "Le meilleur pour le code, mais demande beaucoup de mémoire.";
@@ -841,3 +841,40 @@
 "editor.split" = "Scinder l'éditeur";
 "editor.split.close" = "Fermer le second volet";
 "editor.split.choose" = "Choisir le fichier de ce volet";
+
+/* Ton propre LLM (serveur compatible OpenAI) */
+"aiserver.section" = "Ton propre LLM";
+"aiserver.section.help" = "Branche Ollama, LM Studio, llama-server ou toute API compatible OpenAI. Une fois choisi, ce modèle fait tout : chat, écriture dans l'éditeur, corrections, autocomplétion, débogage et leçons.";
+"aiserver.empty" = "Aucun serveur. Ajoute-en un pour utiliser ton propre modèle.";
+"aiserver.add" = "Ajouter un serveur…";
+"aiserver.add.confirm" = "Ajouter et utiliser";
+"aiserver.save" = "Enregistrer";
+"aiserver.edit" = "Modifier";
+"aiserver.delete" = "Supprimer le serveur";
+"aiserver.delete.confirm" = "Supprimer « %@ » ? Sa clé d'API sera aussi retirée du Trousseau.";
+"aiserver.use" = "Utiliser";
+"aiserver.inUse" = "Utilisé";
+"aiserver.connection" = "Connexion";
+"aiserver.name" = "Nom";
+"aiserver.url" = "Adresse";
+"aiserver.url.help" = "L'adresse de l'API, par exemple http://localhost:11434/v1 pour Ollama.";
+"aiserver.remote.warning" = "Ce serveur n'est pas sur ton Mac : ton code et tes questions lui seront envoyés.";
+"aiserver.key" = "Clé d'API";
+"aiserver.key.help" = "Facultative. Elle est rangée dans le Trousseau de macOS.";
+"aiserver.key.placeholder" = "Aucune";
+"aiserver.key.keep" = "Clé enregistrée (tape pour la changer)";
+"aiserver.key.remove" = "Supprimer la clé";
+"aiserver.model.section" = "Modèle";
+"aiserver.model" = "Modèle";
+"aiserver.model.help" = "Le nom exact du modèle sur le serveur. « Tester la connexion » remplit la liste.";
+"aiserver.model.pick" = "Choisir un modèle du serveur";
+"aiserver.context" = "Taille de contexte";
+"aiserver.context.help" = "Ce que le modèle peut lire d'un coup. Mets la même valeur que sur le serveur.";
+"aiserver.test" = "Tester la connexion";
+"aiserver.test.success" = "Connexion réussie : %d modèle(s).";
+"aiserver.unavailable.url" = "L'adresse du serveur IA n'est pas valide.";
+"aiserver.unavailable.model" = "Choisis un modèle pour le serveur IA.";
+"aiserver.unavailable.offline" = "Le serveur IA ne répond pas. Vérifie qu'il est lancé et que l'adresse est juste.";
+"aiserver.unavailable.auth" = "Le serveur IA refuse la clé d'API.";
+"aiserver.unavailable.notFound" = "Le serveur IA ne connaît pas ce modèle ou cette adresse.";
+"aiserver.unavailable.context" = "La demande est trop longue pour ce modèle.";

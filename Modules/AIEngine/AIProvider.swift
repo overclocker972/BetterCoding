@@ -54,9 +54,10 @@ public enum AIProviderError: Error, Equatable, Sendable {
     case other(String)
 }
 
-/// Un moteur d'IA local : Apple Intelligence aujourd'hui, MLX ou llama.cpp ensuite.
+/// Un moteur d'IA : Apple Intelligence, un modèle local (llama.cpp, MLX) ou le serveur
+/// compatible OpenAI choisi par l'utilisateur (Ollama, LM Studio, llama-server, API).
 ///
-/// Tout reste sur la machine : aucun fournisseur ne doit envoyer de données en ligne.
+/// Tout reste sur la machine, sauf si l'utilisateur choisit lui-même un serveur distant.
 public protocol AIProvider: Sendable {
     /// Identifiant stable (enregistré dans les réglages).
     var id: String { get }

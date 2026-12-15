@@ -586,6 +586,8 @@ public final class AIChatModel {
 
     static func describe(_ error: any Error, french: Bool) -> String {
         switch error as? AIProviderError {
+        case .unavailable(let key) where key.hasPrefix("aiserver."):
+            return serverMessage(key, french: french)
         case .unavailable:
             return french ? "Apple Intelligence n'est pas disponible sur ce Mac pour le moment."
                 : "Apple Intelligence is not available on this Mac right now."
@@ -602,6 +604,27 @@ public final class AIChatModel {
             return (french ? "Erreur : " : "Error: ") + message
         case nil:
             return (french ? "Erreur : " : "Error: ") + error.localizedDescription
+        }
+    }
+
+    /// Message d'un serveur IA (Ollama, LM Studio, API…) indisponible.
+    static func serverMessage(_ key: String, french: Bool) -> String {
+        switch key {
+        case "aiserver.unavailable.offline":
+            return french ? "Le serveur IA ne répond pas. Vérifie qu'il est lancé (par exemple « ollama serve ») et que l'adresse est juste."
+                : "The AI server is not responding. Check that it is running (for example “ollama serve”) and that the address is right."
+        case "aiserver.unavailable.auth":
+            return french ? "Le serveur IA refuse la clé d'API. Vérifie-la dans Réglages → IA."
+                : "The AI server rejected the API key. Check it in Settings → AI."
+        case "aiserver.unavailable.notFound":
+            return french ? "Le serveur IA ne connaît pas ce modèle ou cette adresse. Vérifie le nom du modèle dans Réglages → IA."
+                : "The AI server does not know this model or address. Check the model name in Settings → AI."
+        case "aiserver.unavailable.model":
+            return french ? "Choisis un modèle pour le serveur IA dans Réglages → IA."
+                : "Choose a model for the AI server in Settings → AI."
+        default:
+            return french ? "L'adresse du serveur IA n'est pas valide. Corrige-la dans Réglages → IA."
+                : "The AI server address is not valid. Fix it in Settings → AI."
         }
     }
 }
