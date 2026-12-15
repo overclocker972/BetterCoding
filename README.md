@@ -141,7 +141,8 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 - **Historique des conversations IA** par projet : chaque conversation est gardée sur le Mac, la dernière revient à l'ouverture du projet. Menu Historique du panneau IA pour rouvrir ou supprimer une conversation, bouton « Nouvelle conversation ».
 - **Reprise là où on s'était arrêté** : onglets, onglet actif, curseur, sélection et défilement de chaque fichier, taille et état des panneaux sont restaurés au lancement suivant.
 - **Mode focus** (⌃⌘↩) : seul l'éditeur reste à l'écran, centré. La disposition d'avant revient telle quelle en sortant.
-- Réglages en 10 sections, interface en **français et en anglais**. Réglages > Raccourcis liste tous les raccourcis clavier.
+- Réglages en 10 sections, interface en **français et en anglais**. Réglages > Raccourcis : chaque raccourci se **change** (clic puis nouvelle combinaison ; Échap annule, ⌫ retire), se rétablit un par un ou tous d'un coup ; les menus, la palette et les bulles d'aide suivent.
+- **Éditeur scindé** (⌘\ ou le bouton de la barre d'onglets) : un second volet à droite montre un autre fichier, ou le même ; ce qu'on tape dans un volet apparaît aussitôt dans l'autre.
 - **Moniteur de ressources** : CPU, mémoire, GPU, moteur neuronal, thermique, énergie, détail par processus (app, Python, terminal) ; mesures hors du fil principal, rythme ralenti en Économie d'énergie ; widget dans la barre d'outils.
 
 ## Feuille de route
@@ -168,7 +169,7 @@ Pour utiliser un autre modèle qu'Apple Intelligence, toujours sans Internet une
 | 16 | Éditeur avancé : rechercher/remplacer, accolades colorées, survol et renommage LSP, ruff | ✅ |
 | 17 | Historique des conversations IA par projet, restauration du curseur et du défilement | ✅ |
 | 18 | Export du code (HTML, PDF), capture stylée en image, bilan d'une leçon réussie | ✅ |
-| 19 | Raccourcis personnalisables, éditeur scindé | ⏳ |
+| 19 | Raccourcis personnalisables, éditeur scindé | ✅ |
 
 **Limites actuelles, en toute transparence :**
 - Pour le web, un seul fichier HTML est pris en charge (CSS et JS intégrés au fichier).

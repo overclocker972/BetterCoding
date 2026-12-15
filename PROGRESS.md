@@ -3,8 +3,8 @@
 > Mis à jour à la fin de chaque sous-tâche. En cas de coupure, reprendre ici.
 
 **Étape actuelle :** 19 (raccourcis et vue scindée)
-**Sous-tâche en cours :** livraison de l'étape 19
-**Dernier fichier modifié :** Modules/Workbench/ShortcutsSettingsView.swift
+**Sous-tâche en cours :** aucune — étape 19 livrée
+**Dernier fichier modifié :** Modules/Workbench/CodePane.swift
 
 > Pendant une coupure, une autre IA a travaillé sur le projet (commits « Codebuff » `e96900b` → `9c2093e`).
 > Revue faite le 11/12/2026 : voir « Revue du travail de l'autre IA » en bas.
@@ -35,7 +35,7 @@
 | 16. Éditeur avancé | ✅ | recherche/remplacement regex, accolades colorées, survol et renommage LSP, ruff |
 | 17. Historique IA et session | ✅ | conversations IA par projet, restauration de session |
 | 18. Export | ✅ 15/12/2026 | code (HTML, PDF), capture stylée, bilan de leçon |
-| 19. Raccourcis et vue scindée | 🔄 | raccourcis personnalisables, éditeur scindé |
+| 19. Raccourcis et vue scindée | ✅ 15/12/2026 | raccourcis personnalisables, éditeur scindé ; 16 tests |
 
 ## Étape 1 — sous-tâches
 
@@ -185,7 +185,7 @@ Musique et Spotify sont pilotés par AppleScript (`NSAppleScript`, aucune API pr
 
 - [x] 19a Raccourcis personnalisables — `SettingsStore/Shortcuts.swift` : `KeyCombo` (touche + ⌃⌥⇧⌘, affichage façon menus macOS, combinaisons réservées refusées, ⌘ ou ⌃ obligatoire sauf F1–F20), `ShortcutAction` (39 actions avec ⌘\ de 19b, rangées par groupe, défauts = anciens raccourcis), `customShortcuts` dans les réglages (seuls les changements sont gardés, une combinaison déjà prise est retirée de l'autre action) ; `Workbench/ShortcutBindings.swift` : les menus, la palette et les bulles d'aide lisent les réglages ; Réglages > Raccourcis : clic puis combinaison, Échap annule, ⌫ retire, bouton rétablir par ligne et « Tout rétablir » ; 11 tests
 - [x] 19b Éditeur scindé — second volet à droite de l'éditeur (⌘\, bouton de la barre d'onglets, menu Présentation, palette) ; menu d'en-tête pour choisir le fichier du volet, recherche propre au volet, pas de minimap ; les deux volets partagent le même texte (une frappe dans l'un apparaît dans l'autre, ⌘Z garde son historique) ; les notebooks restent hors du volet ; fermer l'onglet ferme le volet ; 5 tests
-- [ ] Livraison (tests complets, README, app sur le disque SATA, GitHub)
+- [x] Livraison (486 tests passent, README, app sur le disque SATA, GitHub)
 
 ## Revue du travail de l'autre IA (11/12/2026)
 
