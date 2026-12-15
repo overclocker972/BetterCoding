@@ -106,7 +106,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable {
     case nextOccurrence, allOccurrences, addCaretAbove, addCaretBelow
     case formatDocument, fixProblems
     // Présentation
-    case toggleSidebar, toggleCode, togglePreview, toggleBottomPanel, toggleAI, focusMode
+    case toggleSidebar, toggleCode, togglePreview, toggleBottomPanel, toggleAI, focusMode, splitEditor
     // Exécution
     case liveMode, run, stop, packages, runAllTests, runFileTests
     // Débogage
@@ -118,7 +118,8 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable {
              .exportHTML, .exportPDF, .exportSnapshot: .file
         case .fold, .unfold, .foldAll, .unfoldAll, .nextOccurrence, .allOccurrences,
              .addCaretAbove, .addCaretBelow, .formatDocument, .fixProblems: .edit
-        case .toggleSidebar, .toggleCode, .togglePreview, .toggleBottomPanel, .toggleAI, .focusMode: .view
+        case .toggleSidebar, .toggleCode, .togglePreview, .toggleBottomPanel, .toggleAI, .focusMode,
+             .splitEditor: .view
         case .liveMode, .run, .stop, .packages, .runAllTests, .runFileTests: .run
         case .debugStart, .debugContinue, .stepOver, .stepInto, .stepOut, .debugStop: .debug
         }
@@ -153,6 +154,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable {
         case .toggleBottomPanel: "toolbar.bottom"
         case .toggleAI: "toolbar.ai"
         case .focusMode: "focus.mode"
+        case .splitEditor: "editor.split"
         case .liveMode: "menu.run.live"
         case .run: "run.run"
         case .stop: "run.stop"
@@ -197,6 +199,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable {
         case .toggleBottomPanel: KeyCombo("`", [.control])
         case .toggleAI: KeyCombo("i", [.control, .command])
         case .focusMode: KeyCombo("return", [.control, .command])
+        case .splitEditor: KeyCombo("\\", [.command])
         case .liveMode: KeyCombo("l", [.control, .command])
         case .run: KeyCombo("r", [.command])
         case .stop: KeyCombo(".", [.command])

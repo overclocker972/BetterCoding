@@ -836,3 +836,8 @@
 "lessons.report.html" = "Exporter le bilan en HTML…";
 "lessons.report.pdf" = "Exporter le bilan en PDF…";
 "lessons.report.panel" = "Choisis où enregistrer le bilan de la leçon.";
+
+/* Éditeur scindé */
+"editor.split" = "Scinder l'éditeur";
+"editor.split.close" = "Fermer le second volet";
+"editor.split.choose" = "Choisir le fichier de ce volet";

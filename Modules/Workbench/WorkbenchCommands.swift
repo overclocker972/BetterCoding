@@ -101,6 +101,11 @@ public struct WorkbenchCommands: Commands {
                 Text(l: "focus.mode")
             }
             .shortcut(.focusMode, in: values)
+            Toggle(isOn: Binding(get: { model.workspace.splitID != nil }, set: { _ in model.workspace.toggleSplit() })) {
+                Text(l: "editor.split")
+            }
+            .shortcut(.splitEditor, in: values)
+            .disabled(model.workspace.splittableDocuments.isEmpty)
             Divider()
         }
 

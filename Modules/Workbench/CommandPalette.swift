@@ -189,6 +189,10 @@ extension AppModel {
         }
         add("view.focus", L(layout.isFocusMode ? "focus.exit" : "focus.mode"), keys(.focusMode),
             "arrow.up.left.and.arrow.down.right") { layout.toggleFocusMode() }
+        if !workspace.splittableDocuments.isEmpty {
+            add("view.split", L(workspace.splitID == nil ? "editor.split" : "editor.split.close"), keys(.splitEditor),
+                "rectangle.split.2x1") { workspace.toggleSplit() }
+        }
         for (index, preset) in LayoutPreset.allCases.enumerated() {
             add("layout.\(preset.rawValue)", L("palette.layout \(presetTitle(preset))"), "⌃⌘\(index + 1)",
                 presetIcon(preset)) { layout.apply(preset) }

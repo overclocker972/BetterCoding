@@ -836,3 +836,8 @@
 "lessons.report.html" = "Export Report as HTML…";
 "lessons.report.pdf" = "Export Report as PDF…";
 "lessons.report.panel" = "Choose where to save the lesson report.";
+
+/* Éditeur scindé */
+"editor.split" = "Split Editor";
+"editor.split.close" = "Close Second Pane";
+"editor.split.choose" = "Choose the file for this pane";

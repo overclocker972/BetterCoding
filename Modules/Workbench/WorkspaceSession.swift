@@ -71,6 +71,8 @@ public final class WorkspaceSession {
     public private(set) var recentProjects: [URL]
     public private(set) var documents: [EditorDocument] = []
     public private(set) var selectedID: EditorDocument.ID?
+    /// Document du second volet de l'éditeur, à droite (nil : éditeur non scindé).
+    public private(set) var splitID: EditorDocument.ID?
     /// Ligne du curseur (1 = première ligne).
     public var cursorLine = 1
     /// Demande « afficher cette ligne dans l'éditeur » (aperçu → code, problèmes…).
@@ -162,6 +164,38 @@ public final class WorkspaceSession {
         persistSession()
     }
 
+    // MARK: Éditeur scindé
+
+    /// Document affiché dans le second volet (les notebooks n'y vont pas : ils ont leur propre vue).
+    public var splitDocument: EditorDocument? {
+        guard let splitID else { return nil }
+        return documents.first { $0.id == splitID }
+    }
+
+    /// Documents qui peuvent aller dans le second volet.
+    public var splittableDocuments: [EditorDocument] {
+        documents.filter { $0.language != .notebook }
+    }
+
+    /// Ouvre le second volet avec le document actif (ou le premier possible), ou le ferme.
+    public func toggleSplit() {
+        if splitID != nil {
+            splitID = nil
+        } else if let selected, selected.language != .notebook {
+            splitID = selected.id
+        } else {
+            splitID = splittableDocuments.first?.id
+        }
+    }
+
+    /// Affiche un document ouvert dans le second volet.
+    public func showInSplit(_ id: EditorDocument.ID) {
+        guard splittableDocuments.contains(where: { $0.id == id }) else { return }
+        splitID = id
+    }
+
+    public func closeSplit() { splitID = nil }
+
     // MARK: Onglets
 
     /// Ouvre un fichier dans un onglet (ou active son onglet s'il est déjà ouvert).
@@ -197,6 +231,7 @@ public final class WorkspaceSession {
         guard let index = documents.firstIndex(where: { $0.id == id }) else { return }
         flushSave(of: id)
         documents.remove(at: index)
+        if splitID == id { splitID = nil }
         if selectedID == id {
             let next = documents.indices.contains(index) ? documents[index] : documents.last
             selectedID = next?.id
