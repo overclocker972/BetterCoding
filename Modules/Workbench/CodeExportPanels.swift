@@ -41,6 +41,12 @@ enum CodeExportPanels {
     /// Écrit un PDF A4 (thème clair, numéros de ligne), coupé en pages automatiquement.
     static func writePDF(title: String, text: String, language: SyntaxLanguage, to url: URL,
                          theme: CodeTheme = .light) throws {
+        try writePDF(attributedDocument(title: title, text: text, language: language, theme: theme),
+                     background: NSColor(hex: theme.background), to: url)
+    }
+
+    /// Écrit un texte mis en forme dans un PDF A4.
+    static func writePDF(_ content: NSAttributedString, background: NSColor, to url: URL) throws {
         let info = NSPrintInfo()
         info.paperSize = NSSize(width: 595, height: 842)
         info.topMargin = 40; info.bottomMargin = 40; info.leftMargin = 40; info.rightMargin = 40
@@ -56,9 +62,9 @@ enum CodeExportPanels {
         view.textContainerInset = .zero
         view.textContainer?.lineFragmentPadding = 0
         view.isVerticallyResizable = true
-        view.backgroundColor = NSColor(hex: theme.background)
+        view.backgroundColor = background
         view.drawsBackground = true
-        view.textStorage?.setAttributedString(attributedDocument(title: title, text: text, language: language, theme: theme))
+        view.textStorage?.setAttributedString(content)
         view.sizeToFit()
         if let container = view.textContainer, let manager = view.layoutManager {
             manager.ensureLayout(for: container)

@@ -58,6 +58,14 @@ struct LessonPane: View {
                 Label { Text(l: "lessons.done") } icon: { Image(systemName: "checkmark.seal.fill") }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.green)
+                Menu {
+                    Button { exportReport(lesson, .html) } label: { Text(l: "lessons.report.html") }
+                    Button { exportReport(lesson, .pdf) } label: { Text(l: "lessons.report.pdf") }
+                } label: { Image(systemName: "square.and.arrow.up") }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help(L("lessons.report.help"))
             }
             Button {
                 confirmsReset = true
@@ -297,6 +305,11 @@ struct LessonPane: View {
     // MARK: IA
 
     /// L'IA relit l'exercice et guide l'élève, sans donner la solution.
+    private func exportReport(_ lesson: Lesson, _ format: LessonReportExport.Format) {
+        guard let report = lessons.currentReport(in: workspace, french: lessonsInFrench) else { return }
+        LessonReportExport.export(report, lessonID: lesson.id, format: format)
+    }
+
     private func requestReview(_ lesson: Lesson) {
         guard !chat.isGenerating, chat.isAvailable else { return }
         let url = lessons.exerciseURL(for: lesson).standardizedFileURL

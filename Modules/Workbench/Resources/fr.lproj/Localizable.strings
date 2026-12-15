@@ -820,3 +820,9 @@
 "snapshot.copied" = "Image copiée : collez-la où vous voulez.";
 "snapshot.saved" = "Image enregistrée.";
 "snapshot.error" = "Impossible de créer l'image.";
+
+/* Bilan de leçon (18c) */
+"lessons.report.help" = "Exporter le bilan de la leçon";
+"lessons.report.html" = "Exporter le bilan en HTML…";
+"lessons.report.pdf" = "Exporter le bilan en PDF…";
+"lessons.report.panel" = "Choisis où enregistrer le bilan de la leçon.";

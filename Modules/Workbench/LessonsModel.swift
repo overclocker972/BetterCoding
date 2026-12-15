@@ -55,6 +55,18 @@ final class LessonsModel {
         return progress.generated.first { $0.id == id }
     }
 
+    /// Parcours qui contient la leçon (nil pour un exercice créé par l'IA).
+    func course(containing lessonID: String) -> LessonCourse? {
+        courses.first { $0.lessons.contains { $0.id == lessonID } }
+    }
+
+    /// Bilan de la leçon ouverte, avec le code actuel de l'élève.
+    func currentReport(in workspace: WorkspaceSession, french: Bool) -> LessonReport? {
+        guard let lesson = currentLesson, let record = currentRecord else { return nil }
+        return LessonReport(course: course(containing: lesson.id), lesson: lesson, record: record,
+                            code: exerciseSource(in: workspace) ?? "", french: french)
+    }
+
     var currentRecord: LessonRecord? {
         currentLessonID.map { progress.record(for: $0) }
     }
